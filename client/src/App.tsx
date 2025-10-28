@@ -16,15 +16,18 @@ function Router() {
 
   return (
     <Switch>
-      {/* Landing page shown when not authenticated or loading */}
-      {(isLoading || !isAuthenticated) && <Route path="/" component={Landing} />}
-      
-      {/* Authenticated routes - always registered so direct navigation works */}
-      {/* Individual pages handle their own auth checks and redirects */}
-      <Route path="/" component={isAuthenticated ? Home : Landing} />
-      <Route path="/activity/:id" component={ActivityDetail} />
-      <Route path="/favorites" component={Favorites} />
-      <Route path="/admin" component={Admin} />
+      {/* Show landing page when loading or not authenticated */}
+      {isLoading || !isAuthenticated ? (
+        <Route path="/" component={Landing} />
+      ) : (
+        <>
+          {/* Authenticated routes */}
+          <Route path="/" component={Home} />
+          <Route path="/activity/:id" component={ActivityDetail} />
+          <Route path="/favorites" component={Favorites} />
+          <Route path="/admin" component={Admin} />
+        </>
+      )}
       
       {/* 404 fallback */}
       <Route component={NotFound} />
