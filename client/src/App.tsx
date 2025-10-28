@@ -10,6 +10,8 @@ import Home from "@/pages/home";
 import ActivityDetail from "@/pages/activity-detail";
 import Favorites from "@/pages/favorites";
 import Admin from "@/pages/admin";
+import Packages from "@/pages/packages";
+import Checkout from "@/pages/checkout";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -25,6 +27,8 @@ function Router() {
           <Route path="/" component={Home} />
           <Route path="/activity/:id" component={ActivityDetail} />
           <Route path="/favorites" component={Favorites} />
+          <Route path="/packages" component={Packages} />
+          <Route path="/checkout" component={Checkout} />
           <Route path="/admin" component={Admin} />
         </>
       )}

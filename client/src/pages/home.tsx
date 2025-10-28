@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
-import { Search, Heart as HeartIcon } from "lucide-react";
+import { Search, Heart as HeartIcon, Package as PackageIcon } from "lucide-react";
 import logoUrl from "@assets/generated_images/Lovebirds_heart_logo_transparent_3f490442.png";
 import { CategoryPills } from "@/components/category-pills";
 import { ActivityCard } from "@/components/activity-card";
@@ -124,6 +124,17 @@ export default function Home() {
               >
                 <HeartIcon className="w-4 h-4" />
                 <span className="hidden sm:inline ml-2">Favorites</span>
+              </Button>
+              
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setLocation("/packages")}
+                data-testid="button-nav-packages"
+                className="px-2 sm:px-3"
+              >
+                <PackageIcon className="w-4 h-4" />
+                <span className="hidden sm:inline ml-2">Packages</span>
               </Button>
               
               {user?.isAdmin && (
