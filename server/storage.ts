@@ -7,6 +7,7 @@ import {
   reviews,
   packages,
   purchases,
+  suggestions,
   type User,
   type UpsertUser,
   type Category,
@@ -24,6 +25,9 @@ import {
   type Purchase,
   type InsertPurchase,
   type PurchaseWithPackage,
+  type Suggestion,
+  type InsertSuggestion,
+  type SuggestionWithUser,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, like, sql } from "drizzle-orm";
@@ -80,6 +84,14 @@ export interface IStorage {
   getPurchase(id: string): Promise<Purchase | undefined>;
   createPurchase(purchase: InsertPurchase): Promise<Purchase>;
   updatePurchaseStatus(id: string, status: string): Promise<Purchase | undefined>;
+  
+  // Suggestion operations
+  getSuggestions(): Promise<SuggestionWithUser[]>;
+  getSuggestionsByUserId(userId: string): Promise<Suggestion[]>;
+  getSuggestion(id: string): Promise<Suggestion | undefined>;
+  createSuggestion(suggestion: InsertSuggestion): Promise<Suggestion>;
+  updateSuggestionStatus(id: string, status: string): Promise<Suggestion | undefined>;
+  deleteSuggestion(id: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -414,6 +426,58 @@ export class DatabaseStorage implements IStorage {
       .where(eq(purchases.id, id))
       .returning();
     return updated;
+  }
+
+  // Suggestion operations
+  async getSuggestions(): Promise<SuggestionWithUser[]> {
+    const results = await db
+      .select({
+        id: suggestions.id,
+        userId: suggestions.userId,
+        title: suggestions.title,
+        description: suggestions.description,
+        location: suggestions.location,
+        category: suggestions.category,
+        status: suggestions.status,
+        createdAt: suggestions.createdAt,
+        user: {
+          id: users.id,
+          firstName: users.firstName,
+          lastName: users.lastName,
+        },
+      })
+      .from(suggestions)
+      .innerJoin(users, eq(suggestions.userId, users.id))
+      .orderBy(suggestions.createdAt);
+    
+    return results as SuggestionWithUser[];
+  }
+
+  async getSuggestionsByUserId(userId: string): Promise<Suggestion[]> {
+    return await db.select().from(suggestions).where(eq(suggestions.userId, userId)).orderBy(suggestions.createdAt);
+  }
+
+  async getSuggestion(id: string): Promise<Suggestion | undefined> {
+    const [suggestion] = await db.select().from(suggestions).where(eq(suggestions.id, id));
+    return suggestion;
+  }
+
+  async createSuggestion(suggestion: InsertSuggestion): Promise<Suggestion> {
+    const [newSuggestion] = await db.insert(suggestions).values(suggestion).returning();
+    return newSuggestion;
+  }
+
+  async updateSuggestionStatus(id: string, status: string): Promise<Suggestion | undefined> {
+    const [updated] = await db
+      .update(suggestions)
+      .set({ status })
+      .where(eq(suggestions.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteSuggestion(id: string): Promise<void> {
+    await db.delete(suggestions).where(eq(suggestions.id, id));
   }
 }
 

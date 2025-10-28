@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
-import { Search, Heart as HeartIcon, Package as PackageIcon } from "lucide-react";
+import { Search, Heart as HeartIcon, Package as PackageIcon, Lightbulb } from "lucide-react";
 import logoUrl from "@assets/generated_images/Lovebirds_heart_logo_transparent_3f490442.png";
 import { CategoryPills } from "@/components/category-pills";
 import { ActivityCard } from "@/components/activity-card";
@@ -21,6 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { SocialFooter } from "@/components/social-footer";
 
 export default function Home() {
   const { user } = useAuth();
@@ -135,6 +136,17 @@ export default function Home() {
               >
                 <PackageIcon className="w-4 h-4" />
                 <span className="hidden sm:inline ml-2">Packages</span>
+              </Button>
+              
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setLocation("/suggest")}
+                data-testid="button-nav-suggest"
+                className="px-2 sm:px-3"
+              >
+                <Lightbulb className="w-4 h-4" />
+                <span className="hidden sm:inline ml-2">Suggest</span>
               </Button>
               
               {user?.isAdmin && (
@@ -299,6 +311,8 @@ export default function Home() {
           </div>
         )}
       </main>
+      
+      <SocialFooter />
     </div>
   );
 }

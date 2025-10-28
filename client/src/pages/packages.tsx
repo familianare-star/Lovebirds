@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Package as PackageIcon, ShoppingCart } from "lucide-react";
 import type { Package } from "@shared/schema";
+import { SocialFooter } from "@/components/social-footer";
 
 export default function Packages() {
   const [, setLocation] = useLocation();
@@ -108,6 +109,8 @@ export default function Packages() {
           </div>
         )}
       </main>
+      
+      <SocialFooter />
     </div>
   );
 }

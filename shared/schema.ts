@@ -242,3 +242,37 @@ export const usersRelationsExtended = relations(users, ({ many }) => ({
 export type PurchaseWithPackage = Purchase & {
   package: Package;
 };
+
+// Suggestions table for user feedback and activity suggestions
+export const suggestions = pgTable("suggestions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  title: varchar("title", { length: 200 }).notNull(),
+  description: text("description").notNull(),
+  location: varchar("location", { length: 200 }),
+  category: varchar("category", { length: 100 }),
+  status: varchar("status", { length: 50 }).default('pending').notNull(), // 'pending', 'reviewed', 'approved', 'rejected'
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertSuggestionSchema = createInsertSchema(suggestions).omit({
+  id: true,
+  createdAt: true,
+  status: true,
+});
+
+export type InsertSuggestion = z.infer<typeof insertSuggestionSchema>;
+export type Suggestion = typeof suggestions.$inferSelect;
+
+// Relations
+export const suggestionsRelations = relations(suggestions, ({ one }) => ({
+  user: one(users, {
+    fields: [suggestions.userId],
+    references: [users.id],
+  }),
+}));
+
+// Extended type for suggestion with user information
+export type SuggestionWithUser = Suggestion & {
+  user: Pick<User, 'id' | 'firstName' | 'lastName'>;
+};

@@ -3,7 +3,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated, isAdmin } from "./replitAuth";
-import { insertCategorySchema, insertActivitySchema, insertFavoriteSchema, insertReviewSchema, insertPackageSchema } from "@shared/schema";
+import { insertCategorySchema, insertActivitySchema, insertFavoriteSchema, insertReviewSchema, insertPackageSchema, insertSuggestionSchema } from "@shared/schema";
 import Stripe from "stripe";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -429,6 +429,72 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // Webhook for Stripe payment confirmation (optional, for future implementation)
   // This would handle payment_intent.succeeded events to update purchase status
+
+  // Suggestion routes
+  app.post('/api/suggestions', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const data = insertSuggestionSchema.parse({
+        ...req.body,
+        userId,
+      });
+      
+      const suggestion = await storage.createSuggestion(data);
+      res.status(201).json(suggestion);
+    } catch (error) {
+      console.error("Error creating suggestion:", error);
+      if (error instanceof Error && error.message.includes('validation')) {
+        return res.status(400).json({ message: "Invalid suggestion data" });
+      }
+      res.status(500).json({ message: "Failed to create suggestion" });
+    }
+  });
+
+  app.get('/api/suggestions', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const suggestions = await storage.getSuggestionsByUserId(userId);
+      res.json(suggestions);
+    } catch (error) {
+      console.error("Error fetching suggestions:", error);
+      res.status(500).json({ message: "Failed to fetch suggestions" });
+    }
+  });
+
+  // Admin suggestion routes
+  app.get('/api/admin/suggestions', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const suggestions = await storage.getSuggestions();
+      res.json(suggestions);
+    } catch (error) {
+      console.error("Error fetching all suggestions:", error);
+      res.status(500).json({ message: "Failed to fetch suggestions" });
+    }
+  });
+
+  app.patch('/api/admin/suggestions/:id', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { status } = req.body;
+      const suggestion = await storage.updateSuggestionStatus(req.params.id, status);
+      if (!suggestion) {
+        return res.status(404).json({ message: "Suggestion not found" });
+      }
+      res.json(suggestion);
+    } catch (error) {
+      console.error("Error updating suggestion:", error);
+      res.status(500).json({ message: "Failed to update suggestion" });
+    }
+  });
+
+  app.delete('/api/admin/suggestions/:id', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      await storage.deleteSuggestion(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting suggestion:", error);
+      res.status(500).json({ message: "Failed to delete suggestion" });
+    }
+  });
 
   const httpServer = createServer(app);
   return httpServer;

@@ -14,6 +14,8 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { formatDistanceToNow } from "date-fns";
+import { ShareButtons } from "@/components/share-buttons";
+import { SocialFooter } from "@/components/social-footer";
 
 export default function ActivityDetail() {
   const [, params] = useRoute("/activity/:id");
@@ -240,9 +242,16 @@ export default function ActivityDetail() {
           {activity.title}
         </h1>
 
-        <div className="flex items-center gap-2 text-muted-foreground mb-8">
+        <div className="flex items-center gap-2 text-muted-foreground mb-4">
           <MapPin className="w-4 h-4" />
           <span data-testid="text-location-detail">{activity.location}</span>
+        </div>
+
+        <div className="mb-8">
+          <ShareButtons
+            title={activity.title}
+            description={activity.description}
+          />
         </div>
 
         <div className="prose prose-lg max-w-none mb-12">
@@ -399,6 +408,8 @@ export default function ActivityDetail() {
           )}
         </div>
       </div>
+      
+      <SocialFooter />
     </div>
   );
 }

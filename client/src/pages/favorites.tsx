@@ -10,6 +10,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { isUnauthorizedError } from "@/lib/authUtils";
+import { SocialFooter } from "@/components/social-footer";
 
 export default function Favorites() {
   const [, setLocation] = useLocation();
@@ -129,6 +130,8 @@ export default function Favorites() {
           </div>
         )}
       </main>
+      
+      <SocialFooter />
     </div>
   );
 }
