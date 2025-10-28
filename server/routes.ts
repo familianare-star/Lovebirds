@@ -1,13 +1,25 @@
-// From javascript_log_in_with_replit blueprint
+// From javascript_log_in_with_replit blueprint and javascript_stripe blueprint
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated, isAdmin } from "./replitAuth";
-import { insertCategorySchema, insertActivitySchema, insertFavoriteSchema, insertReviewSchema } from "@shared/schema";
+import { insertCategorySchema, insertActivitySchema, insertFavoriteSchema, insertReviewSchema, insertPackageSchema } from "@shared/schema";
+import Stripe from "stripe";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
   await setupAuth(app);
+
+  // Stripe initialization (from javascript_stripe blueprint)
+  // Note: The app will still work without Stripe keys, but payment features won't be available
+  let stripe: Stripe | null = null;
+  if (process.env.STRIPE_SECRET_KEY) {
+    stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
+      apiVersion: "2025-09-30.clover",
+    });
+  } else {
+    console.warn("⚠️ STRIPE_SECRET_KEY not found. Payment features will be unavailable.");
+  }
 
   // Auth routes
   app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
@@ -279,6 +291,146 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ message: "Failed to delete activity" });
     }
   });
+
+  // Package routes (public can view, admin can manage)
+  app.get('/api/packages', async (req, res) => {
+    try {
+      const packages = await storage.getActivePackages();
+      res.json(packages);
+    } catch (error) {
+      console.error("Error fetching packages:", error);
+      res.status(500).json({ message: "Failed to fetch packages" });
+    }
+  });
+
+  app.get('/api/packages/:id', async (req, res) => {
+    try {
+      const pkg = await storage.getPackage(req.params.id);
+      if (!pkg) {
+        return res.status(404).json({ message: "Package not found" });
+      }
+      res.json(pkg);
+    } catch (error) {
+      console.error("Error fetching package:", error);
+      res.status(500).json({ message: "Failed to fetch package" });
+    }
+  });
+
+  // Admin package management routes
+  app.get('/api/admin/packages', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const packages = await storage.getPackages();
+      res.json(packages);
+    } catch (error) {
+      console.error("Error fetching all packages:", error);
+      res.status(500).json({ message: "Failed to fetch packages" });
+    }
+  });
+
+  app.post('/api/admin/packages', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const data = insertPackageSchema.parse(req.body);
+      const pkg = await storage.createPackage(data);
+      res.status(201).json(pkg);
+    } catch (error) {
+      console.error("Error creating package:", error);
+      if (error instanceof Error && error.message.includes('validation')) {
+        return res.status(400).json({ message: "Invalid package data" });
+      }
+      res.status(500).json({ message: "Failed to create package" });
+    }
+  });
+
+  app.patch('/api/admin/packages/:id', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const data = insertPackageSchema.parse(req.body);
+      const pkg = await storage.updatePackage(req.params.id, data);
+      if (!pkg) {
+        return res.status(404).json({ message: "Package not found" });
+      }
+      res.json(pkg);
+    } catch (error) {
+      console.error("Error updating package:", error);
+      if (error instanceof Error && error.message.includes('validation')) {
+        return res.status(400).json({ message: "Invalid package data" });
+      }
+      res.status(500).json({ message: "Failed to update package" });
+    }
+  });
+
+  app.delete('/api/admin/packages/:id', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      await storage.deletePackage(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting package:", error);
+      res.status(500).json({ message: "Failed to delete package" });
+    }
+  });
+
+  // Payment routes (from javascript_stripe blueprint)
+  app.post('/api/create-payment-intent', isAuthenticated, async (req: any, res) => {
+    if (!stripe) {
+      return res.status(503).json({ 
+        message: "Payment service unavailable. Please configure Stripe API keys." 
+      });
+    }
+
+    try {
+      const { packageId } = req.body;
+      
+      if (!packageId) {
+        return res.status(400).json({ message: "Package ID is required" });
+      }
+
+      const pkg = await storage.getPackage(packageId);
+      if (!pkg) {
+        return res.status(404).json({ message: "Package not found" });
+      }
+
+      if (!pkg.isActive) {
+        return res.status(400).json({ message: "Package is not available for purchase" });
+      }
+
+      const paymentIntent = await stripe.paymentIntents.create({
+        amount: pkg.price, // Price is already in cents
+        currency: "usd",
+        metadata: {
+          packageId: pkg.id,
+          userId: req.user.claims.sub,
+        },
+      });
+
+      // Create pending purchase record
+      await storage.createPurchase({
+        userId: req.user.claims.sub,
+        packageId: pkg.id,
+        stripePaymentIntentId: paymentIntent.id,
+        amount: pkg.price,
+        status: 'pending',
+      });
+
+      res.json({ clientSecret: paymentIntent.client_secret });
+    } catch (error: any) {
+      console.error("Error creating payment intent:", error);
+      res.status(500).json({ message: "Error creating payment intent: " + error.message });
+    }
+  });
+
+  // Purchase routes
+  app.get('/api/purchases', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const purchases = await storage.getPurchasesByUserId(userId);
+      res.json(purchases);
+    } catch (error) {
+      console.error("Error fetching purchases:", error);
+      res.status(500).json({ message: "Failed to fetch purchases" });
+    }
+  });
+
+  // Webhook for Stripe payment confirmation (optional, for future implementation)
+  // This would handle payment_intent.succeeded events to update purchase status
 
   const httpServer = createServer(app);
   return httpServer;
