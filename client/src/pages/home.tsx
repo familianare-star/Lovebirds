@@ -107,39 +107,47 @@ export default function Home() {
     <div className="min-h-screen bg-background">
       {/* Header */}
       <header className="border-b border-border bg-background sticky top-0 z-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-14 sm:h-16">
             <div className="flex items-center gap-2">
-              <img src={logoUrl} alt="Lovebirds" className="w-8 h-8" />
-              <span className="font-serif text-xl font-semibold">Lovebirds</span>
+              <img src={logoUrl} alt="Lovebirds" className="w-7 h-7 sm:w-8 sm:h-8" />
+              <span className="font-serif text-lg sm:text-xl font-semibold">Lovebirds</span>
             </div>
             
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-1 sm:gap-2">
               <Button
                 variant="ghost"
+                size="sm"
                 onClick={() => setLocation("/favorites")}
                 data-testid="button-nav-favorites"
+                className="px-2 sm:px-3"
               >
-                <HeartIcon className="w-4 h-4 mr-2" />
-                Favorites
+                <HeartIcon className="w-4 h-4" />
+                <span className="hidden sm:inline ml-2">Favorites</span>
               </Button>
               
               {user?.isAdmin && (
                 <Button
                   variant="ghost"
+                  size="sm"
                   onClick={() => setLocation("/admin")}
                   data-testid="button-nav-admin"
+                  className="px-2 sm:px-3"
                 >
-                  Admin
+                  <span className="hidden sm:inline">Admin</span>
+                  <span className="sm:hidden">Admin</span>
                 </Button>
               )}
               
               <Button
                 variant="ghost"
+                size="sm"
                 onClick={() => window.location.href = '/api/logout'}
                 data-testid="button-logout"
+                className="px-2 sm:px-3"
               >
-                Sign Out
+                <span className="hidden sm:inline">Sign Out</span>
+                <span className="sm:hidden">Out</span>
               </Button>
             </div>
           </div>
@@ -147,10 +155,10 @@ export default function Home() {
       </header>
 
       {/* Main Content */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-8">
         {/* Search Section */}
-        <div className="mb-8">
-          <h1 className="font-serif text-3xl md:text-4xl font-semibold mb-6">
+        <div className="mb-6 sm:mb-8">
+          <h1 className="font-serif text-2xl sm:text-3xl md:text-4xl font-semibold mb-4 sm:mb-6 break-words">
             Discover Your Next Adventure
           </h1>
           
@@ -182,8 +190,8 @@ export default function Home() {
           )}
 
           {/* Filter Dropdowns */}
-          <div className="flex flex-wrap gap-3 mt-4">
-            <div className="w-40">
+          <div className="flex flex-wrap gap-2 sm:gap-3 mt-4">
+            <div className="w-full sm:w-40">
               <Select value={priceRange} onValueChange={setPriceRange}>
                 <SelectTrigger data-testid="select-filter-price">
                   <SelectValue placeholder="Price Range" />
@@ -198,7 +206,7 @@ export default function Home() {
               </Select>
             </div>
 
-            <div className="w-40">
+            <div className="w-full sm:w-40">
               <Select value={timeOfDay} onValueChange={setTimeOfDay}>
                 <SelectTrigger data-testid="select-filter-time">
                   <SelectValue placeholder="Time of Day" />
@@ -213,7 +221,7 @@ export default function Home() {
               </Select>
             </div>
 
-            <div className="w-40">
+            <div className="w-full sm:w-40">
               <Select value={duration} onValueChange={setDuration}>
                 <SelectTrigger data-testid="select-filter-duration">
                   <SelectValue placeholder="Duration" />

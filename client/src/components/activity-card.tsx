@@ -67,17 +67,17 @@ export function ActivityCard({ activity, isFavorited = false, onFavoriteToggle, 
       </div>
 
       {/* Content */}
-      <div className="p-6">
-        <h3 className="font-serif text-xl font-medium mb-2 line-clamp-2" data-testid={`text-title-${activity.id}`}>
+      <div className="p-4 sm:p-6">
+        <h3 className="font-serif text-lg sm:text-xl font-medium mb-2 line-clamp-2 break-words" data-testid={`text-title-${activity.id}`}>
           {activity.title}
         </h3>
         
         <div className="flex items-center gap-1 text-sm text-muted-foreground mb-3">
-          <MapPin className="w-4 h-4" />
-          <span data-testid={`text-location-${activity.id}`}>{activity.location}</span>
+          <MapPin className="w-4 h-4 flex-shrink-0" />
+          <span className="break-words" data-testid={`text-location-${activity.id}`}>{activity.location}</span>
         </div>
 
-        <p className="text-sm text-muted-foreground line-clamp-2" data-testid={`text-description-${activity.id}`}>
+        <p className="text-sm text-muted-foreground line-clamp-2 break-words" data-testid={`text-description-${activity.id}`}>
           {activity.description}
         </p>
       </div>
