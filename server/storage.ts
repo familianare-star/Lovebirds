@@ -5,6 +5,8 @@ import {
   activities,
   favorites,
   reviews,
+  packages,
+  purchases,
   type User,
   type UpsertUser,
   type Category,
@@ -17,6 +19,11 @@ import {
   type Review,
   type InsertReview,
   type ReviewWithUser,
+  type Package,
+  type InsertPackage,
+  type Purchase,
+  type InsertPurchase,
+  type PurchaseWithPackage,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, like, sql } from "drizzle-orm";
@@ -59,6 +66,20 @@ export interface IStorage {
   updateReview(id: string, review: Partial<InsertReview>): Promise<Review | undefined>;
   deleteReview(id: string): Promise<void>;
   getActivityAverageRating(activityId: string): Promise<{ averageRating: number | null; count: number }>;
+  
+  // Package operations
+  getPackages(): Promise<Package[]>;
+  getActivePackages(): Promise<Package[]>;
+  getPackage(id: string): Promise<Package | undefined>;
+  createPackage(pkg: InsertPackage): Promise<Package>;
+  updatePackage(id: string, pkg: InsertPackage): Promise<Package | undefined>;
+  deletePackage(id: string): Promise<void>;
+  
+  // Purchase operations
+  getPurchasesByUserId(userId: string): Promise<PurchaseWithPackage[]>;
+  getPurchase(id: string): Promise<Purchase | undefined>;
+  createPurchase(purchase: InsertPurchase): Promise<Purchase>;
+  updatePurchaseStatus(id: string, status: string): Promise<Purchase | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -310,6 +331,89 @@ export class DatabaseStorage implements IStorage {
       };
     }
     return { averageRating: null, count: 0 };
+  }
+
+  // Package operations
+  async getPackages(): Promise<Package[]> {
+    return await db.select().from(packages).orderBy(packages.createdAt);
+  }
+
+  async getActivePackages(): Promise<Package[]> {
+    return await db.select().from(packages).where(eq(packages.isActive, true)).orderBy(packages.price);
+  }
+
+  async getPackage(id: string): Promise<Package | undefined> {
+    const [pkg] = await db.select().from(packages).where(eq(packages.id, id));
+    return pkg;
+  }
+
+  async createPackage(pkg: InsertPackage): Promise<Package> {
+    const [newPackage] = await db.insert(packages).values(pkg).returning();
+    return newPackage;
+  }
+
+  async updatePackage(id: string, pkgData: InsertPackage): Promise<Package | undefined> {
+    const [updated] = await db
+      .update(packages)
+      .set({ ...pkgData, updatedAt: new Date() })
+      .where(eq(packages.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deletePackage(id: string): Promise<void> {
+    await db.delete(packages).where(eq(packages.id, id));
+  }
+
+  // Purchase operations
+  async getPurchasesByUserId(userId: string): Promise<PurchaseWithPackage[]> {
+    const results = await db
+      .select({
+        id: purchases.id,
+        userId: purchases.userId,
+        packageId: purchases.packageId,
+        stripePaymentIntentId: purchases.stripePaymentIntentId,
+        amount: purchases.amount,
+        status: purchases.status,
+        createdAt: purchases.createdAt,
+        updatedAt: purchases.updatedAt,
+        package: {
+          id: packages.id,
+          name: packages.name,
+          description: packages.description,
+          price: packages.price,
+          imageUrl: packages.imageUrl,
+          activityIds: packages.activityIds,
+          isActive: packages.isActive,
+          createdAt: packages.createdAt,
+          updatedAt: packages.updatedAt,
+        },
+      })
+      .from(purchases)
+      .innerJoin(packages, eq(purchases.packageId, packages.id))
+      .where(eq(purchases.userId, userId))
+      .orderBy(purchases.createdAt);
+    
+    return results as PurchaseWithPackage[];
+  }
+
+  async getPurchase(id: string): Promise<Purchase | undefined> {
+    const [purchase] = await db.select().from(purchases).where(eq(purchases.id, id));
+    return purchase;
+  }
+
+  async createPurchase(purchase: InsertPurchase): Promise<Purchase> {
+    const [newPurchase] = await db.insert(purchases).values(purchase).returning();
+    return newPurchase;
+  }
+
+  async updatePurchaseStatus(id: string, status: string): Promise<Purchase | undefined> {
+    const [updated] = await db
+      .update(purchases)
+      .set({ status, updatedAt: new Date() })
+      .where(eq(purchases.id, id))
+      .returning();
+    return updated;
   }
 }
 

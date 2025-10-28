@@ -172,3 +172,73 @@ export type ActivityWithCategory = Activity & {
 export type ReviewWithUser = Review & {
   user: Pick<User, 'id' | 'firstName' | 'lastName' | 'profileImageUrl'>;
 };
+
+// Packages table for premium activity packages
+export const packages = pgTable("packages", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: varchar("name", { length: 200 }).notNull(),
+  description: text("description").notNull(),
+  price: integer("price").notNull(), // Price in cents
+  imageUrl: varchar("image_url", { length: 500 }),
+  activityIds: text("activity_ids").array().notNull(), // Array of activity IDs included in the package
+  isActive: boolean("is_active").default(true).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertPackageSchema = createInsertSchema(packages).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertPackage = z.infer<typeof insertPackageSchema>;
+export type Package = typeof packages.$inferSelect;
+
+// Purchases table for tracking user package purchases
+export const purchases = pgTable("purchases", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  packageId: varchar("package_id").notNull().references(() => packages.id, { onDelete: 'cascade' }),
+  stripePaymentIntentId: varchar("stripe_payment_intent_id", { length: 255 }).notNull(),
+  amount: integer("amount").notNull(), // Amount paid in cents
+  status: varchar("status", { length: 50 }).notNull(), // 'pending', 'completed', 'failed'
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertPurchaseSchema = createInsertSchema(purchases).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertPurchase = z.infer<typeof insertPurchaseSchema>;
+export type Purchase = typeof purchases.$inferSelect;
+
+// Relations
+export const packagesRelations = relations(packages, ({ many }) => ({
+  purchases: many(purchases),
+}));
+
+export const purchasesRelations = relations(purchases, ({ one }) => ({
+  user: one(users, {
+    fields: [purchases.userId],
+    references: [users.id],
+  }),
+  package: one(packages, {
+    fields: [purchases.packageId],
+    references: [packages.id],
+  }),
+}));
+
+export const usersRelationsExtended = relations(users, ({ many }) => ({
+  favorites: many(favorites),
+  reviews: many(reviews),
+  purchases: many(purchases),
+}));
+
+// Extended type for purchase with package information
+export type PurchaseWithPackage = Purchase & {
+  package: Package;
+};
