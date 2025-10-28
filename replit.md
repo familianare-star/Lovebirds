@@ -31,10 +31,10 @@ Preferred communication style: Simple, everyday language.
 
 **Key Pages**:
 - Landing page (unauthenticated users)
-- Home page with activity browsing and filtering
+- Home page with activity browsing, search, category pills, and advanced filtering (price, time, duration)
 - Activity detail page with reviews and ratings
 - Favorites page
-- Admin dashboard for CRUD operations
+- Admin dashboard for CRUD operations with filter metadata management
 
 ### Backend Architecture
 
@@ -70,7 +70,7 @@ Preferred communication style: Simple, everyday language.
 - `sessions` table: Express session storage (required for Replit Auth)
 - `users` table: User profiles with admin flag
 - `categories` table: Date night activity categories with name, description, and icon
-- `activities` table: Individual date ideas with title, description, location, image URL, category relationship
+- `activities` table: Individual date ideas with title, description, location, image URL, category relationship, and filtering metadata (priceRange, timeOfDay, duration)
 - `favorites` table: Many-to-many relationship between users and activities
 - `reviews` table: User reviews with star ratings (1-5), optional comments, timestamps, and relations to users and activities
 
