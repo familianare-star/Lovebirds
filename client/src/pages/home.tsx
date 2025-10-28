@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { Search, Heart as HeartIcon } from "lucide-react";
-import logoUrl from "@assets/generated_images/Lovebirds_forming_heart_logo_4e8b85dc.png";
+import logoUrl from "@assets/generated_images/Lovebirds_heart_logo_no_text_480b1ea1.png";
 import { CategoryPills } from "@/components/category-pills";
 import { ActivityCard } from "@/components/activity-card";
 import { Button } from "@/components/ui/button";
@@ -45,8 +45,11 @@ export default function Home() {
   if (timeOfDay && timeOfDay !== "all") queryParams.set("timeOfDay", timeOfDay);
   if (duration && duration !== "all") queryParams.set("duration", duration);
   
+  const queryString = queryParams.toString();
+  const apiPath = queryString ? `/api/activities?${queryString}` : '/api/activities';
+  
   const { data: activities = [], isLoading: activitiesLoading } = useQuery<ActivityWithCategory[]>({
-    queryKey: [`/api/activities?${queryParams.toString()}`],
+    queryKey: [apiPath],
   });
 
   // Fetch user favorites
