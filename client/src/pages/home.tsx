@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { Search, Heart as HeartIcon } from "lucide-react";
-import logoUrl from "@assets/generated_images/Lovebirds_heart_logo_no_text_480b1ea1.png";
+import logoUrl from "@assets/generated_images/Lovebirds_heart_logo_transparent_3f490442.png";
 import { CategoryPills } from "@/components/category-pills";
 import { ActivityCard } from "@/components/activity-card";
 import { Button } from "@/components/ui/button";
@@ -110,7 +110,7 @@ export default function Home() {
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-14 sm:h-16">
             <div className="flex items-center gap-2">
-              <img src={logoUrl} alt="Lovebirds" className="w-7 h-7 sm:w-8 sm:h-8" />
+              <img src={logoUrl} alt="Lovebirds" className="w-10 h-10 sm:w-12 sm:h-12" />
               <span className="font-serif text-lg sm:text-xl font-semibold">Lovebirds</span>
             </div>
             

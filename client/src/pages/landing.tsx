@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Heart, MapPin, Calendar, Sparkles, ChevronRight } from "lucide-react";
-import logoUrl from "@assets/generated_images/Lovebirds_heart_logo_no_text_480b1ea1.png";
+import logoUrl from "@assets/generated_images/Lovebirds_heart_logo_transparent_3f490442.png";
 
 export default function Landing() {
   return (
@@ -12,11 +12,11 @@ export default function Landing() {
         
         {/* Navigation */}
         <nav className="relative z-10 border-b border-border">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex items-center justify-between h-16">
+          <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+            <div className="flex items-center justify-between h-14 sm:h-16">
               <div className="flex items-center gap-2">
-                <img src={logoUrl} alt="Lovebirds" className="w-8 h-8" />
-                <span className="font-serif text-xl font-semibold">Lovebirds</span>
+                <img src={logoUrl} alt="Lovebirds" className="w-10 h-10 sm:w-12 sm:h-12" />
+                <span className="font-serif text-lg sm:text-xl font-semibold">Lovebirds</span>
               </div>
               <Button
                 onClick={() => window.location.href = '/api/login'}
