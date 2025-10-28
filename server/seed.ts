@@ -1,8 +1,18 @@
 import { db } from "./db";
 import { categories, activities } from "@shared/schema";
+import { sql } from "drizzle-orm";
 
 async function seed() {
   console.log("Seeding database...");
+
+  // Check if database already has data
+  const existingCategories = await db.select().from(categories).limit(1);
+  if (existingCategories.length > 0) {
+    console.log("Database already seeded. Skipping...");
+    return;
+  }
+
+  console.log("Database is empty. Creating sample data...");
 
   // Create categories
   const categoryData = [
