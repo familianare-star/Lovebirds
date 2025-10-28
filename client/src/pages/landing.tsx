@@ -1,7 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Heart, MapPin, Calendar, Sparkles, ChevronRight } from "lucide-react";
 import logoUrl from "@assets/generated_images/Lovebirds_heart_logo_transparent_3f490442.png";
-import heroImage from "@assets/stock_images/couple_walking_toget_3690dd5c.jpg";
 
 export default function Landing() {
   return (
@@ -27,37 +26,32 @@ export default function Landing() {
 
       {/* Hero Section */}
       <div className="relative overflow-hidden bg-gradient-to-br from-primary/5 via-background to-accent/5">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-12 md:py-20">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-center">
-            {/* Hero Text */}
-            <div className="text-center lg:text-left">
-              <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-semibold text-foreground mb-4 sm:mb-6 break-words">
-                Discover Amazing Experiences Together
-              </h1>
-              <p className="text-base sm:text-lg md:text-xl text-muted-foreground mb-6 sm:mb-8 leading-relaxed break-words">
-                Find the perfect date night ideas for you and your loved one. From adventurous activities to romantic dinners, we've curated the best experiences in your city.
-              </p>
-              <Button
-                onClick={() => window.location.href = '/api/login'}
-                size="lg"
-                className="text-base w-full sm:w-auto"
-                data-testid="button-get-started"
-              >
-                Get Started
-                <ChevronRight className="w-4 h-4 ml-1" />
-              </Button>
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-16 md:py-24">
+          <div className="text-center">
+            {/* Big Logo */}
+            <div className="flex justify-center mb-6">
+              <img src={logoUrl} alt="Lovebirds" className="w-32 h-32 sm:w-40 sm:h-40 md:w-48 md:h-48" />
             </div>
-
-            {/* Hero Image */}
-            <div className="relative">
-              <div className="relative rounded-lg overflow-hidden shadow-2xl aspect-[4/3]">
-                <img
-                  src={heroImage}
-                  alt="Happy couple enjoying a date together"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-            </div>
+            
+            {/* Lovebirds Text */}
+            <h1 className="font-serif text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-semibold text-foreground mb-8">
+              Lovebirds
+            </h1>
+            
+            {/* Tagline */}
+            <p className="text-base sm:text-lg md:text-xl text-muted-foreground mb-8 leading-relaxed break-words max-w-2xl mx-auto">
+              Find the perfect date night ideas for you and your loved one. From adventurous activities to romantic dinners, we've curated the best experiences in your city.
+            </p>
+            
+            <Button
+              onClick={() => window.location.href = '/api/login'}
+              size="lg"
+              className="text-base w-full sm:w-auto"
+              data-testid="button-get-started"
+            >
+              Get Started
+              <ChevronRight className="w-4 h-4 ml-1" />
+            </Button>
           </div>
         </div>
       </div>
