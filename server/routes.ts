@@ -1,0 +1,192 @@
+// From javascript_log_in_with_replit blueprint
+import type { Express } from "express";
+import { createServer, type Server } from "http";
+import { storage } from "./storage";
+import { setupAuth, isAuthenticated, isAdmin } from "./replitAuth";
+import { insertCategorySchema, insertActivitySchema, insertFavoriteSchema } from "@shared/schema";
+
+export async function registerRoutes(app: Express): Promise<Server> {
+  // Auth middleware
+  await setupAuth(app);
+
+  // Auth routes
+  app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      res.json(user);
+    } catch (error) {
+      console.error("Error fetching user:", error);
+      res.status(500).json({ message: "Failed to fetch user" });
+    }
+  });
+
+  // Category routes
+  app.get('/api/categories', async (req, res) => {
+    try {
+      const categories = await storage.getCategories();
+      res.json(categories);
+    } catch (error) {
+      console.error("Error fetching categories:", error);
+      res.status(500).json({ message: "Failed to fetch categories" });
+    }
+  });
+
+  // Activity routes
+  app.get('/api/activities', async (req, res) => {
+    try {
+      const categoryId = req.query.categoryId as string | undefined;
+      const search = req.query.search as string | undefined;
+      
+      const activities = await storage.getActivities({
+        categoryId: categoryId || undefined,
+        search: search || undefined,
+      });
+      
+      res.json(activities);
+    } catch (error) {
+      console.error("Error fetching activities:", error);
+      res.status(500).json({ message: "Failed to fetch activities" });
+    }
+  });
+
+  app.get('/api/activities/:id', async (req, res) => {
+    try {
+      const activity = await storage.getActivity(req.params.id);
+      if (!activity) {
+        return res.status(404).json({ message: "Activity not found" });
+      }
+      res.json(activity);
+    } catch (error) {
+      console.error("Error fetching activity:", error);
+      res.status(500).json({ message: "Failed to fetch activity" });
+    }
+  });
+
+  // Favorite routes (protected)
+  app.get('/api/favorites', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const favorites = await storage.getFavoritesByUserId(userId);
+      res.json(favorites);
+    } catch (error) {
+      console.error("Error fetching favorites:", error);
+      res.status(500).json({ message: "Failed to fetch favorites" });
+    }
+  });
+
+  app.post('/api/favorites', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const data = insertFavoriteSchema.parse({
+        ...req.body,
+        userId,
+      });
+      
+      const favorite = await storage.createFavorite(data);
+      res.status(201).json(favorite);
+    } catch (error) {
+      console.error("Error creating favorite:", error);
+      if (error instanceof Error && error.message.includes('validation')) {
+        return res.status(400).json({ message: "Invalid favorite data" });
+      }
+      res.status(500).json({ message: "Failed to create favorite" });
+    }
+  });
+
+  app.delete('/api/favorites/:id', isAuthenticated, async (req, res) => {
+    try {
+      await storage.deleteFavorite(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting favorite:", error);
+      res.status(500).json({ message: "Failed to delete favorite" });
+    }
+  });
+
+  // Admin routes (protected)
+  app.post('/api/admin/categories', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const data = insertCategorySchema.parse(req.body);
+      const category = await storage.createCategory(data);
+      res.status(201).json(category);
+    } catch (error) {
+      console.error("Error creating category:", error);
+      if (error instanceof Error && error.message.includes('validation')) {
+        return res.status(400).json({ message: "Invalid category data" });
+      }
+      res.status(500).json({ message: "Failed to create category" });
+    }
+  });
+
+  app.patch('/api/admin/categories/:id', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const data = insertCategorySchema.parse(req.body);
+      const category = await storage.updateCategory(req.params.id, data);
+      if (!category) {
+        return res.status(404).json({ message: "Category not found" });
+      }
+      res.json(category);
+    } catch (error) {
+      console.error("Error updating category:", error);
+      if (error instanceof Error && error.message.includes('validation')) {
+        return res.status(400).json({ message: "Invalid category data" });
+      }
+      res.status(500).json({ message: "Failed to update category" });
+    }
+  });
+
+  app.delete('/api/admin/categories/:id', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      await storage.deleteCategory(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting category:", error);
+      res.status(500).json({ message: "Failed to delete category" });
+    }
+  });
+
+  app.post('/api/admin/activities', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const data = insertActivitySchema.parse(req.body);
+      const activity = await storage.createActivity(data);
+      res.status(201).json(activity);
+    } catch (error) {
+      console.error("Error creating activity:", error);
+      if (error instanceof Error && error.message.includes('validation')) {
+        return res.status(400).json({ message: "Invalid activity data" });
+      }
+      res.status(500).json({ message: "Failed to create activity" });
+    }
+  });
+
+  app.patch('/api/admin/activities/:id', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const data = insertActivitySchema.parse(req.body);
+      const activity = await storage.updateActivity(req.params.id, data);
+      if (!activity) {
+        return res.status(404).json({ message: "Activity not found" });
+      }
+      res.json(activity);
+    } catch (error) {
+      console.error("Error updating activity:", error);
+      if (error instanceof Error && error.message.includes('validation')) {
+        return res.status(400).json({ message: "Invalid activity data" });
+      }
+      res.status(500).json({ message: "Failed to update activity" });
+    }
+  });
+
+  app.delete('/api/admin/activities/:id', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      await storage.deleteActivity(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting activity:", error);
+      res.status(500).json({ message: "Failed to delete activity" });
+    }
+  });
+
+  const httpServer = createServer(app);
+  return httpServer;
+}

@@ -1,0 +1,104 @@
+# Date Night Ideas App
+
+## Overview
+
+A web application for discovering and managing date night ideas. Users can browse curated date activities organized by categories (Romantic, Adventurous, Foodie, Cultural, Relaxing, Active), save favorites, and search for specific experiences. The app includes an admin dashboard for managing categories and activities.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+
+**Framework**: React with TypeScript, using Vite as the build tool and development server.
+
+**UI Component System**: shadcn/ui components built on Radix UI primitives, styled with Tailwind CSS. The design follows Material Design principles with Airbnb-inspired activity cards and a Linear-inspired admin interface.
+
+**Design Tokens**: 
+- Typography uses Inter for UI/body text and Playfair Display for romantic headings
+- Spacing follows Tailwind's system with standardized units (2, 4, 6, 8, 12)
+- Responsive grid layouts with mobile-first approach
+- Custom CSS variables for theming with light/dark mode support
+
+**Routing**: Client-side routing using `wouter` library with protected routes that redirect unauthenticated users.
+
+**State Management**: 
+- TanStack Query (React Query) for server state management, caching, and data fetching
+- Local React state for UI interactions
+- Custom hooks for authentication state (`useAuth`)
+
+**Key Pages**:
+- Landing page (unauthenticated users)
+- Home page with activity browsing and filtering
+- Activity detail page
+- Favorites page
+- Admin dashboard for CRUD operations
+
+### Backend Architecture
+
+**Server Framework**: Express.js with TypeScript running on Node.js.
+
+**API Design**: RESTful API endpoints under `/api/*` namespace:
+- Authentication endpoints (`/api/auth/user`, `/api/login`)
+- Resource endpoints for categories, activities, and favorites
+- Admin-only endpoints protected by middleware
+
+**Authentication & Authorization**:
+- Replit Auth integration using OpenID Connect (OIDC)
+- Passport.js strategy for authentication flow
+- Session-based authentication with PostgreSQL session store
+- Role-based access control with `isAdmin` middleware for admin routes
+- User profile stored with first name, last name, email, and profile image
+
+**Middleware Stack**:
+- JSON body parsing with raw body capture
+- URL-encoded form parsing
+- Request/response logging for API routes
+- Authentication middleware for protected routes
+- Admin authorization middleware
+
+### Data Storage
+
+**Database**: PostgreSQL (via Neon serverless) with WebSocket connections.
+
+**ORM**: Drizzle ORM for type-safe database operations and schema management.
+
+**Schema Design**:
+- `sessions` table: Express session storage (required for Replit Auth)
+- `users` table: User profiles with admin flag
+- `categories` table: Date night activity categories with name, description, and icon
+- `activities` table: Individual date ideas with title, description, location, image URL, category relationship
+- `favorites` table: Many-to-many relationship between users and activities
+
+**Data Access Pattern**: Repository pattern implemented via `IStorage` interface with `DatabaseStorage` class handling all database operations. This abstraction allows for potential alternative storage implementations.
+
+**Query Optimization**: Drizzle ORM provides type-safe queries with support for joins, filters, and relations. Activities are fetched with their category information using relational queries.
+
+### External Dependencies
+
+**Authentication Service**: 
+- Replit Auth (OpenID Connect provider)
+- Required environment variables: `ISSUER_URL`, `REPL_ID`, `SESSION_SECRET`
+
+**Database Service**:
+- Neon Serverless PostgreSQL
+- Required environment variable: `DATABASE_URL`
+- Connection pooling via `@neondatabase/serverless`
+
+**UI Component Libraries**:
+- Radix UI primitives for accessible, unstyled components
+- Tailwind CSS for utility-first styling
+- Lucide React for icons
+
+**Development Tools**:
+- Replit-specific Vite plugins for development (cartographer, dev banner, runtime error overlay)
+- TypeScript for type safety across the stack
+- Drizzle Kit for database migrations
+
+**Build & Deployment**:
+- Vite for frontend bundling and optimization
+- esbuild for server-side bundling
+- Production build outputs to `dist/` directory
+- Static files served from `dist/public`

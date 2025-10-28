@@ -1,0 +1,108 @@
+import { Button } from "@/components/ui/button";
+import { Heart, MapPin, Calendar, Sparkles, ChevronRight } from "lucide-react";
+
+export default function Landing() {
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Hero Section */}
+      <div className="relative overflow-hidden">
+        {/* Gradient Background */}
+        <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-background to-accent/5" />
+        
+        {/* Navigation */}
+        <nav className="relative z-10 border-b border-border">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex items-center justify-between h-16">
+              <div className="flex items-center gap-2">
+                <Heart className="w-6 h-6 text-primary" />
+                <span className="font-serif text-xl font-semibold">Date Night Ideas</span>
+              </div>
+              <Button
+                onClick={() => window.location.href = '/api/login'}
+                variant="default"
+                data-testid="button-login"
+              >
+                Sign In
+              </Button>
+            </div>
+          </div>
+        </nav>
+
+        {/* Hero Content */}
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 md:py-32">
+          <div className="text-center max-w-3xl mx-auto">
+            <h1 className="font-serif text-4xl md:text-6xl font-semibold text-foreground mb-6">
+              Discover Amazing Experiences Together
+            </h1>
+            <p className="text-lg md:text-xl text-muted-foreground mb-8 leading-relaxed">
+              Find the perfect date night ideas for you and your loved one. From adventurous activities to romantic dinners, we've curated the best experiences in your city.
+            </p>
+            <Button
+              onClick={() => window.location.href = '/api/login'}
+              size="lg"
+              className="text-base"
+              data-testid="button-get-started"
+            >
+              Get Started
+              <ChevronRight className="w-4 h-4 ml-1" />
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      {/* Features Section */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          <div className="text-center p-6">
+            <div className="inline-flex items-center justify-center w-12 h-12 rounded-md bg-primary/10 text-primary mb-4">
+              <MapPin className="w-6 h-6" />
+            </div>
+            <h3 className="font-serif text-xl font-medium mb-2">Local Discoveries</h3>
+            <p className="text-muted-foreground">
+              Explore hidden gems and popular spots in your area, curated just for you.
+            </p>
+          </div>
+
+          <div className="text-center p-6">
+            <div className="inline-flex items-center justify-center w-12 h-12 rounded-md bg-primary/10 text-primary mb-4">
+              <Heart className="w-6 h-6" />
+            </div>
+            <h3 className="font-serif text-xl font-medium mb-2">Save Your Favorites</h3>
+            <p className="text-muted-foreground">
+              Create your personal collection of date ideas to revisit anytime.
+            </p>
+          </div>
+
+          <div className="text-center p-6">
+            <div className="inline-flex items-center justify-center w-12 h-12 rounded-md bg-primary/10 text-primary mb-4">
+              <Sparkles className="w-6 h-6" />
+            </div>
+            <h3 className="font-serif text-xl font-medium mb-2">Curated Categories</h3>
+            <p className="text-muted-foreground">
+              Browse activities by mood - from adventurous to sweet and everything in between.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* CTA Section */}
+      <div className="bg-gradient-to-r from-primary/5 via-accent/5 to-primary/5 border-y border-border">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 text-center">
+          <h2 className="font-serif text-3xl md:text-4xl font-semibold mb-4">
+            Ready to plan your perfect date?
+          </h2>
+          <p className="text-lg text-muted-foreground mb-8 max-w-2xl mx-auto">
+            Join today and start discovering amazing experiences with the one you love.
+          </p>
+          <Button
+            onClick={() => window.location.href = '/api/login'}
+            size="lg"
+            data-testid="button-join-now"
+          >
+            Join Now
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}

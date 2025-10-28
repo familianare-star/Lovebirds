@@ -1,0 +1,683 @@
+import { useEffect, useState } from "react";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { useAuth } from "@/hooks/useAuth";
+import { useToast } from "@/hooks/use-toast";
+import { useLocation } from "wouter";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Plus, Pencil, Trash2, ArrowLeft, MapPin } from "lucide-react";
+import type { Category, ActivityWithCategory, InsertActivity, InsertCategory } from "@shared/schema";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { isUnauthorizedError } from "@/lib/authUtils";
+import { Skeleton } from "@/components/ui/skeleton";
+
+export default function Admin() {
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
+  const [, setLocation] = useLocation();
+  const { toast } = useToast();
+  
+  const [activityDialogOpen, setActivityDialogOpen] = useState(false);
+  const [categoryDialogOpen, setCategoryDialogOpen] = useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [editingActivity, setEditingActivity] = useState<ActivityWithCategory | null>(null);
+  const [editingCategory, setEditingCategory] = useState<Category | null>(null);
+  const [deletingActivity, setDeletingActivity] = useState<string | null>(null);
+  const [deletingCategory, setDeletingCategory] = useState<string | null>(null);
+
+  // Redirect if not authenticated or not admin
+  useEffect(() => {
+    if (!authLoading && (!isAuthenticated || !user?.isAdmin)) {
+      toast({
+        title: "Unauthorized",
+        description: "You need admin access to view this page.",
+        variant: "destructive",
+      });
+      setTimeout(() => {
+        setLocation("/");
+      }, 500);
+    }
+  }, [isAuthenticated, user, authLoading, toast, setLocation]);
+
+  // Fetch data
+  const { data: categories = [], isLoading: categoriesLoading } = useQuery<Category[]>({
+    queryKey: ["/api/categories"],
+  });
+
+  const { data: activities = [], isLoading: activitiesLoading } = useQuery<ActivityWithCategory[]>({
+    queryKey: ["/api/activities"],
+  });
+
+  // Activity form state
+  const [activityForm, setActivityForm] = useState({
+    title: "",
+    description: "",
+    categoryId: "",
+    location: "",
+    imageUrl: "",
+  });
+
+  // Category form state
+  const [categoryForm, setCategoryForm] = useState({
+    name: "",
+    description: "",
+    icon: "",
+  });
+
+  // Reset activity form
+  const resetActivityForm = () => {
+    setActivityForm({
+      title: "",
+      description: "",
+      categoryId: "",
+      location: "",
+      imageUrl: "",
+    });
+    setEditingActivity(null);
+  };
+
+  // Reset category form
+  const resetCategoryForm = () => {
+    setCategoryForm({
+      name: "",
+      description: "",
+      icon: "",
+    });
+    setEditingCategory(null);
+  };
+
+  // Activity mutations
+  const createActivityMutation = useMutation({
+    mutationFn: async (data: InsertActivity) => {
+      await apiRequest("POST", "/api/admin/activities", data);
+    },
+    onSuccess: async () => {
+      await queryClient.refetchQueries({ queryKey: ["/api/activities"] });
+      toast({ title: "Success", description: "Activity created successfully" });
+      setActivityDialogOpen(false);
+      resetActivityForm();
+    },
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => window.location.href = "/api/login", 500);
+        return;
+      }
+      toast({ title: "Error", description: "Failed to create activity", variant: "destructive" });
+    },
+  });
+
+  const updateActivityMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: InsertActivity }) => {
+      await apiRequest("PATCH", `/api/admin/activities/${id}`, data);
+    },
+    onSuccess: async () => {
+      await queryClient.refetchQueries({ queryKey: ["/api/activities"] });
+      toast({ title: "Success", description: "Activity updated successfully" });
+      setActivityDialogOpen(false);
+      resetActivityForm();
+    },
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => window.location.href = "/api/login", 500);
+        return;
+      }
+      toast({ title: "Error", description: "Failed to update activity", variant: "destructive" });
+    },
+  });
+
+  const deleteActivityMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest("DELETE", `/api/admin/activities/${id}`);
+    },
+    onSuccess: async () => {
+      await queryClient.refetchQueries({ queryKey: ["/api/activities"] });
+      toast({ title: "Success", description: "Activity deleted successfully" });
+      setDeleteDialogOpen(false);
+      setDeletingActivity(null);
+    },
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => window.location.href = "/api/login", 500);
+        return;
+      }
+      toast({ title: "Error", description: "Failed to delete activity", variant: "destructive" });
+    },
+  });
+
+  // Category mutations
+  const createCategoryMutation = useMutation({
+    mutationFn: async (data: InsertCategory) => {
+      await apiRequest("POST", "/api/admin/categories", data);
+    },
+    onSuccess: async () => {
+      await queryClient.refetchQueries({ queryKey: ["/api/categories"] });
+      toast({ title: "Success", description: "Category created successfully" });
+      setCategoryDialogOpen(false);
+      resetCategoryForm();
+    },
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => window.location.href = "/api/login", 500);
+        return;
+      }
+      toast({ title: "Error", description: "Failed to create category", variant: "destructive" });
+    },
+  });
+
+  const updateCategoryMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: InsertCategory }) => {
+      await apiRequest("PATCH", `/api/admin/categories/${id}`, data);
+    },
+    onSuccess: async () => {
+      await queryClient.refetchQueries({ queryKey: ["/api/categories"] });
+      toast({ title: "Success", description: "Category updated successfully" });
+      setCategoryDialogOpen(false);
+      resetCategoryForm();
+    },
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => window.location.href = "/api/login", 500);
+        return;
+      }
+      toast({ title: "Error", description: "Failed to update category", variant: "destructive" });
+    },
+  });
+
+  const deleteCategoryMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest("DELETE", `/api/admin/categories/${id}`);
+    },
+    onSuccess: async () => {
+      await queryClient.refetchQueries({ queryKey: ["/api/categories"] });
+      toast({ title: "Success", description: "Category deleted successfully" });
+      setDeleteDialogOpen(false);
+      setDeletingCategory(null);
+    },
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => window.location.href = "/api/login", 500);
+        return;
+      }
+      toast({ title: "Error", description: "Failed to delete category", variant: "destructive" });
+    },
+  });
+
+  const handleActivitySubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (editingActivity) {
+      updateActivityMutation.mutate({ id: editingActivity.id, data: activityForm });
+    } else {
+      createActivityMutation.mutate(activityForm);
+    }
+  };
+
+  const handleCategorySubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (editingCategory) {
+      updateCategoryMutation.mutate({ id: editingCategory.id, data: categoryForm });
+    } else {
+      createCategoryMutation.mutate(categoryForm);
+    }
+  };
+
+  const handleEditActivity = (activity: ActivityWithCategory) => {
+    setEditingActivity(activity);
+    setActivityForm({
+      title: activity.title,
+      description: activity.description,
+      categoryId: activity.categoryId,
+      location: activity.location,
+      imageUrl: activity.imageUrl || "",
+    });
+    setActivityDialogOpen(true);
+  };
+
+  const handleEditCategory = (category: Category) => {
+    setEditingCategory(category);
+    setCategoryForm({
+      name: category.name,
+      description: category.description || "",
+      icon: category.icon,
+    });
+    setCategoryDialogOpen(true);
+  };
+
+  const handleDeleteActivity = (id: string) => {
+    setDeletingActivity(id);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleDeleteCategory = (id: string) => {
+    setDeletingCategory(id);
+    setDeleteDialogOpen(true);
+  };
+
+  const confirmDelete = () => {
+    if (deletingActivity) {
+      deleteActivityMutation.mutate(deletingActivity);
+    } else if (deletingCategory) {
+      deleteCategoryMutation.mutate(deletingCategory);
+    }
+  };
+
+  if (authLoading || categoriesLoading || activitiesLoading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <header className="border-b border-border">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center">
+            <Skeleton className="h-6 w-32" />
+          </div>
+        </header>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <Skeleton className="h-32 w-full mb-8" />
+          <Skeleton className="h-64 w-full" />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Header */}
+      <header className="border-b border-border bg-background sticky top-0 z-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-16">
+            <div className="flex items-center gap-4">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setLocation("/")}
+                data-testid="button-back-home"
+              >
+                <ArrowLeft className="w-4 h-4" />
+              </Button>
+              <span className="font-serif text-xl font-semibold">Admin Dashboard</span>
+            </div>
+            <Button
+              variant="ghost"
+              onClick={() => window.location.href = '/api/logout'}
+              data-testid="button-logout"
+            >
+              Sign Out
+            </Button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Stats */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+          <Card className="p-6">
+            <div className="text-3xl font-bold mb-1">{activities.length}</div>
+            <div className="text-sm text-muted-foreground">Total Activities</div>
+          </Card>
+          <Card className="p-6">
+            <div className="text-3xl font-bold mb-1">{categories.length}</div>
+            <div className="text-sm text-muted-foreground">Categories</div>
+          </Card>
+          <Card className="p-6">
+            <div className="text-3xl font-bold mb-1">
+              {activities.filter(a => new Date(a.createdAt!).getTime() > Date.now() - 7 * 24 * 60 * 60 * 1000).length}
+            </div>
+            <div className="text-sm text-muted-foreground">New This Week</div>
+          </Card>
+        </div>
+
+        {/* Categories Section */}
+        <div className="mb-12">
+          <div className="flex items-center justify-between mb-6">
+            <h2 className="font-serif text-2xl font-semibold">Categories</h2>
+            <Dialog open={categoryDialogOpen} onOpenChange={(open) => {
+              setCategoryDialogOpen(open);
+              if (!open) resetCategoryForm();
+            }}>
+              <DialogTrigger asChild>
+                <Button data-testid="button-add-category">
+                  <Plus className="w-4 h-4 mr-2" />
+                  Add Category
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
+                <DialogHeader>
+                  <DialogTitle>{editingCategory ? "Edit Category" : "Create Category"}</DialogTitle>
+                  <DialogDescription>
+                    {editingCategory ? "Update the category details" : "Add a new category for date night ideas"}
+                  </DialogDescription>
+                </DialogHeader>
+                <form onSubmit={handleCategorySubmit} className="space-y-4">
+                  <div>
+                    <Label htmlFor="category-name">Name</Label>
+                    <Input
+                      id="category-name"
+                      value={categoryForm.name}
+                      onChange={(e) => setCategoryForm({ ...categoryForm, name: e.target.value })}
+                      required
+                      data-testid="input-category-name"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="category-description">Description</Label>
+                    <Textarea
+                      id="category-description"
+                      value={categoryForm.description}
+                      onChange={(e) => setCategoryForm({ ...categoryForm, description: e.target.value })}
+                      data-testid="input-category-description"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="category-icon">Icon Name (from lucide-react)</Label>
+                    <Input
+                      id="category-icon"
+                      value={categoryForm.icon}
+                      onChange={(e) => setCategoryForm({ ...categoryForm, icon: e.target.value })}
+                      placeholder="e.g., Heart, MapPin, Sparkles"
+                      required
+                      data-testid="input-category-icon"
+                    />
+                  </div>
+                  <div className="flex justify-end gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => {
+                        setCategoryDialogOpen(false);
+                        resetCategoryForm();
+                      }}
+                      data-testid="button-cancel-category"
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      type="submit"
+                      disabled={createCategoryMutation.isPending || updateCategoryMutation.isPending}
+                      data-testid="button-save-category"
+                    >
+                      {editingCategory ? "Update" : "Create"}
+                    </Button>
+                  </div>
+                </form>
+              </DialogContent>
+            </Dialog>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {categories.map((category) => (
+              <Card key={category.id} className="p-4">
+                <div className="flex items-start justify-between mb-2">
+                  <Badge variant="secondary">{category.name}</Badge>
+                  <div className="flex gap-1">
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      onClick={() => handleEditCategory(category)}
+                      data-testid={`button-edit-category-${category.id}`}
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      onClick={() => handleDeleteCategory(category.id)}
+                      data-testid={`button-delete-category-${category.id}`}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
+                </div>
+                {category.description && (
+                  <p className="text-sm text-muted-foreground">{category.description}</p>
+                )}
+              </Card>
+            ))}
+          </div>
+        </div>
+
+        {/* Activities Section */}
+        <div>
+          <div className="flex items-center justify-between mb-6">
+            <h2 className="font-serif text-2xl font-semibold">Activities</h2>
+            <Dialog open={activityDialogOpen} onOpenChange={(open) => {
+              setActivityDialogOpen(open);
+              if (!open) resetActivityForm();
+            }}>
+              <DialogTrigger asChild>
+                <Button data-testid="button-add-activity">
+                  <Plus className="w-4 h-4 mr-2" />
+                  Add Activity
+                </Button>
+              </DialogTrigger>
+              <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+                <DialogHeader>
+                  <DialogTitle>{editingActivity ? "Edit Activity" : "Create Activity"}</DialogTitle>
+                  <DialogDescription>
+                    {editingActivity ? "Update the activity details" : "Add a new date night idea"}
+                  </DialogDescription>
+                </DialogHeader>
+                <form onSubmit={handleActivitySubmit} className="space-y-4">
+                  <div>
+                    <Label htmlFor="activity-title">Title</Label>
+                    <Input
+                      id="activity-title"
+                      value={activityForm.title}
+                      onChange={(e) => setActivityForm({ ...activityForm, title: e.target.value })}
+                      required
+                      data-testid="input-activity-title"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="activity-description">Description</Label>
+                    <Textarea
+                      id="activity-description"
+                      value={activityForm.description}
+                      onChange={(e) => setActivityForm({ ...activityForm, description: e.target.value })}
+                      rows={4}
+                      required
+                      data-testid="input-activity-description"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="activity-category">Category</Label>
+                    <Select
+                      value={activityForm.categoryId}
+                      onValueChange={(value) => setActivityForm({ ...activityForm, categoryId: value })}
+                      required
+                    >
+                      <SelectTrigger id="activity-category" data-testid="select-activity-category">
+                        <SelectValue placeholder="Select a category" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {categories.map((category) => (
+                          <SelectItem key={category.id} value={category.id}>
+                            {category.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div>
+                    <Label htmlFor="activity-location">Location</Label>
+                    <Input
+                      id="activity-location"
+                      value={activityForm.location}
+                      onChange={(e) => setActivityForm({ ...activityForm, location: e.target.value })}
+                      required
+                      data-testid="input-activity-location"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="activity-image">Image URL (optional)</Label>
+                    <Input
+                      id="activity-image"
+                      type="url"
+                      value={activityForm.imageUrl}
+                      onChange={(e) => setActivityForm({ ...activityForm, imageUrl: e.target.value })}
+                      placeholder="https://example.com/image.jpg"
+                      data-testid="input-activity-image"
+                    />
+                  </div>
+                  <div className="flex justify-end gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => {
+                        setActivityDialogOpen(false);
+                        resetActivityForm();
+                      }}
+                      data-testid="button-cancel-activity"
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      type="submit"
+                      disabled={createActivityMutation.isPending || updateActivityMutation.isPending}
+                      data-testid="button-save-activity"
+                    >
+                      {editingActivity ? "Update" : "Create"}
+                    </Button>
+                  </div>
+                </form>
+              </DialogContent>
+            </Dialog>
+          </div>
+
+          <div className="space-y-4">
+            {activities.map((activity) => (
+              <Card key={activity.id} className="p-4">
+                <div className="flex gap-4">
+                  <div className="w-24 h-24 rounded-md overflow-hidden bg-muted flex-shrink-0">
+                    {activity.imageUrl ? (
+                      <img
+                        src={activity.imageUrl}
+                        alt={activity.title}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/10 to-accent/10">
+                        <MapPin className="w-6 h-6 text-muted-foreground/30" />
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-start justify-between gap-4 mb-2">
+                      <div className="flex-1 min-w-0">
+                        <h3 className="font-serif text-lg font-medium mb-1 truncate">{activity.title}</h3>
+                        <div className="flex items-center gap-2 mb-2">
+                          <Badge variant="secondary">{activity.category.name}</Badge>
+                          <span className="text-sm text-muted-foreground flex items-center gap-1">
+                            <MapPin className="w-3 h-3" />
+                            {activity.location}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="flex gap-1 flex-shrink-0">
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          onClick={() => handleEditActivity(activity)}
+                          data-testid={`button-edit-activity-${activity.id}`}
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </Button>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          onClick={() => handleDeleteActivity(activity.id)}
+                          data-testid={`button-delete-activity-${activity.id}`}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    </div>
+                    <p className="text-sm text-muted-foreground line-clamp-2">{activity.description}</p>
+                  </div>
+                </div>
+              </Card>
+            ))}
+          </div>
+        </div>
+      </main>
+
+      {/* Delete Confirmation Dialog */}
+      <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone. This will permanently delete this{" "}
+              {deletingActivity ? "activity" : "category"}.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel data-testid="button-cancel-delete">Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmDelete}
+              disabled={deleteActivityMutation.isPending || deleteCategoryMutation.isPending}
+              data-testid="button-confirm-delete"
+            >
+              Delete
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  );
+}

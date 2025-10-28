@@ -1,0 +1,86 @@
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Heart, MapPin } from "lucide-react";
+import type { ActivityWithCategory } from "@shared/schema";
+import { useState } from "react";
+
+interface ActivityCardProps {
+  activity: ActivityWithCategory;
+  isFavorited?: boolean;
+  onFavoriteToggle?: (activityId: string) => void;
+  onCardClick?: (activityId: string) => void;
+}
+
+export function ActivityCard({ activity, isFavorited = false, onFavoriteToggle, onCardClick }: ActivityCardProps) {
+  const [imageError, setImageError] = useState(false);
+  
+  const handleFavoriteClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    onFavoriteToggle?.(activity.id);
+  };
+
+  const handleCardClick = () => {
+    onCardClick?.(activity.id);
+  };
+
+  return (
+    <Card
+      className="group overflow-hidden hover-elevate active-elevate-2 cursor-pointer transition-transform duration-200"
+      onClick={handleCardClick}
+      data-testid={`card-activity-${activity.id}`}
+    >
+      {/* Image Container */}
+      <div className="relative aspect-[4/3] overflow-hidden bg-muted">
+        {activity.imageUrl && !imageError ? (
+          <img
+            src={activity.imageUrl}
+            alt={activity.title}
+            className="w-full h-full object-cover"
+            onError={() => setImageError(true)}
+          />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/10 to-accent/10">
+            <Heart className="w-12 h-12 text-muted-foreground/30" />
+          </div>
+        )}
+        
+        {/* Category Badge */}
+        <div className="absolute top-2 left-2">
+          <Badge variant="secondary" className="bg-background/80 backdrop-blur-sm" data-testid={`badge-category-${activity.id}`}>
+            {activity.category.name}
+          </Badge>
+        </div>
+
+        {/* Favorite Button */}
+        <Button
+          size="icon"
+          variant="ghost"
+          className={`absolute top-2 right-2 bg-background/80 backdrop-blur-sm hover:bg-background/90 ${
+            isFavorited ? 'text-primary' : 'text-muted-foreground'
+          }`}
+          onClick={handleFavoriteClick}
+          data-testid={`button-favorite-${activity.id}`}
+        >
+          <Heart className={`w-4 h-4 ${isFavorited ? 'fill-current' : ''}`} />
+        </Button>
+      </div>
+
+      {/* Content */}
+      <div className="p-6">
+        <h3 className="font-serif text-xl font-medium mb-2 line-clamp-2" data-testid={`text-title-${activity.id}`}>
+          {activity.title}
+        </h3>
+        
+        <div className="flex items-center gap-1 text-sm text-muted-foreground mb-3">
+          <MapPin className="w-4 h-4" />
+          <span data-testid={`text-location-${activity.id}`}>{activity.location}</span>
+        </div>
+
+        <p className="text-sm text-muted-foreground line-clamp-2" data-testid={`text-description-${activity.id}`}>
+          {activity.description}
+        </p>
+      </div>
+    </Card>
+  );
+}
