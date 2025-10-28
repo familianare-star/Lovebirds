@@ -14,9 +14,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Note: The app will still work without Stripe keys, but payment features won't be available
   let stripe: Stripe | null = null;
   if (process.env.STRIPE_SECRET_KEY) {
-    stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
-      apiVersion: "2025-09-30.clover",
-    });
+    stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
   } else {
     console.warn("⚠️ STRIPE_SECRET_KEY not found. Payment features will be unavailable.");
   }
