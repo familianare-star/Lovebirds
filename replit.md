@@ -34,6 +34,8 @@ Preferred communication style: Simple, everyday language.
 - Home page with activity browsing, search, category pills, and advanced filtering (price, time, duration)
 - Activity detail page with reviews and ratings
 - Favorites page
+- Packages page for viewing and purchasing premium activity packages
+- Checkout page with Stripe payment integration
 - Admin dashboard for CRUD operations with filter metadata management
 
 ### Backend Architecture
@@ -44,7 +46,9 @@ Preferred communication style: Simple, everyday language.
 - Authentication endpoints (`/api/auth/user`, `/api/login`)
 - Resource endpoints for categories, activities, favorites, and reviews
 - Review endpoints with average rating calculation and user ownership validation
-- Admin-only endpoints protected by middleware
+- Package endpoints for viewing and purchasing premium packages
+- Payment endpoints using Stripe for secure payment processing
+- Admin-only endpoints protected by middleware for managing packages and activities
 
 **Authentication & Authorization**:
 - Replit Auth integration using OpenID Connect (OIDC)
@@ -73,6 +77,8 @@ Preferred communication style: Simple, everyday language.
 - `activities` table: Individual date ideas with title, description, location, image URL, category relationship, and filtering metadata (priceRange, timeOfDay, duration)
 - `favorites` table: Many-to-many relationship between users and activities
 - `reviews` table: User reviews with star ratings (1-5), optional comments, timestamps, and relations to users and activities
+- `packages` table: Premium activity packages for purchase with name, description, price (in cents), image URL, included activity IDs array, and active status
+- `purchases` table: User purchase records tracking package purchases with Stripe payment intent ID, amount paid, and status (pending, completed, failed)
 
 **Data Access Pattern**: Repository pattern implemented via `IStorage` interface with `DatabaseStorage` class handling all database operations. This abstraction allows for potential alternative storage implementations.
 
@@ -89,10 +95,18 @@ Preferred communication style: Simple, everyday language.
 - Required environment variable: `DATABASE_URL`
 - Connection pooling via `@neondatabase/serverless`
 
+**Payment Service**:
+- Stripe payment gateway integration for secure payment processing
+- Required environment variables: `STRIPE_SECRET_KEY` (backend), `VITE_STRIPE_PUBLIC_KEY` (frontend)
+- Payment flow: Create payment intent → Stripe checkout → Purchase record created
+- Supports one-time payments for premium activity packages
+- App functions without Stripe keys but payment features will be unavailable
+
 **UI Component Libraries**:
 - Radix UI primitives for accessible, unstyled components
 - Tailwind CSS for utility-first styling
 - Lucide React for icons
+- Stripe Elements for secure payment forms (@stripe/react-stripe-js, @stripe/stripe-js)
 
 **Development Tools**:
 - Replit-specific Vite plugins for development (cartographer, dev banner, runtime error overlay)
