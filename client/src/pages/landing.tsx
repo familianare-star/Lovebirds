@@ -1,52 +1,63 @@
 import { Button } from "@/components/ui/button";
 import { Heart, MapPin, Calendar, Sparkles, ChevronRight } from "lucide-react";
 import logoUrl from "@assets/generated_images/Lovebirds_heart_logo_transparent_3f490442.png";
+import heroImage from "@assets/stock_images/happy_couple_smiling_dbf9bf85.jpg";
 
 export default function Landing() {
   return (
     <div className="min-h-screen bg-background">
-      {/* Hero Section */}
-      <div className="relative overflow-hidden">
-        {/* Gradient Background */}
-        <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-background to-accent/5" />
-        
-        {/* Navigation */}
-        <nav className="relative z-10 border-b border-border">
-          <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-            <div className="flex items-center justify-between h-14 sm:h-16">
-              <div className="flex items-center gap-2">
-                <img src={logoUrl} alt="Lovebirds" className="w-10 h-10 sm:w-12 sm:h-12" />
-                <span className="font-serif text-lg sm:text-xl font-semibold">Lovebirds</span>
-              </div>
-              <Button
-                onClick={() => window.location.href = '/api/login'}
-                variant="default"
-                data-testid="button-login"
-              >
-                Sign In
-              </Button>
+      {/* Navigation */}
+      <nav className="relative z-10 border-b border-border bg-background">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-14 sm:h-16">
+            <div className="flex items-center gap-2">
+              <img src={logoUrl} alt="Lovebirds" className="w-10 h-10 sm:w-12 sm:h-12" />
+              <span className="font-serif text-lg sm:text-xl font-semibold">Lovebirds</span>
             </div>
-          </div>
-        </nav>
-
-        {/* Hero Content */}
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24 md:py-32">
-          <div className="text-center max-w-3xl mx-auto">
-            <h1 className="font-serif text-4xl md:text-6xl font-semibold text-foreground mb-6">
-              Discover Amazing Experiences Together
-            </h1>
-            <p className="text-lg md:text-xl text-muted-foreground mb-8 leading-relaxed">
-              Find the perfect date night ideas for you and your loved one. From adventurous activities to romantic dinners, we've curated the best experiences in your city.
-            </p>
             <Button
               onClick={() => window.location.href = '/api/login'}
-              size="lg"
-              className="text-base"
-              data-testid="button-get-started"
+              variant="default"
+              data-testid="button-login"
             >
-              Get Started
-              <ChevronRight className="w-4 h-4 ml-1" />
+              Sign In
             </Button>
+          </div>
+        </div>
+      </nav>
+
+      {/* Hero Section */}
+      <div className="relative overflow-hidden bg-gradient-to-br from-primary/5 via-background to-accent/5">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-12 md:py-20">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-center">
+            {/* Hero Text */}
+            <div className="text-center lg:text-left">
+              <h1 className="font-serif text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-semibold text-foreground mb-4 sm:mb-6 break-words">
+                Discover Amazing Experiences Together
+              </h1>
+              <p className="text-base sm:text-lg md:text-xl text-muted-foreground mb-6 sm:mb-8 leading-relaxed break-words">
+                Find the perfect date night ideas for you and your loved one. From adventurous activities to romantic dinners, we've curated the best experiences in your city.
+              </p>
+              <Button
+                onClick={() => window.location.href = '/api/login'}
+                size="lg"
+                className="text-base w-full sm:w-auto"
+                data-testid="button-get-started"
+              >
+                Get Started
+                <ChevronRight className="w-4 h-4 ml-1" />
+              </Button>
+            </div>
+
+            {/* Hero Image */}
+            <div className="relative">
+              <div className="relative rounded-lg overflow-hidden shadow-2xl aspect-[4/3]">
+                <img
+                  src={heroImage}
+                  alt="Happy couple enjoying a date together"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            </div>
           </div>
         </div>
       </div>
