@@ -1,4 +1,4 @@
-# Date Night Ideas App - Design Guidelines
+# Lovebirds App - Design Guidelines
 
 ## Design Approach
 

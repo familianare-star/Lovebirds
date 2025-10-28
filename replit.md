@@ -1,8 +1,8 @@
-# Date Night Ideas App
+# Lovebirds App
 
 ## Overview
 
-A web application for discovering and managing date night ideas. Users can browse curated date activities organized by categories (Romantic, Adventurous, Foodie, Cultural, Relaxing, Active), save favorites, and search for specific experiences. The app includes an admin dashboard for managing categories and activities.
+Lovebirds is a web application for discovering and managing date night ideas. Users can browse curated date activities organized by categories (Romantic, Adventurous, Foodie, Cultural, Relaxing, Active), save favorites, and search for specific experiences. The app includes an admin dashboard for managing categories and activities.
 
 ## User Preferences
 
