@@ -32,11 +32,12 @@ Preferred communication style: Simple, everyday language.
 **Key Pages**:
 - Landing page (unauthenticated users)
 - Home page with activity browsing, search, category pills, and advanced filtering (price, time, duration)
-- Activity detail page with reviews and ratings
+- Activity detail page with reviews, ratings, and social sharing buttons
 - Favorites page
 - Packages page for viewing and purchasing premium activity packages
 - Checkout page with Stripe payment integration
-- Admin dashboard for CRUD operations with filter metadata management
+- Suggestions page for users to submit date night ideas and feedback
+- Admin dashboard for CRUD operations with filter metadata management and user suggestion moderation
 
 ### Backend Architecture
 
@@ -48,7 +49,8 @@ Preferred communication style: Simple, everyday language.
 - Review endpoints with average rating calculation and user ownership validation
 - Package endpoints for viewing and purchasing premium packages
 - Payment endpoints using Stripe for secure payment processing
-- Admin-only endpoints protected by middleware for managing packages and activities
+- Suggestion endpoints for users to submit date night ideas (`/api/suggestions`)
+- Admin-only endpoints protected by middleware for managing packages, activities, and user suggestions (`/api/admin/*`)
 
 **Authentication & Authorization**:
 - Replit Auth integration using OpenID Connect (OIDC)
@@ -79,6 +81,7 @@ Preferred communication style: Simple, everyday language.
 - `reviews` table: User reviews with star ratings (1-5), optional comments, timestamps, and relations to users and activities
 - `packages` table: Premium activity packages for purchase with name, description, price (in cents), image URL, included activity IDs array, and active status
 - `purchases` table: User purchase records tracking package purchases with Stripe payment intent ID, amount paid, and status (pending, completed, failed)
+- `suggestions` table: User-submitted date night ideas with title, description, location, category, status (pending, approved, rejected), and user relationship for admin moderation
 
 **Data Access Pattern**: Repository pattern implemented via `IStorage` interface with `DatabaseStorage` class handling all database operations. This abstraction allows for potential alternative storage implementations.
 
@@ -106,7 +109,9 @@ Preferred communication style: Simple, everyday language.
 - Radix UI primitives for accessible, unstyled components
 - Tailwind CSS for utility-first styling
 - Lucide React for icons
+- React Icons for social media icons (fa6 family)
 - Stripe Elements for secure payment forms (@stripe/react-stripe-js, @stripe/stripe-js)
+- Date-fns for date formatting
 
 **Development Tools**:
 - Replit-specific Vite plugins for development (cartographer, dev banner, runtime error overlay)
@@ -118,3 +123,11 @@ Preferred communication style: Simple, everyday language.
 - esbuild for server-side bundling
 - Production build outputs to `dist/` directory
 - Static files served from `dist/public`
+
+## Recent Changes
+
+- **User Suggestions Feature (October 2025)**: Complete feedback system allowing users to submit date night ideas with title, description, location, and category. Admin dashboard now includes suggestion management with status updates (pending/approved/rejected) and deletion capability. User attribution tracked for all submissions.
+- **Social Media Integration (October 2025)**: Added social footer with links to Facebook, Instagram, X (Twitter), Pinterest, and TikTok across all pages. Activity detail pages now include share buttons for Facebook, X, and Pinterest with native share API support.
+- **Stripe Payment Gateway (Prior)**: Complete payment system with packages/purchases tables, Stripe SDK integration, browsing and checkout pages
+- **Mobile Optimization (Prior)**: 3-column grid layout for activities on mobile devices
+- **Landing Page (Prior)**: Simplified design with centered logo

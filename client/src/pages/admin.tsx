@@ -618,8 +618,12 @@ export default function Admin() {
                       <div className="flex items-center gap-2 text-xs text-muted-foreground">
                         <User className="w-3 h-3" />
                         <span>{suggestion.user.firstName} {suggestion.user.lastName}</span>
-                        <span>•</span>
-                        <span>{formatDistanceToNow(new Date(suggestion.createdAt), { addSuffix: true })}</span>
+                        {suggestion.createdAt && (
+                          <>
+                            <span>•</span>
+                            <span>{formatDistanceToNow(new Date(suggestion.createdAt), { addSuffix: true })}</span>
+                          </>
+                        )}
                       </div>
                     </div>
                     
