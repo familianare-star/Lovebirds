@@ -107,6 +107,7 @@ export const activitiesRelations = relations(activities, ({ one, many }) => ({
     references: [categories.id],
   }),
   favorites: many(favorites),
+  reviews: many(reviews),
 }));
 
 export const favoritesRelations = relations(favorites, ({ one }) => ({
@@ -120,7 +121,51 @@ export const favoritesRelations = relations(favorites, ({ one }) => ({
   }),
 }));
 
+// Reviews table for activity ratings and comments
+export const reviews = pgTable("reviews", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  activityId: varchar("activity_id").notNull().references(() => activities.id, { onDelete: 'cascade' }),
+  rating: integer("rating").notNull(),
+  comment: text("comment"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertReviewSchema = createInsertSchema(reviews).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+}).extend({
+  rating: z.number().min(1).max(5),
+});
+
+export type InsertReview = z.infer<typeof insertReviewSchema>;
+export type Review = typeof reviews.$inferSelect;
+
+// Relations
+export const reviewsRelations = relations(reviews, ({ one }) => ({
+  user: one(users, {
+    fields: [reviews.userId],
+    references: [users.id],
+  }),
+  activity: one(activities, {
+    fields: [reviews.activityId],
+    references: [activities.id],
+  }),
+}));
+
+export const usersRelations = relations(users, ({ many }) => ({
+  favorites: many(favorites),
+  reviews: many(reviews),
+}));
+
 // Extended type for activity with category information
 export type ActivityWithCategory = Activity & {
   category: Category;
+};
+
+// Extended type for review with user information
+export type ReviewWithUser = Review & {
+  user: Pick<User, 'id' | 'firstName' | 'lastName' | 'profileImageUrl'>;
 };

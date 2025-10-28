@@ -1,16 +1,19 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRoute, useLocation } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowLeft, MapPin, Heart } from "lucide-react";
-import type { ActivityWithCategory, Favorite } from "@shared/schema";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Textarea } from "@/components/ui/textarea";
+import { ArrowLeft, MapPin, Heart, Star } from "lucide-react";
+import type { ActivityWithCategory, Favorite, ReviewWithUser, User } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { isUnauthorizedError } from "@/lib/authUtils";
-import { useState } from "react";
+import { formatDistanceToNow } from "date-fns";
 
 export default function ActivityDetail() {
   const [, params] = useRoute("/activity/:id");
@@ -18,8 +21,15 @@ export default function ActivityDetail() {
   const { toast } = useToast();
   const { isAuthenticated, isLoading: authLoading } = useAuth();
   const [imageError, setImageError] = useState(false);
+  const [rating, setRating] = useState(5);
+  const [comment, setComment] = useState("");
 
   const activityId = params?.id;
+
+  const { data: user } = useQuery<User>({
+    queryKey: ["/api/auth/user"],
+    enabled: isAuthenticated,
+  });
 
   // Redirect if not authenticated
   useEffect(() => {
@@ -44,7 +54,18 @@ export default function ActivityDetail() {
     queryKey: ["/api/favorites"],
   });
 
+  const { data: reviews = [], isLoading: reviewsLoading } = useQuery<ReviewWithUser[]>({
+    queryKey: [`/api/activities/${activityId}/reviews`],
+    enabled: !!activityId,
+  });
+
+  const { data: ratingData } = useQuery<{ averageRating: number | null; count: number }>({
+    queryKey: [`/api/activities/${activityId}/rating`],
+    enabled: !!activityId,
+  });
+
   const isFavorited = favorites.some(f => f.activityId === activityId);
+  const userReview = reviews?.find(r => r.userId === user?.id);
 
   const toggleFavoriteMutation = useMutation({
     mutationFn: async () => {
@@ -75,6 +96,59 @@ export default function ActivityDetail() {
       toast({
         title: "Error",
         description: "Failed to update favorites. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const submitReviewMutation = useMutation({
+    mutationFn: async () => {
+      await apiRequest("POST", "/api/reviews", {
+        activityId,
+        rating,
+        comment: comment.trim() || null,
+      });
+    },
+    onSuccess: async () => {
+      await queryClient.refetchQueries({ queryKey: [`/api/activities/${activityId}/reviews`] });
+      await queryClient.refetchQueries({ queryKey: [`/api/activities/${activityId}/rating`] });
+      setComment("");
+      setRating(5);
+      toast({ title: "Success", description: "Review submitted successfully" });
+    },
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: "Failed to submit review. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deleteReviewMutation = useMutation({
+    mutationFn: async (reviewId: string) => {
+      await apiRequest("DELETE", `/api/reviews/${reviewId}`);
+    },
+    onSuccess: async () => {
+      await queryClient.refetchQueries({ queryKey: [`/api/activities/${activityId}/reviews`] });
+      await queryClient.refetchQueries({ queryKey: [`/api/activities/${activityId}/rating`] });
+      toast({ title: "Success", description: "Review deleted successfully" });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: "Failed to delete review. Please try again.",
         variant: "destructive",
       });
     },
@@ -171,10 +245,158 @@ export default function ActivityDetail() {
           <span data-testid="text-location-detail">{activity.location}</span>
         </div>
 
-        <div className="prose prose-lg max-w-none">
+        <div className="prose prose-lg max-w-none mb-12">
           <p className="text-foreground leading-relaxed" data-testid="text-description-detail">
             {activity.description}
           </p>
+        </div>
+
+        {/* Ratings & Reviews Section */}
+        <div className="border-t pt-8">
+          <div className="flex items-center gap-4 mb-8">
+            <h2 className="font-serif text-2xl font-semibold">Reviews</h2>
+            {ratingData?.averageRating && (
+              <div className="flex items-center gap-2" data-testid="display-average-rating">
+                <div className="flex">
+                  {Array.from({ length: 5 }).map((_, i) => (
+                    <Star
+                      key={i}
+                      className={`w-5 h-5 ${
+                        i < Math.round(ratingData.averageRating!)
+                          ? 'fill-yellow-400 text-yellow-400'
+                          : 'text-muted-foreground'
+                      }`}
+                    />
+                  ))}
+                </div>
+                <span className="text-sm text-muted-foreground">
+                  {ratingData.averageRating.toFixed(1)} ({reviews.length} {reviews.length === 1 ? 'review' : 'reviews'})
+                </span>
+              </div>
+            )}
+          </div>
+
+          {/* Add Review Form (only if user hasn't reviewed yet) */}
+          {!userReview && (
+            <Card className="mb-8">
+              <CardHeader>
+                <h3 className="font-semibold">Share Your Experience</h3>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <div>
+                    <label className="text-sm font-medium mb-2 block">Rating</label>
+                    <div className="flex gap-1">
+                      {Array.from({ length: 5 }).map((_, i) => (
+                        <button
+                          key={i}
+                          type="button"
+                          onClick={() => setRating(i + 1)}
+                          className="p-0 hover-elevate active-elevate-2 rounded"
+                          data-testid={`button-star-${i + 1}`}
+                        >
+                          <Star
+                            className={`w-8 h-8 ${
+                              i < rating
+                                ? 'fill-yellow-400 text-yellow-400'
+                                : 'text-muted-foreground'
+                            }`}
+                          />
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium mb-2 block">Comment (Optional)</label>
+                    <Textarea
+                      value={comment}
+                      onChange={(e) => setComment(e.target.value)}
+                      placeholder="Share your thoughts about this activity..."
+                      className="min-h-24"
+                      data-testid="input-review-comment"
+                    />
+                  </div>
+                  <Button
+                    onClick={() => submitReviewMutation.mutate()}
+                    disabled={submitReviewMutation.isPending}
+                    data-testid="button-submit-review"
+                  >
+                    Submit Review
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Reviews List */}
+          {reviewsLoading ? (
+            <div className="space-y-4">
+              {Array.from({ length: 3 }).map((_, i) => (
+                <Skeleton key={i} className="h-32 w-full" />
+              ))}
+            </div>
+          ) : reviews.length > 0 ? (
+            <div className="space-y-4">
+              {reviews.map((review) => (
+                <Card key={review.id} data-testid={`review-${review.id}`}>
+                  <CardContent className="pt-6">
+                    <div className="flex items-start gap-4">
+                      <Avatar>
+                        <AvatarImage src={review.user.profileImageUrl || undefined} />
+                        <AvatarFallback>
+                          {review.user.firstName?.[0]}{review.user.lastName?.[0]}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="flex-1">
+                        <div className="flex items-center justify-between mb-2">
+                          <div>
+                            <p className="font-semibold">
+                              {review.user.firstName} {review.user.lastName}
+                            </p>
+                            <div className="flex items-center gap-2">
+                              <div className="flex">
+                                {Array.from({ length: 5 }).map((_, i) => (
+                                  <Star
+                                    key={i}
+                                    className={`w-4 h-4 ${
+                                      i < review.rating
+                                        ? 'fill-yellow-400 text-yellow-400'
+                                        : 'text-muted-foreground'
+                                    }`}
+                                  />
+                                ))}
+                              </div>
+                              <span className="text-sm text-muted-foreground">
+                                {review.createdAt && formatDistanceToNow(new Date(review.createdAt), { addSuffix: true })}
+                              </span>
+                            </div>
+                          </div>
+                          {review.userId === user?.id && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => deleteReviewMutation.mutate(review.id)}
+                              disabled={deleteReviewMutation.isPending}
+                              data-testid="button-delete-review"
+                            >
+                              Delete
+                            </Button>
+                          )}
+                        </div>
+                        {review.comment && (
+                          <p className="text-foreground/90 mt-2">{review.comment}</p>
+                        )}
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          ) : (
+            <p className="text-center text-muted-foreground py-8">
+              No reviews yet. Be the first to share your experience!
+            </p>
+          )}
         </div>
       </div>
     </div>

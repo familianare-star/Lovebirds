@@ -4,6 +4,7 @@ import {
   categories,
   activities,
   favorites,
+  reviews,
   type User,
   type UpsertUser,
   type Category,
@@ -13,6 +14,9 @@ import {
   type ActivityWithCategory,
   type Favorite,
   type InsertFavorite,
+  type Review,
+  type InsertReview,
+  type ReviewWithUser,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, like, sql } from "drizzle-orm";
@@ -40,6 +44,15 @@ export interface IStorage {
   getFavoritesByUserId(userId: string): Promise<Favorite[]>;
   createFavorite(favorite: InsertFavorite): Promise<Favorite>;
   deleteFavorite(id: string): Promise<void>;
+  
+  // Review operations
+  getReviewsByActivityId(activityId: string): Promise<ReviewWithUser[]>;
+  getReviewsByUserId(userId: string): Promise<Review[]>;
+  getReview(id: string): Promise<Review | undefined>;
+  createReview(review: InsertReview): Promise<Review>;
+  updateReview(id: string, review: Partial<InsertReview>): Promise<Review | undefined>;
+  deleteReview(id: string): Promise<void>;
+  getActivityAverageRating(activityId: string): Promise<{ averageRating: number | null; count: number }>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -196,6 +209,77 @@ export class DatabaseStorage implements IStorage {
 
   async deleteFavorite(id: string): Promise<void> {
     await db.delete(favorites).where(eq(favorites.id, id));
+  }
+
+  // Review operations
+  async getReviewsByActivityId(activityId: string): Promise<ReviewWithUser[]> {
+    const results = await db
+      .select({
+        id: reviews.id,
+        userId: reviews.userId,
+        activityId: reviews.activityId,
+        rating: reviews.rating,
+        comment: reviews.comment,
+        createdAt: reviews.createdAt,
+        updatedAt: reviews.updatedAt,
+        user: {
+          id: users.id,
+          firstName: users.firstName,
+          lastName: users.lastName,
+          profileImageUrl: users.profileImageUrl,
+        },
+      })
+      .from(reviews)
+      .innerJoin(users, eq(reviews.userId, users.id))
+      .where(eq(reviews.activityId, activityId))
+      .orderBy(reviews.createdAt);
+    
+    return results as ReviewWithUser[];
+  }
+
+  async getReviewsByUserId(userId: string): Promise<Review[]> {
+    return await db.select().from(reviews).where(eq(reviews.userId, userId));
+  }
+
+  async getReview(id: string): Promise<Review | undefined> {
+    const [review] = await db.select().from(reviews).where(eq(reviews.id, id));
+    return review;
+  }
+
+  async createReview(review: InsertReview): Promise<Review> {
+    const [newReview] = await db.insert(reviews).values(review).returning();
+    return newReview;
+  }
+
+  async updateReview(id: string, reviewData: Partial<InsertReview>): Promise<Review | undefined> {
+    const [updated] = await db
+      .update(reviews)
+      .set({ ...reviewData, updatedAt: new Date() })
+      .where(eq(reviews.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteReview(id: string): Promise<void> {
+    await db.delete(reviews).where(eq(reviews.id, id));
+  }
+
+  async getActivityAverageRating(activityId: string): Promise<{ averageRating: number | null; count: number }> {
+    const result = await db
+      .select({
+        avg: sql<number>`AVG(${reviews.rating})::float`,
+        count: sql<number>`COUNT(*)::int`,
+      })
+      .from(reviews)
+      .where(eq(reviews.activityId, activityId));
+    
+    if (result[0] && result[0].count > 0) {
+      return {
+        averageRating: Math.round(result[0].avg * 10) / 10,
+        count: result[0].count,
+      };
+    }
+    return { averageRating: null, count: 0 };
   }
 }
 

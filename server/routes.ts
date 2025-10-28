@@ -3,7 +3,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated, isAdmin } from "./replitAuth";
-import { insertCategorySchema, insertActivitySchema, insertFavoriteSchema } from "@shared/schema";
+import { insertCategorySchema, insertActivitySchema, insertFavoriteSchema, insertReviewSchema } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
@@ -101,6 +101,93 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting favorite:", error);
       res.status(500).json({ message: "Failed to delete favorite" });
+    }
+  });
+
+  // Review routes
+  app.get('/api/activities/:activityId/reviews', async (req, res) => {
+    try {
+      const reviews = await storage.getReviewsByActivityId(req.params.activityId);
+      res.json(reviews);
+    } catch (error) {
+      console.error("Error fetching reviews:", error);
+      res.status(500).json({ message: "Failed to fetch reviews" });
+    }
+  });
+
+  app.get('/api/activities/:activityId/rating', async (req, res) => {
+    try {
+      const ratingData = await storage.getActivityAverageRating(req.params.activityId);
+      res.json(ratingData);
+    } catch (error) {
+      console.error("Error fetching rating:", error);
+      res.status(500).json({ message: "Failed to fetch rating" });
+    }
+  });
+
+  app.post('/api/reviews', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const data = insertReviewSchema.parse({
+        ...req.body,
+        userId,
+      });
+      
+      const review = await storage.createReview(data);
+      res.status(201).json(review);
+    } catch (error) {
+      console.error("Error creating review:", error);
+      if (error instanceof Error && error.message.includes('validation')) {
+        return res.status(400).json({ message: "Invalid review data" });
+      }
+      res.status(500).json({ message: "Failed to create review" });
+    }
+  });
+
+  app.patch('/api/reviews/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const existingReview = await storage.getReview(req.params.id);
+      
+      if (!existingReview) {
+        return res.status(404).json({ message: "Review not found" });
+      }
+      
+      if (existingReview.userId !== userId) {
+        return res.status(403).json({ message: "Not authorized to edit this review" });
+      }
+
+      const data = insertReviewSchema.partial().parse(req.body);
+      const review = await storage.updateReview(req.params.id, data);
+      
+      res.json(review);
+    } catch (error) {
+      console.error("Error updating review:", error);
+      if (error instanceof Error && error.message.includes('validation')) {
+        return res.status(400).json({ message: "Invalid review data" });
+      }
+      res.status(500).json({ message: "Failed to update review" });
+    }
+  });
+
+  app.delete('/api/reviews/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const existingReview = await storage.getReview(req.params.id);
+      
+      if (!existingReview) {
+        return res.status(404).json({ message: "Review not found" });
+      }
+      
+      if (existingReview.userId !== userId) {
+        return res.status(403).json({ message: "Not authorized to delete this review" });
+      }
+
+      await storage.deleteReview(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting review:", error);
+      res.status(500).json({ message: "Failed to delete review" });
     }
   });
 
