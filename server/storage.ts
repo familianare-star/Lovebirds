@@ -34,7 +34,13 @@ export interface IStorage {
   deleteCategory(id: string): Promise<void>;
   
   // Activity operations
-  getActivities(filters?: { categoryId?: string; search?: string }): Promise<ActivityWithCategory[]>;
+  getActivities(filters?: { 
+    categoryId?: string; 
+    search?: string;
+    priceRange?: string;
+    timeOfDay?: string;
+    duration?: string;
+  }): Promise<ActivityWithCategory[]>;
   getActivity(id: string): Promise<ActivityWithCategory | undefined>;
   createActivity(activity: InsertActivity): Promise<Activity>;
   updateActivity(id: string, activity: InsertActivity): Promise<Activity | undefined>;
@@ -106,7 +112,13 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Activity operations
-  async getActivities(filters?: { categoryId?: string; search?: string }): Promise<ActivityWithCategory[]> {
+  async getActivities(filters?: { 
+    categoryId?: string; 
+    search?: string;
+    priceRange?: string;
+    timeOfDay?: string;
+    duration?: string;
+  }): Promise<ActivityWithCategory[]> {
     let query = db
       .select({
         id: activities.id,
@@ -115,6 +127,9 @@ export class DatabaseStorage implements IStorage {
         categoryId: activities.categoryId,
         location: activities.location,
         imageUrl: activities.imageUrl,
+        priceRange: activities.priceRange,
+        timeOfDay: activities.timeOfDay,
+        duration: activities.duration,
         createdAt: activities.createdAt,
         updatedAt: activities.updatedAt,
         category: {
@@ -145,6 +160,18 @@ export class DatabaseStorage implements IStorage {
       );
     }
 
+    if (filters?.priceRange) {
+      conditions.push(eq(activities.priceRange, filters.priceRange));
+    }
+
+    if (filters?.timeOfDay) {
+      conditions.push(eq(activities.timeOfDay, filters.timeOfDay));
+    }
+
+    if (filters?.duration) {
+      conditions.push(eq(activities.duration, filters.duration));
+    }
+
     if (conditions.length > 0) {
       query = query.where(and(...conditions)!) as any;
     }
@@ -162,6 +189,9 @@ export class DatabaseStorage implements IStorage {
         categoryId: activities.categoryId,
         location: activities.location,
         imageUrl: activities.imageUrl,
+        priceRange: activities.priceRange,
+        timeOfDay: activities.timeOfDay,
+        duration: activities.duration,
         createdAt: activities.createdAt,
         updatedAt: activities.updatedAt,
         category: {

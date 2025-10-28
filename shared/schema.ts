@@ -67,6 +67,9 @@ export const activities = pgTable("activities", {
   categoryId: varchar("category_id").notNull().references(() => categories.id, { onDelete: 'cascade' }),
   location: varchar("location", { length: 200 }).notNull(),
   imageUrl: varchar("image_url", { length: 500 }),
+  priceRange: varchar("price_range", { length: 20 }),
+  timeOfDay: varchar("time_of_day", { length: 20 }),
+  duration: varchar("duration", { length: 20 }),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

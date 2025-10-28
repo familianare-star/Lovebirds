@@ -83,6 +83,9 @@ export default function Admin() {
     categoryId: "",
     location: "",
     imageUrl: "",
+    priceRange: "",
+    timeOfDay: "",
+    duration: "",
   });
 
   // Category form state
@@ -100,6 +103,9 @@ export default function Admin() {
       categoryId: "",
       location: "",
       imageUrl: "",
+      priceRange: "",
+      timeOfDay: "",
+      duration: "",
     });
     setEditingActivity(null);
   };
@@ -286,6 +292,9 @@ export default function Admin() {
       categoryId: activity.categoryId,
       location: activity.location,
       imageUrl: activity.imageUrl || "",
+      priceRange: activity.priceRange || "",
+      timeOfDay: activity.timeOfDay || "",
+      duration: activity.duration || "",
     });
     setActivityDialogOpen(true);
   };
@@ -573,6 +582,59 @@ export default function Admin() {
                       placeholder="https://example.com/image.jpg"
                       data-testid="input-activity-image"
                     />
+                  </div>
+                  <div className="grid grid-cols-3 gap-4">
+                    <div>
+                      <Label htmlFor="activity-price">Price Range</Label>
+                      <Select
+                        value={activityForm.priceRange}
+                        onValueChange={(value) => setActivityForm({ ...activityForm, priceRange: value })}
+                      >
+                        <SelectTrigger id="activity-price" data-testid="select-activity-price">
+                          <SelectValue placeholder="Select price" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="free">Free</SelectItem>
+                          <SelectItem value="budget">Budget</SelectItem>
+                          <SelectItem value="moderate">Moderate</SelectItem>
+                          <SelectItem value="expensive">Expensive</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div>
+                      <Label htmlFor="activity-time">Time of Day</Label>
+                      <Select
+                        value={activityForm.timeOfDay}
+                        onValueChange={(value) => setActivityForm({ ...activityForm, timeOfDay: value })}
+                      >
+                        <SelectTrigger id="activity-time" data-testid="select-activity-time">
+                          <SelectValue placeholder="Select time" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="morning">Morning</SelectItem>
+                          <SelectItem value="afternoon">Afternoon</SelectItem>
+                          <SelectItem value="evening">Evening</SelectItem>
+                          <SelectItem value="night">Night</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div>
+                      <Label htmlFor="activity-duration">Duration</Label>
+                      <Select
+                        value={activityForm.duration}
+                        onValueChange={(value) => setActivityForm({ ...activityForm, duration: value })}
+                      >
+                        <SelectTrigger id="activity-duration" data-testid="select-activity-duration">
+                          <SelectValue placeholder="Select duration" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="quick">Quick (1-2 hours)</SelectItem>
+                          <SelectItem value="half-day">Half Day (3-5 hours)</SelectItem>
+                          <SelectItem value="full-day">Full Day (6+ hours)</SelectItem>
+                          <SelectItem value="multi-day">Multi-Day</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
                   </div>
                   <div className="flex justify-end gap-2">
                     <Button

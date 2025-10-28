@@ -13,6 +13,13 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { isUnauthorizedError } from "@/lib/authUtils";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export default function Home() {
   const { user } = useAuth();
@@ -20,6 +27,9 @@ export default function Home() {
   const { toast } = useToast();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
+  const [priceRange, setPriceRange] = useState<string>("");
+  const [timeOfDay, setTimeOfDay] = useState<string>("");
+  const [duration, setDuration] = useState<string>("");
 
   // Fetch categories
   const { data: categories = [], isLoading: categoriesLoading } = useQuery<Category[]>({
@@ -27,8 +37,15 @@ export default function Home() {
   });
 
   // Fetch activities
+  const queryParams = new URLSearchParams();
+  if (selectedCategoryId) queryParams.set("categoryId", selectedCategoryId);
+  if (searchQuery) queryParams.set("search", searchQuery);
+  if (priceRange && priceRange !== "all") queryParams.set("priceRange", priceRange);
+  if (timeOfDay && timeOfDay !== "all") queryParams.set("timeOfDay", timeOfDay);
+  if (duration && duration !== "all") queryParams.set("duration", duration);
+  
   const { data: activities = [], isLoading: activitiesLoading } = useQuery<ActivityWithCategory[]>({
-    queryKey: ["/api/activities", selectedCategoryId, searchQuery],
+    queryKey: [`/api/activities?${queryParams.toString()}`],
   });
 
   // Fetch user favorites
@@ -159,6 +176,69 @@ export default function Home() {
               onCategorySelect={setSelectedCategoryId}
             />
           )}
+
+          {/* Filter Dropdowns */}
+          <div className="flex flex-wrap gap-3 mt-4">
+            <div className="w-40">
+              <Select value={priceRange} onValueChange={setPriceRange}>
+                <SelectTrigger data-testid="select-filter-price">
+                  <SelectValue placeholder="Price Range" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Prices</SelectItem>
+                  <SelectItem value="free">Free</SelectItem>
+                  <SelectItem value="budget">Budget</SelectItem>
+                  <SelectItem value="moderate">Moderate</SelectItem>
+                  <SelectItem value="expensive">Expensive</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="w-40">
+              <Select value={timeOfDay} onValueChange={setTimeOfDay}>
+                <SelectTrigger data-testid="select-filter-time">
+                  <SelectValue placeholder="Time of Day" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Any Time</SelectItem>
+                  <SelectItem value="morning">Morning</SelectItem>
+                  <SelectItem value="afternoon">Afternoon</SelectItem>
+                  <SelectItem value="evening">Evening</SelectItem>
+                  <SelectItem value="night">Night</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="w-40">
+              <Select value={duration} onValueChange={setDuration}>
+                <SelectTrigger data-testid="select-filter-duration">
+                  <SelectValue placeholder="Duration" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Any Duration</SelectItem>
+                  <SelectItem value="quick">Quick (1-2 hours)</SelectItem>
+                  <SelectItem value="half-day">Half Day (3-5 hours)</SelectItem>
+                  <SelectItem value="full-day">Full Day (6+ hours)</SelectItem>
+                  <SelectItem value="multi-day">Multi-Day</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {(priceRange || timeOfDay || duration) && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => {
+                  setPriceRange("");
+                  setTimeOfDay("");
+                  setDuration("");
+                }}
+                data-testid="button-clear-filters"
+              >
+                Clear Filters
+              </Button>
+            )}
+          </div>
         </div>
 
         {/* Activities Grid */}

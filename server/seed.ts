@@ -59,6 +59,9 @@ async function seed() {
       categoryId: createdCategories[0].id, // Romantic
       location: "Central Park",
       imageUrl: "https://images.unsplash.com/photo-1506953823976-52e1fdc0149a?w=800&auto=format&fit=crop",
+      priceRange: "free",
+      timeOfDay: "evening",
+      duration: "quick",
     },
     {
       title: "Hot Air Balloon Ride",
@@ -66,6 +69,9 @@ async function seed() {
       categoryId: createdCategories[1].id, // Adventurous
       location: "Countryside Valley",
       imageUrl: "https://images.unsplash.com/photo-1498036882173-b41c28a8ba34?w=800&auto=format&fit=crop",
+      priceRange: "expensive",
+      timeOfDay: "morning",
+      duration: "half-day",
     },
     {
       title: "Wine Tasting Tour",
@@ -73,6 +79,9 @@ async function seed() {
       categoryId: createdCategories[2].id, // Foodie
       location: "Napa Valley Vineyard",
       imageUrl: "https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?w=800&auto=format&fit=crop",
+      priceRange: "expensive",
+      timeOfDay: "afternoon",
+      duration: "half-day",
     },
     {
       title: "Art Museum Date",
@@ -80,6 +89,9 @@ async function seed() {
       categoryId: createdCategories[3].id, // Cultural
       location: "Metropolitan Museum of Art",
       imageUrl: "https://images.unsplash.com/photo-1564399579883-451a5d44ec08?w=800&auto=format&fit=crop",
+      priceRange: "budget",
+      timeOfDay: "afternoon",
+      duration: "half-day",
     },
     {
       title: "Couples Spa Day",
@@ -87,6 +99,9 @@ async function seed() {
       categoryId: createdCategories[4].id, // Relaxing
       location: "Serenity Spa & Wellness",
       imageUrl: "https://images.unsplash.com/photo-1540555700478-4be289fbecef?w=800&auto=format&fit=crop",
+      priceRange: "expensive",
+      timeOfDay: "afternoon",
+      duration: "full-day",
     },
     {
       title: "Hiking Adventure",
@@ -94,6 +109,9 @@ async function seed() {
       categoryId: createdCategories[5].id, // Active
       location: "Mountain Trail State Park",
       imageUrl: "https://images.unsplash.com/photo-1551632811-561732d1e306?w=800&auto=format&fit=crop",
+      priceRange: "free",
+      timeOfDay: "morning",
+      duration: "half-day",
     },
     {
       title: "Cooking Class for Two",
@@ -101,6 +119,9 @@ async function seed() {
       categoryId: createdCategories[2].id, // Foodie
       location: "Culinary Institute Downtown",
       imageUrl: "https://images.unsplash.com/photo-1556910103-1c02745aae4d?w=800&auto=format&fit=crop",
+      priceRange: "moderate",
+      timeOfDay: "evening",
+      duration: "quick",
     },
     {
       title: "Stargazing Night",
@@ -108,6 +129,9 @@ async function seed() {
       categoryId: createdCategories[0].id, // Romantic
       location: "Dark Sky Observatory",
       imageUrl: "https://images.unsplash.com/photo-1519681393784-d120267933ba?w=800&auto=format&fit=crop",
+      priceRange: "free",
+      timeOfDay: "night",
+      duration: "quick",
     },
     {
       title: "Rock Climbing Session",
@@ -115,6 +139,9 @@ async function seed() {
       categoryId: createdCategories[1].id, // Adventurous
       location: "Summit Climbing Gym",
       imageUrl: "https://images.unsplash.com/photo-1522163182402-834f871fd851?w=800&auto=format&fit=crop",
+      priceRange: "budget",
+      timeOfDay: "afternoon",
+      duration: "quick",
     },
     {
       title: "Live Jazz Night",
@@ -122,6 +149,9 @@ async function seed() {
       categoryId: createdCategories[3].id, // Cultural
       location: "Blue Note Jazz Club",
       imageUrl: "https://images.unsplash.com/photo-1415201364774-f6f0bb35f28f?w=800&auto=format&fit=crop",
+      priceRange: "moderate",
+      timeOfDay: "night",
+      duration: "quick",
     },
     {
       title: "Beach Sunset Walk",
@@ -129,6 +159,9 @@ async function seed() {
       categoryId: createdCategories[4].id, // Relaxing
       location: "Sunset Beach",
       imageUrl: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800&auto=format&fit=crop",
+      priceRange: "free",
+      timeOfDay: "evening",
+      duration: "quick",
     },
     {
       title: "Kayaking Adventure",
@@ -136,6 +169,9 @@ async function seed() {
       categoryId: createdCategories[5].id, // Active
       location: "Lake Marina",
       imageUrl: "https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=800&auto=format&fit=crop",
+      priceRange: "budget",
+      timeOfDay: "morning",
+      duration: "half-day",
     },
   ];
 

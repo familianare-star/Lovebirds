@@ -32,7 +32,7 @@ Preferred communication style: Simple, everyday language.
 **Key Pages**:
 - Landing page (unauthenticated users)
 - Home page with activity browsing and filtering
-- Activity detail page
+- Activity detail page with reviews and ratings
 - Favorites page
 - Admin dashboard for CRUD operations
 
@@ -42,7 +42,8 @@ Preferred communication style: Simple, everyday language.
 
 **API Design**: RESTful API endpoints under `/api/*` namespace:
 - Authentication endpoints (`/api/auth/user`, `/api/login`)
-- Resource endpoints for categories, activities, and favorites
+- Resource endpoints for categories, activities, favorites, and reviews
+- Review endpoints with average rating calculation and user ownership validation
 - Admin-only endpoints protected by middleware
 
 **Authentication & Authorization**:
@@ -71,6 +72,7 @@ Preferred communication style: Simple, everyday language.
 - `categories` table: Date night activity categories with name, description, and icon
 - `activities` table: Individual date ideas with title, description, location, image URL, category relationship
 - `favorites` table: Many-to-many relationship between users and activities
+- `reviews` table: User reviews with star ratings (1-5), optional comments, timestamps, and relations to users and activities
 
 **Data Access Pattern**: Repository pattern implemented via `IStorage` interface with `DatabaseStorage` class handling all database operations. This abstraction allows for potential alternative storage implementations.
 

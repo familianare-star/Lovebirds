@@ -37,10 +37,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const categoryId = req.query.categoryId as string | undefined;
       const search = req.query.search as string | undefined;
+      const priceRange = req.query.priceRange as string | undefined;
+      const timeOfDay = req.query.timeOfDay as string | undefined;
+      const duration = req.query.duration as string | undefined;
       
       const activities = await storage.getActivities({
         categoryId: categoryId || undefined,
         search: search || undefined,
+        priceRange: priceRange || undefined,
+        timeOfDay: timeOfDay || undefined,
+        duration: duration || undefined,
       });
       
       res.json(activities);
