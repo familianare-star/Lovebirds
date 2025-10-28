@@ -34,11 +34,12 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Pencil, Trash2, ArrowLeft, MapPin } from "lucide-react";
-import type { Category, ActivityWithCategory, InsertActivity, InsertCategory } from "@shared/schema";
+import { Plus, Pencil, Trash2, ArrowLeft, MapPin, Lightbulb, User } from "lucide-react";
+import type { Category, ActivityWithCategory, InsertActivity, InsertCategory, SuggestionWithUser } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { Skeleton } from "@/components/ui/skeleton";
+import { formatDistanceToNow } from "date-fns";
 
 export default function Admin() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
@@ -52,6 +53,7 @@ export default function Admin() {
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [deletingActivity, setDeletingActivity] = useState<string | null>(null);
   const [deletingCategory, setDeletingCategory] = useState<string | null>(null);
+  const [deletingSuggestion, setDeletingSuggestion] = useState<string | null>(null);
 
   // Redirect if not authenticated or not admin
   useEffect(() => {
@@ -74,6 +76,10 @@ export default function Admin() {
 
   const { data: activities = [], isLoading: activitiesLoading } = useQuery<ActivityWithCategory[]>({
     queryKey: ["/api/activities"],
+  });
+
+  const { data: suggestions = [], isLoading: suggestionsLoading } = useQuery<SuggestionWithUser[]>({
+    queryKey: ["/api/admin/suggestions"],
   });
 
   // Activity form state
@@ -266,6 +272,53 @@ export default function Admin() {
     },
   });
 
+  // Suggestion mutations
+  const updateSuggestionStatusMutation = useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: string }) => {
+      await apiRequest("PATCH", `/api/admin/suggestions/${id}`, { status });
+    },
+    onSuccess: async () => {
+      await queryClient.refetchQueries({ queryKey: ["/api/admin/suggestions"] });
+      toast({ title: "Success", description: "Suggestion status updated" });
+    },
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => window.location.href = "/api/login", 500);
+        return;
+      }
+      toast({ title: "Error", description: "Failed to update suggestion", variant: "destructive" });
+    },
+  });
+
+  const deleteSuggestionMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest("DELETE", `/api/admin/suggestions/${id}`);
+    },
+    onSuccess: async () => {
+      await queryClient.refetchQueries({ queryKey: ["/api/admin/suggestions"] });
+      toast({ title: "Success", description: "Suggestion deleted successfully" });
+      setDeleteDialogOpen(false);
+      setDeletingSuggestion(null);
+    },
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => window.location.href = "/api/login", 500);
+        return;
+      }
+      toast({ title: "Error", description: "Failed to delete suggestion", variant: "destructive" });
+    },
+  });
+
   const handleActivitySubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (editingActivity) {
@@ -324,10 +377,17 @@ export default function Admin() {
       deleteActivityMutation.mutate(deletingActivity);
     } else if (deletingCategory) {
       deleteCategoryMutation.mutate(deletingCategory);
+    } else if (deletingSuggestion) {
+      deleteSuggestionMutation.mutate(deletingSuggestion);
     }
   };
 
-  if (authLoading || categoriesLoading || activitiesLoading) {
+  const handleDeleteSuggestion = (id: string) => {
+    setDeletingSuggestion(id);
+    setDeleteDialogOpen(true);
+  };
+
+  if (authLoading || categoriesLoading || activitiesLoading || suggestionsLoading) {
     return (
       <div className="min-h-screen bg-background">
         <header className="border-b border-border">
@@ -374,7 +434,7 @@ export default function Admin() {
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
           <Card className="p-6">
             <div className="text-3xl font-bold mb-1">{activities.length}</div>
             <div className="text-sm text-muted-foreground">Total Activities</div>
@@ -382,6 +442,10 @@ export default function Admin() {
           <Card className="p-6">
             <div className="text-3xl font-bold mb-1">{categories.length}</div>
             <div className="text-sm text-muted-foreground">Categories</div>
+          </Card>
+          <Card className="p-6">
+            <div className="text-3xl font-bold mb-1">{suggestions.filter(s => s.status === 'pending').length}</div>
+            <div className="text-sm text-muted-foreground">Pending Suggestions</div>
           </Card>
           <Card className="p-6">
             <div className="text-3xl font-bold mb-1">
@@ -497,6 +561,96 @@ export default function Admin() {
                 )}
               </Card>
             ))}
+          </div>
+        </div>
+
+        {/* User Suggestions Section */}
+        <div className="mb-12">
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center gap-2">
+              <Lightbulb className="w-6 h-6" />
+              <h2 className="font-serif text-2xl font-semibold">User Suggestions</h2>
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            {suggestions.length === 0 ? (
+              <Card className="p-8">
+                <div className="text-center text-muted-foreground">
+                  <Lightbulb className="w-12 h-12 mx-auto mb-2 opacity-30" />
+                  <p>No user suggestions yet</p>
+                </div>
+              </Card>
+            ) : (
+              suggestions.map(suggestion => (
+                <Card key={suggestion.id} className="p-6" data-testid={`suggestion-${suggestion.id}`}>
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-3 mb-2">
+                        <h3 className="font-serif text-lg font-medium">{suggestion.title}</h3>
+                        <Badge 
+                          variant={
+                            suggestion.status === 'pending' ? 'secondary' :
+                            suggestion.status === 'approved' ? 'default' :
+                            'outline'
+                          }
+                          data-testid={`badge-status-${suggestion.id}`}
+                        >
+                          {suggestion.status}
+                        </Badge>
+                      </div>
+                      
+                      <p className="text-sm text-muted-foreground mb-3">{suggestion.description}</p>
+                      
+                      {suggestion.location && (
+                        <div className="flex items-center gap-1 text-sm text-muted-foreground mb-2">
+                          <MapPin className="w-3 h-3" />
+                          {suggestion.location}
+                        </div>
+                      )}
+                      
+                      {suggestion.category && (
+                        <div className="mb-2">
+                          <Badge variant="outline">{suggestion.category}</Badge>
+                        </div>
+                      )}
+                      
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                        <User className="w-3 h-3" />
+                        <span>{suggestion.user.firstName} {suggestion.user.lastName}</span>
+                        <span>•</span>
+                        <span>{formatDistanceToNow(new Date(suggestion.createdAt), { addSuffix: true })}</span>
+                      </div>
+                    </div>
+                    
+                    <div className="flex flex-col gap-2">
+                      <Select
+                        value={suggestion.status}
+                        onValueChange={(value) => updateSuggestionStatusMutation.mutate({ id: suggestion.id, status: value })}
+                      >
+                        <SelectTrigger className="w-32" data-testid={`select-status-${suggestion.id}`}>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="pending">Pending</SelectItem>
+                          <SelectItem value="approved">Approved</SelectItem>
+                          <SelectItem value="rejected">Rejected</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => handleDeleteSuggestion(suggestion.id)}
+                        data-testid={`button-delete-suggestion-${suggestion.id}`}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+                </Card>
+              ))
+            )}
           </div>
         </div>
 
@@ -725,14 +879,14 @@ export default function Admin() {
             <AlertDialogTitle>Are you sure?</AlertDialogTitle>
             <AlertDialogDescription>
               This action cannot be undone. This will permanently delete this{" "}
-              {deletingActivity ? "activity" : "category"}.
+              {deletingActivity ? "activity" : deletingCategory ? "category" : "suggestion"}.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel data-testid="button-cancel-delete">Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={confirmDelete}
-              disabled={deleteActivityMutation.isPending || deleteCategoryMutation.isPending}
+              disabled={deleteActivityMutation.isPending || deleteCategoryMutation.isPending || deleteSuggestionMutation.isPending}
               data-testid="button-confirm-delete"
             >
               Delete
