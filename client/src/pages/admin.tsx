@@ -40,6 +40,8 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDistanceToNow } from "date-fns";
+import { ObjectUploader } from "@/components/ObjectUploader";
+import type { UploadResult } from "@uppy/core";
 
 export default function Admin() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
@@ -731,15 +733,62 @@ export default function Admin() {
                     />
                   </div>
                   <div>
-                    <Label htmlFor="activity-image">Image URL (optional)</Label>
-                    <Input
-                      id="activity-image"
-                      type="url"
-                      value={activityForm.imageUrl}
-                      onChange={(e) => setActivityForm({ ...activityForm, imageUrl: e.target.value })}
-                      placeholder="https://example.com/image.jpg"
-                      data-testid="input-activity-image"
-                    />
+                    <Label htmlFor="activity-image">Image</Label>
+                    <div className="space-y-2">
+                      <ObjectUploader
+                        maxNumberOfFiles={1}
+                        maxFileSize={10485760}
+                        onGetUploadParameters={async () => {
+                          const response = await fetch('/api/objects/upload', {
+                            method: 'POST',
+                            credentials: 'include',
+                          });
+                          if (!response.ok) {
+                            throw new Error('Failed to get upload URL');
+                          }
+                          const { uploadURL } = await response.json();
+                          return {
+                            method: 'PUT' as const,
+                            url: uploadURL,
+                          };
+                        }}
+                        onComplete={async (result: UploadResult<Record<string, unknown>, Record<string, unknown>>) => {
+                          const uploadedFile = result.successful?.[0];
+                          if (uploadedFile) {
+                            const response = await fetch('/api/activity-images', {
+                              method: 'PUT',
+                              headers: { 'Content-Type': 'application/json' },
+                              credentials: 'include',
+                              body: JSON.stringify({ imageURL: uploadedFile.uploadURL }),
+                            });
+                            if (response.ok) {
+                              const { objectPath } = await response.json();
+                              setActivityForm({ ...activityForm, imageUrl: objectPath });
+                              toast({ title: "Success", description: "Image uploaded successfully" });
+                            }
+                          }
+                        }}
+                        buttonVariant="outline"
+                        buttonSize="sm"
+                      >
+                        <div className="flex items-center gap-2">
+                          <span>Upload Image</span>
+                        </div>
+                      </ObjectUploader>
+                      {activityForm.imageUrl && (
+                        <div className="text-sm text-muted-foreground">
+                          Current image: {activityForm.imageUrl.substring(0, 50)}...
+                        </div>
+                      )}
+                      <Input
+                        id="activity-image"
+                        type="url"
+                        value={activityForm.imageUrl}
+                        onChange={(e) => setActivityForm({ ...activityForm, imageUrl: e.target.value })}
+                        placeholder="Or enter image URL manually"
+                        data-testid="input-activity-image"
+                      />
+                    </div>
                   </div>
                   <div className="grid grid-cols-3 gap-4">
                     <div>

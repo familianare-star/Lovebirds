@@ -1,10 +1,12 @@
-// From javascript_log_in_with_replit blueprint and javascript_stripe blueprint
+// From javascript_log_in_with_replit blueprint and javascript_stripe blueprint and javascript_object_storage blueprint
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated, isAdmin } from "./replitAuth";
 import { insertCategorySchema, insertActivitySchema, insertFavoriteSchema, insertReviewSchema, insertPackageSchema, insertSuggestionSchema } from "@shared/schema";
 import Stripe from "stripe";
+import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
+import { ObjectPermission } from "./objectAcl";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
@@ -493,6 +495,65 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting suggestion:", error);
       res.status(500).json({ message: "Failed to delete suggestion" });
+    }
+  });
+
+  // Object Storage routes (from javascript_object_storage blueprint)
+  // Endpoint for serving objects with ACL check
+  app.get("/objects/:objectPath(*)", async (req: any, res) => {
+    const objectStorageService = new ObjectStorageService();
+    try {
+      const objectFile = await objectStorageService.getObjectEntityFile(req.path);
+      const userId = req.user?.claims?.sub;
+      const canAccess = await objectStorageService.canAccessObjectEntity({
+        objectFile,
+        userId: userId,
+        requestedPermission: ObjectPermission.READ,
+      });
+      if (!canAccess) {
+        return res.sendStatus(401);
+      }
+      objectStorageService.downloadObject(objectFile, res);
+    } catch (error) {
+      console.error("Error accessing object:", error);
+      if (error instanceof ObjectNotFoundError) {
+        return res.sendStatus(404);
+      }
+      return res.sendStatus(500);
+    }
+  });
+
+  // Endpoint for getting upload URL (admin only)
+  app.post("/api/objects/upload", isAuthenticated, isAdmin, async (req, res) => {
+    const objectStorageService = new ObjectStorageService();
+    try {
+      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      res.json({ uploadURL });
+    } catch (error) {
+      console.error("Error generating upload URL:", error);
+      res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
+  // Endpoint for setting ACL policy after upload (admin only)
+  app.put("/api/activity-images", isAuthenticated, isAdmin, async (req: any, res) => {
+    if (!req.body.imageURL) {
+      return res.status(400).json({ error: "imageURL is required" });
+    }
+    const userId = req.user?.claims?.sub;
+    try {
+      const objectStorageService = new ObjectStorageService();
+      const objectPath = await objectStorageService.trySetObjectEntityAclPolicy(
+        req.body.imageURL,
+        {
+          owner: userId,
+          visibility: "public",
+        },
+      );
+      res.status(200).json({ objectPath });
+    } catch (error) {
+      console.error("Error setting activity image:", error);
+      res.status(500).json({ error: "Internal server error" });
     }
   });
 
