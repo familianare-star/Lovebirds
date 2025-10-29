@@ -43,6 +43,12 @@ export const users = pgTable("users", {
 export type UpsertUser = typeof users.$inferInsert;
 export type User = typeof users.$inferSelect;
 
+export type UserWithStats = User & {
+  favoritesCount: number;
+  reviewsCount: number;
+  suggestionsCount: number;
+};
+
 // Categories table for organizing date night ideas
 export const categories = pgTable("categories", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),

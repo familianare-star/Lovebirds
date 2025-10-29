@@ -10,6 +10,7 @@ import {
   suggestions,
   type User,
   type UpsertUser,
+  type UserWithStats,
   type Category,
   type InsertCategory,
   type Activity,
@@ -36,6 +37,7 @@ export interface IStorage {
   // User operations (IMPORTANT: mandatory for Replit Auth)
   getUser(id: string): Promise<User | undefined>;
   upsertUser(user: UpsertUser): Promise<User>;
+  getAllUsersWithStats(): Promise<UserWithStats[]>;
   
   // Category operations
   getCategories(): Promise<Category[]>;
@@ -114,6 +116,39 @@ export class DatabaseStorage implements IStorage {
       })
       .returning();
     return user;
+  }
+
+  async getAllUsersWithStats(): Promise<UserWithStats[]> {
+    const result = await db
+      .select({
+        id: users.id,
+        email: users.email,
+        firstName: users.firstName,
+        lastName: users.lastName,
+        profileImageUrl: users.profileImageUrl,
+        isAdmin: users.isAdmin,
+        createdAt: users.createdAt,
+        updatedAt: users.updatedAt,
+        favoritesCount: sql<number>`(
+          select cast(count(*) as int)
+          from ${favorites}
+          where ${favorites.userId} = ${users.id}
+        )`,
+        reviewsCount: sql<number>`(
+          select cast(count(*) as int)
+          from ${reviews}
+          where ${reviews.userId} = ${users.id}
+        )`,
+        suggestionsCount: sql<number>`(
+          select cast(count(*) as int)
+          from ${suggestions}
+          where ${suggestions.userId} = ${users.id}
+        )`,
+      })
+      .from(users)
+      .orderBy(users.createdAt);
+    
+    return result as UserWithStats[];
   }
 
   // Category operations
