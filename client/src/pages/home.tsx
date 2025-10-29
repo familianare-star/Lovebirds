@@ -208,7 +208,7 @@ export default function Home() {
       <main className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-8">
         {/* Search Section */}
         <div className="mb-6 sm:mb-8">
-          <h1 className="font-serif text-2xl sm:text-3xl md:text-4xl font-semibold mb-4 sm:mb-6 break-words">
+          <h1 className="font-serif text-2xl sm:text-3xl md:text-4xl font-semibold mb-4 sm:mb-6 break-words bg-gradient-to-r from-primary via-purple to-teal bg-clip-text text-transparent">
             Discover Your Next Adventure
           </h1>
           

@@ -45,7 +45,7 @@ export default function Landing() {
       </nav>
 
       {/* Hero Section */}
-      <div className="relative overflow-hidden bg-gradient-to-br from-primary/5 via-background to-accent/5">
+      <div className="relative overflow-hidden bg-gradient-to-br from-primary/10 via-purple/5 to-orange/5">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-16 md:py-24">
           <div className="text-center">
             {/* Big Logo */}
@@ -54,7 +54,7 @@ export default function Landing() {
             </div>
             
             {/* Lovebirds Text */}
-            <h1 className="font-serif text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-semibold text-foreground mb-8">
+            <h1 className="font-serif text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-semibold bg-gradient-to-r from-primary via-purple to-orange bg-clip-text text-transparent mb-8">
               Lovebirds
             </h1>
             
@@ -66,7 +66,7 @@ export default function Landing() {
             <Button
               onClick={() => window.location.href = '/api/login'}
               size="lg"
-              className="text-base w-full sm:w-auto"
+              className="text-base w-full sm:w-auto bg-gradient-to-r from-primary to-purple hover:from-primary/90 hover:to-purple/90"
               data-testid="button-get-started"
             >
               Get Started
@@ -80,8 +80,8 @@ export default function Landing() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           <div className="text-center p-6">
-            <div className="inline-flex items-center justify-center w-12 h-12 rounded-md bg-primary/10 text-primary mb-4">
-              <MapPin className="w-6 h-6" />
+            <div className="inline-flex items-center justify-center w-16 h-16 rounded-lg bg-gradient-to-br from-teal/20 to-teal/10 text-teal mb-4">
+              <MapPin className="w-8 h-8" />
             </div>
             <h3 className="font-serif text-xl font-medium mb-2">Local Discoveries</h3>
             <p className="text-muted-foreground">
@@ -90,8 +90,8 @@ export default function Landing() {
           </div>
 
           <div className="text-center p-6">
-            <div className="inline-flex items-center justify-center w-12 h-12 rounded-md bg-primary/10 text-primary mb-4">
-              <Heart className="w-6 h-6" />
+            <div className="inline-flex items-center justify-center w-16 h-16 rounded-lg bg-gradient-to-br from-primary/20 to-primary/10 text-primary mb-4">
+              <Heart className="w-8 h-8" />
             </div>
             <h3 className="font-serif text-xl font-medium mb-2">Save Your Favorites</h3>
             <p className="text-muted-foreground">
@@ -100,8 +100,8 @@ export default function Landing() {
           </div>
 
           <div className="text-center p-6">
-            <div className="inline-flex items-center justify-center w-12 h-12 rounded-md bg-primary/10 text-primary mb-4">
-              <Sparkles className="w-6 h-6" />
+            <div className="inline-flex items-center justify-center w-16 h-16 rounded-lg bg-gradient-to-br from-purple/20 to-purple/10 text-purple mb-4">
+              <Sparkles className="w-8 h-8" />
             </div>
             <h3 className="font-serif text-xl font-medium mb-2">Curated Categories</h3>
             <p className="text-muted-foreground">
@@ -112,7 +112,7 @@ export default function Landing() {
       </div>
 
       {/* CTA Section */}
-      <div className="bg-gradient-to-r from-primary/5 via-accent/5 to-primary/5 border-y border-border">
+      <div className="bg-gradient-to-r from-primary/10 via-purple/10 to-orange/10 border-y border-border">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 text-center">
           <h2 className="font-serif text-3xl md:text-4xl font-semibold mb-4">
             Ready to plan your perfect date?
@@ -123,6 +123,7 @@ export default function Landing() {
           <Button
             onClick={() => window.location.href = '/api/login'}
             size="lg"
+            className="bg-gradient-to-r from-primary to-purple hover:from-primary/90 hover:to-purple/90"
             data-testid="button-join-now"
           >
             Join Now

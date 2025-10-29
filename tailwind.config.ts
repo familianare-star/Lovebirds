@@ -51,6 +51,18 @@ export default {
           foreground: "hsl(var(--destructive-foreground) / <alpha-value>)",
           border: "var(--destructive-border)",
         },
+        orange: {
+          DEFAULT: "hsl(var(--orange) / <alpha-value>)",
+          foreground: "hsl(var(--orange-foreground) / <alpha-value>)",
+        },
+        teal: {
+          DEFAULT: "hsl(var(--teal) / <alpha-value>)",
+          foreground: "hsl(var(--teal-foreground) / <alpha-value>)",
+        },
+        purple: {
+          DEFAULT: "hsl(var(--purple) / <alpha-value>)",
+          foreground: "hsl(var(--purple-foreground) / <alpha-value>)",
+        },
         ring: "hsl(var(--ring) / <alpha-value>)",
         chart: {
           "1": "hsl(var(--chart-1) / <alpha-value>)",
