@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Heart, MapPin, Calendar, Sparkles, ChevronRight } from "lucide-react";
-import logoUrl from "@assets/generated_images/Vibrant_gradient_heart_logo_8ab1e0ac.png";
+import logoUrl from "@assets/generated_images/Lovebirds_heart_logo_transparent_3f490442.png";
 import { SEO } from "@/components/SEO";
 
 export default function Landing() {

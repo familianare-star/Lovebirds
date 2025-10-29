@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { SEO } from "@/components/SEO";
 import { Building2, TrendingUp, Users, BarChart3, CheckCircle, ArrowLeft } from "lucide-react";
-import logoUrl from "@assets/generated_images/Vibrant_gradient_heart_logo_8ab1e0ac.png";
+import logoUrl from "@assets/generated_images/Lovebirds_heart_logo_transparent_3f490442.png";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 
