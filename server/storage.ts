@@ -8,6 +8,8 @@ import {
   packages,
   purchases,
   suggestions,
+  partnerContacts,
+  businessEntities,
   type User,
   type UpsertUser,
   type UserWithStats,
@@ -29,6 +31,11 @@ import {
   type Suggestion,
   type InsertSuggestion,
   type SuggestionWithUser,
+  type PartnerContact,
+  type InsertPartnerContact,
+  type PartnerContactWithUser,
+  type BusinessEntity,
+  type InsertBusinessEntity,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, like, sql } from "drizzle-orm";
@@ -94,6 +101,21 @@ export interface IStorage {
   createSuggestion(suggestion: InsertSuggestion): Promise<Suggestion>;
   updateSuggestionStatus(id: string, status: string): Promise<Suggestion | undefined>;
   deleteSuggestion(id: string): Promise<void>;
+  
+  // Partner Contact operations
+  getPartnerContacts(): Promise<PartnerContactWithUser[]>;
+  getPartnerContact(id: string): Promise<PartnerContact | undefined>;
+  createPartnerContact(contact: InsertPartnerContact): Promise<PartnerContact>;
+  updatePartnerContactStatus(id: string, status: string, userId?: string): Promise<PartnerContact | undefined>;
+  deletePartnerContact(id: string): Promise<void>;
+  
+  // Business Entity operations
+  getBusinessEntities(): Promise<BusinessEntity[]>;
+  getBusinessEntity(id: string): Promise<BusinessEntity | undefined>;
+  getBusinessEntityByUserId(userId: string): Promise<BusinessEntity | undefined>;
+  createBusinessEntity(entity: InsertBusinessEntity): Promise<BusinessEntity>;
+  updateBusinessEntity(id: string, entity: Partial<InsertBusinessEntity>): Promise<BusinessEntity | undefined>;
+  deleteBusinessEntity(id: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -519,6 +541,97 @@ export class DatabaseStorage implements IStorage {
 
   async deleteSuggestion(id: string): Promise<void> {
     await db.delete(suggestions).where(eq(suggestions.id, id));
+  }
+
+  // Partner Contact operations
+  async getPartnerContacts(): Promise<PartnerContactWithUser[]> {
+    const results = await db
+      .select({
+        id: partnerContacts.id,
+        businessName: partnerContacts.businessName,
+        contactName: partnerContacts.contactName,
+        email: partnerContacts.email,
+        phone: partnerContacts.phone,
+        businessType: partnerContacts.businessType,
+        location: partnerContacts.location,
+        website: partnerContacts.website,
+        message: partnerContacts.message,
+        status: partnerContacts.status,
+        userId: partnerContacts.userId,
+        createdAt: partnerContacts.createdAt,
+        user: {
+          id: users.id,
+          email: users.email,
+          firstName: users.firstName,
+          lastName: users.lastName,
+        },
+      })
+      .from(partnerContacts)
+      .leftJoin(users, eq(partnerContacts.userId, users.id))
+      .orderBy(partnerContacts.createdAt);
+    
+    return results as PartnerContactWithUser[];
+  }
+
+  async getPartnerContact(id: string): Promise<PartnerContact | undefined> {
+    const [contact] = await db.select().from(partnerContacts).where(eq(partnerContacts.id, id));
+    return contact;
+  }
+
+  async createPartnerContact(contact: InsertPartnerContact): Promise<PartnerContact> {
+    const [newContact] = await db.insert(partnerContacts).values(contact).returning();
+    return newContact;
+  }
+
+  async updatePartnerContactStatus(id: string, status: string, userId?: string): Promise<PartnerContact | undefined> {
+    const updateData: any = { status };
+    if (userId !== undefined) {
+      updateData.userId = userId;
+    }
+    
+    const [updated] = await db
+      .update(partnerContacts)
+      .set(updateData)
+      .where(eq(partnerContacts.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deletePartnerContact(id: string): Promise<void> {
+    await db.delete(partnerContacts).where(eq(partnerContacts.id, id));
+  }
+
+  // Business Entity operations
+  async getBusinessEntities(): Promise<BusinessEntity[]> {
+    return await db.select().from(businessEntities).orderBy(businessEntities.createdAt);
+  }
+
+  async getBusinessEntity(id: string): Promise<BusinessEntity | undefined> {
+    const [entity] = await db.select().from(businessEntities).where(eq(businessEntities.id, id));
+    return entity;
+  }
+
+  async getBusinessEntityByUserId(userId: string): Promise<BusinessEntity | undefined> {
+    const [entity] = await db.select().from(businessEntities).where(eq(businessEntities.userId, userId));
+    return entity;
+  }
+
+  async createBusinessEntity(entity: InsertBusinessEntity): Promise<BusinessEntity> {
+    const [newEntity] = await db.insert(businessEntities).values(entity).returning();
+    return newEntity;
+  }
+
+  async updateBusinessEntity(id: string, entity: Partial<InsertBusinessEntity>): Promise<BusinessEntity | undefined> {
+    const [updated] = await db
+      .update(businessEntities)
+      .set({ ...entity, updatedAt: new Date() })
+      .where(eq(businessEntities.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteBusinessEntity(id: string): Promise<void> {
+    await db.delete(businessEntities).where(eq(businessEntities.id, id));
   }
 }
 

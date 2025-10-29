@@ -3,11 +3,12 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated, isAdmin } from "./replitAuth";
-import { insertCategorySchema, insertActivitySchema, insertFavoriteSchema, insertReviewSchema, insertPackageSchema, insertSuggestionSchema } from "@shared/schema";
+import { insertCategorySchema, insertActivitySchema, insertFavoriteSchema, insertReviewSchema, insertPackageSchema, insertSuggestionSchema, insertPartnerContactSchema } from "@shared/schema";
 import Stripe from "stripe";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 import { ObjectPermission } from "./objectAcl";
 import { calculateDistance } from "./utils/distance";
+import { z } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
@@ -539,6 +540,100 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting suggestion:", error);
       res.status(500).json({ message: "Failed to delete suggestion" });
+    }
+  });
+
+  // Partner contact routes
+  app.post('/api/partners', async (req, res) => {
+    try {
+      const contactData = insertPartnerContactSchema.parse(req.body);
+      const contact = await storage.createPartnerContact(contactData);
+      res.status(201).json(contact);
+    } catch (error) {
+      console.error("Error creating partner contact:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid request data", errors: error.errors });
+      }
+      res.status(500).json({ message: "Failed to create partner contact" });
+    }
+  });
+
+  app.get('/api/admin/partners', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const contacts = await storage.getPartnerContacts();
+      res.json(contacts);
+    } catch (error) {
+      console.error("Error fetching partner contacts:", error);
+      res.status(500).json({ message: "Failed to fetch partner contacts" });
+    }
+  });
+
+  app.post('/api/admin/partners/:id/approve', isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const contact = await storage.getPartnerContact(req.params.id);
+      if (!contact) {
+        return res.status(404).json({ message: "Partner contact not found" });
+      }
+
+      // Create/upsert user with business role
+      const businessUser = await storage.upsertUser({
+        email: contact.email,
+        firstName: contact.contactName.split(' ')[0] || contact.contactName,
+        lastName: contact.contactName.split(' ').slice(1).join(' ') || '',
+        isBusiness: true,
+      });
+
+      // Create business entity
+      await storage.createBusinessEntity({
+        userId: businessUser.id,
+        businessName: contact.businessName,
+        businessType: contact.businessType,
+        location: contact.location,
+        website: contact.website || undefined,
+        contactEmail: contact.email,
+        contactPhone: contact.phone || undefined,
+        description: contact.message || undefined,
+        isActive: true,
+      });
+
+      // Update contact status and link to user
+      const updatedContact = await storage.updatePartnerContactStatus(
+        req.params.id,
+        'approved',
+        businessUser.id
+      );
+
+      res.json({
+        contact: updatedContact,
+        user: businessUser,
+        message: 'Partner approved successfully. Business account created.',
+      });
+    } catch (error) {
+      console.error("Error approving partner:", error);
+      res.status(500).json({ message: "Failed to approve partner" });
+    }
+  });
+
+  app.post('/api/admin/partners/:id/reject', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const contact = await storage.updatePartnerContactStatus(req.params.id, 'rejected');
+      if (!contact) {
+        return res.status(404).json({ message: "Partner contact not found" });
+      }
+      res.json(contact);
+    } catch (error) {
+      console.error("Error rejecting partner:", error);
+      res.status(500).json({ message: "Failed to reject partner" });
+    }
+  });
+
+  app.delete('/api/admin/partners/:id', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      await storage.deletePartnerContact(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting partner contact:", error);
+      res.status(500).json({ message: "Failed to delete partner contact" });
     }
   });
 
