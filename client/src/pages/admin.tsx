@@ -579,73 +579,6 @@ export default function Admin() {
           </div>
         </div>
 
-        {/* Members Section */}
-        <div className="mb-12">
-          <div className="flex items-center justify-between mb-6">
-            <div className="flex items-center gap-2">
-              <User className="w-6 h-6" />
-              <h2 className="font-serif text-2xl font-semibold">Members</h2>
-            </div>
-            <Badge variant="secondary" data-testid="badge-total-members">
-              {users.length} Total Members
-            </Badge>
-          </div>
-
-          {users.length === 0 ? (
-            <Card className="p-8 text-center">
-              <User className="w-12 h-12 mx-auto mb-4 text-muted-foreground/30" />
-              <p className="text-muted-foreground">No members yet</p>
-            </Card>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {users.map((member) => (
-                <Card key={member.id} className="p-4" data-testid={`card-member-${member.id}`}>
-                  <div className="flex items-start gap-3">
-                    {member.profileImageUrl ? (
-                      <img
-                        src={member.profileImageUrl}
-                        alt={`${member.firstName} ${member.lastName}`}
-                        className="w-12 h-12 rounded-full object-cover"
-                      />
-                    ) : (
-                      <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-                        <User className="w-6 h-6 text-primary" />
-                      </div>
-                    )}
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-1">
-                        <h3 className="font-medium truncate" data-testid={`text-member-name-${member.id}`}>
-                          {member.firstName && member.lastName
-                            ? `${member.firstName} ${member.lastName}`
-                            : member.email || 'Unknown User'}
-                        </h3>
-                        {member.isAdmin && (
-                          <Badge variant="default" className="text-xs">Admin</Badge>
-                        )}
-                      </div>
-                      {member.email && (
-                        <p className="text-sm text-muted-foreground truncate mb-2" data-testid={`text-member-email-${member.id}`}>
-                          {member.email}
-                        </p>
-                      )}
-                      <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
-                        <span data-testid={`text-member-favorites-${member.id}`}>❤️ {member.favoritesCount} favorites</span>
-                        <span data-testid={`text-member-reviews-${member.id}`}>⭐ {member.reviewsCount} reviews</span>
-                        <span data-testid={`text-member-suggestions-${member.id}`}>💡 {member.suggestionsCount} ideas</span>
-                      </div>
-                      {member.createdAt && (
-                        <p className="text-xs text-muted-foreground mt-2">
-                          Joined {formatDistanceToNow(new Date(member.createdAt), { addSuffix: true })}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                </Card>
-              ))}
-            </div>
-          )}
-        </div>
-
         {/* User Suggestions Section */}
         <div className="mb-12">
           <div className="flex items-center justify-between mb-6">
@@ -1072,6 +1005,73 @@ export default function Admin() {
               </Card>
             ))}
           </div>
+        </div>
+
+        {/* Members Section */}
+        <div>
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center gap-2">
+              <User className="w-6 h-6" />
+              <h2 className="font-serif text-2xl font-semibold">Members</h2>
+            </div>
+            <Badge variant="secondary" data-testid="badge-total-members">
+              {users.length} Total Members
+            </Badge>
+          </div>
+
+          {users.length === 0 ? (
+            <Card className="p-8 text-center">
+              <User className="w-12 h-12 mx-auto mb-4 text-muted-foreground/30" />
+              <p className="text-muted-foreground">No members yet</p>
+            </Card>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {users.map((member) => (
+                <Card key={member.id} className="p-4" data-testid={`card-member-${member.id}`}>
+                  <div className="flex items-start gap-3">
+                    {member.profileImageUrl ? (
+                      <img
+                        src={member.profileImageUrl}
+                        alt={`${member.firstName} ${member.lastName}`}
+                        className="w-12 h-12 rounded-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
+                        <User className="w-6 h-6 text-primary" />
+                      </div>
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 mb-1">
+                        <h3 className="font-medium truncate" data-testid={`text-member-name-${member.id}`}>
+                          {member.firstName && member.lastName
+                            ? `${member.firstName} ${member.lastName}`
+                            : member.email || 'Unknown User'}
+                        </h3>
+                        {member.isAdmin && (
+                          <Badge variant="default" className="text-xs">Admin</Badge>
+                        )}
+                      </div>
+                      {member.email && (
+                        <p className="text-sm text-muted-foreground truncate mb-2" data-testid={`text-member-email-${member.id}`}>
+                          {member.email}
+                        </p>
+                      )}
+                      <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
+                        <span data-testid={`text-member-favorites-${member.id}`}>❤️ {member.favoritesCount} favorites</span>
+                        <span data-testid={`text-member-reviews-${member.id}`}>⭐ {member.reviewsCount} reviews</span>
+                        <span data-testid={`text-member-suggestions-${member.id}`}>💡 {member.suggestionsCount} ideas</span>
+                      </div>
+                      {member.createdAt && (
+                        <p className="text-xs text-muted-foreground mt-2">
+                          Joined {formatDistanceToNow(new Date(member.createdAt), { addSuffix: true })}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          )}
         </div>
       </main>
 
