@@ -36,6 +36,7 @@ export const users = pgTable("users", {
   lastName: varchar("last_name"),
   profileImageUrl: varchar("profile_image_url"),
   isAdmin: boolean("is_admin").default(false).notNull(),
+  isBusiness: boolean("is_business").default(false).notNull(),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -285,4 +286,75 @@ export const suggestionsRelations = relations(suggestions, ({ one }) => ({
 // Extended type for suggestion with user information
 export type SuggestionWithUser = Suggestion & {
   user: Pick<User, 'id' | 'firstName' | 'lastName'>;
+};
+
+// Partner contacts table for business partnership inquiries
+export const partnerContacts = pgTable("partner_contacts", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  businessName: varchar("business_name", { length: 200 }).notNull(),
+  contactName: varchar("contact_name", { length: 200 }).notNull(),
+  email: varchar("email", { length: 200 }).notNull(),
+  phone: varchar("phone", { length: 50 }),
+  businessType: varchar("business_type", { length: 100 }).notNull(),
+  location: varchar("location", { length: 200 }).notNull(),
+  website: varchar("website", { length: 500 }),
+  message: text("message"),
+  status: varchar("status", { length: 50 }).default('pending').notNull(), // 'pending', 'approved', 'rejected'
+  userId: varchar("user_id").references(() => users.id, { onDelete: 'set null' }), // Set when converted to business user
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertPartnerContactSchema = createInsertSchema(partnerContacts).omit({
+  id: true,
+  createdAt: true,
+  status: true,
+  userId: true,
+});
+
+export type InsertPartnerContact = z.infer<typeof insertPartnerContactSchema>;
+export type PartnerContact = typeof partnerContacts.$inferSelect;
+
+// Business entities table for approved businesses
+export const businessEntities = pgTable("business_entities", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().unique().references(() => users.id, { onDelete: 'cascade' }),
+  businessName: varchar("business_name", { length: 200 }).notNull(),
+  businessType: varchar("business_type", { length: 100 }).notNull(),
+  location: varchar("location", { length: 200 }).notNull(),
+  website: varchar("website", { length: 500 }),
+  description: text("description"),
+  contactEmail: varchar("contact_email", { length: 200 }),
+  contactPhone: varchar("contact_phone", { length: 50 }),
+  isActive: boolean("is_active").default(true).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertBusinessEntitySchema = createInsertSchema(businessEntities).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertBusinessEntity = z.infer<typeof insertBusinessEntitySchema>;
+export type BusinessEntity = typeof businessEntities.$inferSelect;
+
+// Relations
+export const partnerContactsRelations = relations(partnerContacts, ({ one }) => ({
+  user: one(users, {
+    fields: [partnerContacts.userId],
+    references: [users.id],
+  }),
+}));
+
+export const businessEntitiesRelations = relations(businessEntities, ({ one }) => ({
+  user: one(users, {
+    fields: [businessEntities.userId],
+    references: [users.id],
+  }),
+}));
+
+// Extended type for partner contact with user info
+export type PartnerContactWithUser = PartnerContact & {
+  user: Pick<User, 'id' | 'email' | 'firstName' | 'lastName'> | null;
 };
