@@ -13,6 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import { insertSuggestionSchema } from "@shared/schema";
 import type { Suggestion } from "@shared/schema";
 import { SocialFooter } from "@/components/social-footer";
+import { SEO } from "@/components/SEO";
 
 export default function Suggest() {
   const { toast } = useToast();
@@ -63,6 +64,10 @@ export default function Suggest() {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
+      <SEO
+        title="Suggest a Date Night Activity"
+        description="Know a great date spot in your city? Share it with us! Help other couples discover amazing date night experiences by suggesting your favorite places and activities."
+      />
       <main className="max-w-4xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-8 flex-1">
         {/* Header */}
         <div className="mb-8">

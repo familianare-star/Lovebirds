@@ -1,10 +1,30 @@
 import { Button } from "@/components/ui/button";
 import { Heart, MapPin, Calendar, Sparkles, ChevronRight } from "lucide-react";
 import logoUrl from "@assets/generated_images/Lovebirds_heart_logo_transparent_3f490442.png";
+import { SEO } from "@/components/SEO";
 
 export default function Landing() {
+  const schema = {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Lovebirds",
+    "description": "Discover and save amazing date night ideas around your city. From adventurous activities to romantic dinners, find the perfect experience for your next date.",
+    "url": typeof window !== "undefined" ? window.location.origin : "",
+    "applicationCategory": "LifestyleApplication",
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD"
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background">
+      <SEO
+        title="Lovebirds - Discover Amazing Date Night Ideas"
+        description="Discover and save amazing date night ideas around your city. From adventurous activities to romantic dinners, find the perfect experience for your next date."
+        schema={schema}
+      />
       {/* Navigation */}
       <nav className="relative z-10 border-b border-border bg-background">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">

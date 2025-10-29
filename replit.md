@@ -30,14 +30,16 @@ Preferred communication style: Simple, everyday language.
 - Custom hooks for authentication state (`useAuth`)
 
 **Key Pages**:
-- Landing page (unauthenticated users)
+- Landing page (unauthenticated users) with comprehensive SEO meta tags and Schema.org markup
 - Home page with activity browsing, search, category pills, advanced filtering (price, time, duration), and location-based sorting (activities sorted by proximity when user grants location permission)
-- Activity detail page with reviews, ratings, social sharing buttons, and distance display
+- Activity detail page with reviews, ratings, social sharing buttons, distance display, and TouristAttraction schema markup
 - Favorites page
 - Packages page for viewing and purchasing premium activity packages
 - Checkout page with Stripe payment integration
 - Suggestions page for users to submit date night ideas and feedback
-- Admin dashboard for CRUD operations with filter metadata management, latitude/longitude coordinate entry, and user suggestion moderation
+- Partners page (/partners) - public landing page for business partnership inquiries with contact form
+- Blog page (/blog) - SEO-optimized blog section with date night tips and ideas
+- Admin dashboard for CRUD operations with filter metadata management, latitude/longitude coordinate entry, user suggestion moderation, and members section
 
 ### Backend Architecture
 
@@ -105,6 +107,14 @@ Preferred communication style: Simple, everyday language.
 - Supports one-time payments for premium activity packages
 - App functions without Stripe keys but payment features will be unavailable
 
+**Analytics Service**:
+- Google Analytics 4 integration for tracking user behavior and page views
+- Optional environment variable: `VITE_GA_MEASUREMENT_ID` (frontend)
+- Automatic page view tracking on route changes
+- Custom event tracking capability (`trackEvent` function)
+- App functions without GA key but analytics will be unavailable
+- Setup instructions: Go to Google Analytics → Admin → Property → Data Streams → Web → Copy Measurement ID (starts with "G-")
+
 **UI Component Libraries**:
 - Radix UI primitives for accessible, unstyled components
 - Tailwind CSS for utility-first styling
@@ -126,6 +136,14 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+- **SEO & Analytics Implementation (October 2025)**: Comprehensive SEO overhaul including:
+  - Reusable SEO component for dynamic meta tags and Open Graph tags on all pages
+  - Schema.org structured data (WebApplication, TouristAttraction, Blog, LocalBusiness) for rich search results
+  - Google Analytics 4 integration with automatic page view tracking
+  - Partners landing page (/partners) for business partnership inquiries
+  - Blog section (/blog) with SEO-optimized content structure
+  - All pages now have unique titles, descriptions, and social sharing metadata
+- **Members CRM Feature (October 2025)**: Admin dashboard now includes Members section showing all users with aggregated statistics (favorites count, reviews count, suggestions count) using optimized scalar subqueries. Displays user profiles, admin badges, join dates, and activity metrics. Located at bottom of admin page.
 - **Location-Based Filtering (October 2025)**: Automatic proximity-based activity sorting using browser geolocation API. Activities now include latitude/longitude coordinates stored in database. Home page automatically detects user location (with permission) and sorts activities by distance using Haversine formula. Distance displayed on activity cards (e.g., "2.5 km" or "500 m"). Admin form includes optional lat/lng fields for precise location entry. Handles edge cases including permission denial, zero-valued coordinates, and activities without coordinates.
 - **Mobile Layout Improvement (October 2025)**: Updated activity grid from 3 columns to 2 columns on mobile devices for less crowded appearance and better usability.
 - **Multi-Image Upload System (October 2025)**: Activities now support up to 7 images using Replit Object Storage. Admin interface includes drag-and-drop upload, image preview grid, individual image deletion, and reordering. Frontend displays image carousels on activity detail pages with navigation controls and thumbnail indicators. Home page shows first image with "+N more" badge for multi-image activities.

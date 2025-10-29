@@ -23,6 +23,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { SocialFooter } from "@/components/social-footer";
+import { SEO } from "@/components/SEO";
 
 type ActivityWithDistance = ActivityWithCategory & { distance?: number | null };
 
@@ -114,8 +115,24 @@ export default function Home() {
     setLocation(`/activity/${activityId}`);
   };
 
+  const categoryName = selectedCategoryId 
+    ? categories.find(c => c.id === selectedCategoryId)?.name 
+    : null;
+  
+  const pageTitle = categoryName 
+    ? `${categoryName} Date Ideas` 
+    : "Browse Date Night Ideas";
+  
+  const pageDescription = categoryName
+    ? `Discover amazing ${categoryName.toLowerCase()} date night activities and experiences near you. Find the perfect date spot today.`
+    : `Browse curated date night ideas sorted by distance. Find romantic dinners, adventurous activities, and unique experiences near you.`;
+
   return (
     <div className="min-h-screen bg-background">
+      <SEO 
+        title={pageTitle}
+        description={pageDescription}
+      />
       {/* Header */}
       <header className="border-b border-border bg-background sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">

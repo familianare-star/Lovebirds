@@ -4,6 +4,9 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useAuth } from "@/hooks/useAuth";
+import { useAnalytics } from "@/hooks/use-analytics";
+import { initGA } from "@/lib/analytics";
+import { useEffect } from "react";
 import NotFound from "@/pages/not-found";
 import Landing from "@/pages/landing";
 import Home from "@/pages/home";
@@ -13,12 +16,19 @@ import Admin from "@/pages/admin";
 import Packages from "@/pages/packages";
 import Checkout from "@/pages/checkout";
 import Suggest from "@/pages/suggest";
+import Partners from "@/pages/partners";
+import Blog from "@/pages/blog";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
+  useAnalytics();
 
   return (
     <Switch>
+      {/* Public routes available to everyone */}
+      <Route path="/partners" component={Partners} />
+      <Route path="/blog" component={Blog} />
+      
       {/* Show landing page when loading or not authenticated */}
       {isLoading || !isAuthenticated ? (
         <Route path="/" component={Landing} />
@@ -42,6 +52,12 @@ function Router() {
 }
 
 function App() {
+  useEffect(() => {
+    if (import.meta.env.VITE_GA_MEASUREMENT_ID) {
+      initGA();
+    }
+  }, []);
+
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>

@@ -16,6 +16,7 @@ import { isUnauthorizedError } from "@/lib/authUtils";
 import { formatDistanceToNow } from "date-fns";
 import { ShareButtons } from "@/components/share-buttons";
 import { SocialFooter } from "@/components/social-footer";
+import { SEO } from "@/components/SEO";
 
 export default function ActivityDetail() {
   const [, params] = useRoute("/activity/:id");
@@ -183,8 +184,35 @@ export default function ActivityDetail() {
     );
   }
 
+  const activitySchema = {
+    "@context": "https://schema.org",
+    "@type": "TouristAttraction",
+    "name": activity.title,
+    "description": activity.description,
+    "address": {
+      "@type": "PostalAddress",
+      "addressLocality": activity.location,
+    },
+    ...(ratingData?.averageRating && {
+      "aggregateRating": {
+        "@type": "AggregateRating",
+        "ratingValue": ratingData.averageRating,
+        "reviewCount": ratingData.count,
+      },
+    }),
+    ...(activity.imageUrl && {
+      "image": activity.imageUrl,
+    }),
+  };
+
   return (
     <div className="min-h-screen bg-background">
+      <SEO 
+        title={`${activity.title} - ${activity.category.name} Date Idea`}
+        description={activity.description}
+        image={activity.imageUrls?.[0] || activity.imageUrl || undefined}
+        schema={activitySchema}
+      />
       {/* Hero Image */}
       <div className="relative h-64 md:h-96 overflow-hidden bg-muted">
         {(() => {

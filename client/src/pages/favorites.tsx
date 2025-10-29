@@ -11,6 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { SocialFooter } from "@/components/social-footer";
+import { SEO } from "@/components/SEO";
 
 export default function Favorites() {
   const [, setLocation] = useLocation();
@@ -76,6 +77,10 @@ export default function Favorites() {
 
   return (
     <div className="min-h-screen bg-background">
+      <SEO
+        title="Your Favorite Date Ideas"
+        description="View all your saved favorite date night activities and experiences. Keep track of all the amazing date spots you want to visit."
+      />
       {/* Header */}
       <header className="border-b border-border bg-background sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

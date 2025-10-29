@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Package as PackageIcon, ShoppingCart } from "lucide-react";
 import type { Package } from "@shared/schema";
 import { SocialFooter } from "@/components/social-footer";
+import { SEO } from "@/components/SEO";
 
 export default function Packages() {
   const [, setLocation] = useLocation();
@@ -24,6 +25,10 @@ export default function Packages() {
 
   return (
     <div className="min-h-screen bg-background">
+      <SEO
+        title="Premium Date Night Packages"
+        description="Get exclusive access to curated date night experiences with our premium packages. Special bundles and deals for unforgettable dates."
+      />
       <main className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-8">
         {/* Header */}
         <div className="mb-8">
