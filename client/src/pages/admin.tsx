@@ -402,6 +402,37 @@ export default function Admin() {
     },
   });
 
+  // Seed database mutation (one-time use for empty production database)
+  const seedDatabaseMutation = useMutation({
+    mutationFn: async () => {
+      return await apiRequest("POST", "/api/admin/seed-database");
+    },
+    onSuccess: async (data: any) => {
+      await queryClient.refetchQueries({ queryKey: ["/api/categories"] });
+      await queryClient.refetchQueries({ queryKey: ["/api/activities"] });
+      toast({ 
+        title: "Success!", 
+        description: `Database seeded with ${data.stats.categoriesCreated} categories and ${data.stats.activitiesCreated} activities!`,
+      });
+    },
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => window.location.href = "/api/login", 500);
+        return;
+      }
+      toast({ 
+        title: "Error", 
+        description: error.message || "Failed to seed database. It may already contain data.",
+        variant: "destructive" 
+      });
+    },
+  });
+
   const handleActivitySubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (editingActivity) {
@@ -519,6 +550,32 @@ export default function Admin() {
 
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Seed Database Alert (only shown when database is empty) */}
+        {categories.length === 0 && activities.length === 0 && (
+          <Card className="p-6 mb-8 border-primary/20 bg-primary/5">
+            <div className="flex flex-col md:flex-row items-start md:items-center gap-4 justify-between">
+              <div className="flex-1">
+                <h3 className="font-serif text-lg font-semibold mb-2">Database is Empty</h3>
+                <p className="text-sm text-muted-foreground mb-2">
+                  Your production database doesn't have any categories or activities yet. 
+                  Click the button below to populate it with sample data to get started quickly.
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  This will create 6 categories and 12 sample activities. You can edit or delete them later.
+                </p>
+              </div>
+              <Button
+                onClick={() => seedDatabaseMutation.mutate()}
+                disabled={seedDatabaseMutation.isPending}
+                size="lg"
+                data-testid="button-seed-database"
+              >
+                {seedDatabaseMutation.isPending ? "Seeding..." : "🌱 Seed Database"}
+              </Button>
+            </div>
+          </Card>
+        )}
+
         {/* Stats */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
           <Card className="p-6">

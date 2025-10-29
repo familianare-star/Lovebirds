@@ -3,7 +3,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated, isAdmin } from "./replitAuth";
-import { insertCategorySchema, insertActivitySchema, insertFavoriteSchema, insertReviewSchema, insertPackageSchema, insertSuggestionSchema, insertPartnerContactSchema } from "@shared/schema";
+import { insertCategorySchema, insertActivitySchema, insertFavoriteSchema, insertReviewSchema, insertPackageSchema, insertSuggestionSchema, insertPartnerContactSchema, type Category } from "@shared/schema";
 import Stripe from "stripe";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 import { ObjectPermission } from "./objectAcl";
@@ -693,6 +693,211 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error setting activity image:", error);
       res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
+  // One-time seed endpoint (admin only) - Run this once to populate production database
+  app.post("/api/admin/seed-database", isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      // Check if database already has data
+      const existingCategories = await storage.getCategories();
+      if (existingCategories.length > 0) {
+        return res.status(400).json({ 
+          error: "Database already contains data. Seed can only be run on an empty database.",
+          existingCategories: existingCategories.length 
+        });
+      }
+
+      const seedData = {
+        categories: [
+          { name: "Romantic", description: "Intimate and heartfelt experiences", icon: "Heart" },
+          { name: "Adventurous", description: "Exciting outdoor activities", icon: "Compass" },
+          { name: "Foodie", description: "Culinary experiences", icon: "UtensilsCrossed" },
+          { name: "Cultural", description: "Arts, music, and cultural events", icon: "Palette" },
+          { name: "Relaxing", description: "Peaceful and calming activities", icon: "Waves" },
+          { name: "Active", description: "Energetic and sporty dates", icon: "Activity" },
+        ],
+        activities: [
+          {
+            categoryName: "Romantic",
+            title: "Sunset Picnic at the Park",
+            description: "Pack a basket with your favorite snacks and wine, find a cozy spot in the park, and watch the sunset together. Don't forget a blanket and some good music!",
+            location: "Central Park",
+            imageUrl: "https://images.unsplash.com/photo-1506953823976-52e1fdc0149a?w=800&auto=format&fit=crop",
+            priceRange: "budget",
+            timeOfDay: "evening",
+            duration: "2-4h",
+            latitude: 40.7829,
+            longitude: -73.9654
+          },
+          {
+            categoryName: "Romantic",
+            title: "Stargazing Night",
+            description: "Drive to a location away from city lights, bring blankets and hot chocolate, and spend the evening identifying constellations and watching for shooting stars.",
+            location: "Dark Sky Observatory",
+            imageUrl: "https://images.unsplash.com/photo-1519681393784-d120267933ba?w=800&auto=format&fit=crop",
+            priceRange: "free",
+            timeOfDay: "night",
+            duration: "2-4h"
+          },
+          {
+            categoryName: "Adventurous",
+            title: "Hot Air Balloon Ride",
+            description: "Experience breathtaking views from above as you float peacefully through the sky. This unforgettable adventure offers stunning panoramas and a unique perspective of your city.",
+            location: "Countryside Valley",
+            imageUrl: "https://images.unsplash.com/photo-1498036882173-b41c28a8ba34?w=800&auto=format&fit=crop",
+            priceRange: "splurge",
+            timeOfDay: "morning",
+            duration: "4+h"
+          },
+          {
+            categoryName: "Adventurous",
+            title: "Rock Climbing Session",
+            description: "Challenge yourselves at an indoor climbing gym or outdoor climbing spot. Work together to conquer routes and support each other through the challenges.",
+            location: "Summit Climbing Gym",
+            imageUrl: "https://images.unsplash.com/photo-1522163182402-834f871fd851?w=800&auto=format&fit=crop",
+            priceRange: "moderate",
+            timeOfDay: "afternoon",
+            duration: "2-4h",
+            latitude: 40.7580,
+            longitude: -73.9855
+          },
+          {
+            categoryName: "Foodie",
+            title: "Cooking Class for Two",
+            description: "Learn to prepare a new cuisine together in a fun, hands-on cooking class. You'll create delicious dishes and take home new recipes to recreate at home.",
+            location: "Culinary Institute Downtown",
+            imageUrl: "https://images.unsplash.com/photo-1556910103-1c02745aae4d?w=800&auto=format&fit=crop",
+            priceRange: "moderate",
+            timeOfDay: "evening",
+            duration: "2-4h",
+            latitude: 40.7489,
+            longitude: -73.9680
+          },
+          {
+            categoryName: "Foodie",
+            title: "Wine Tasting Tour",
+            description: "Spend an afternoon sampling local wines at a nearby vineyard. Learn about the winemaking process while enjoying delicious pairings and beautiful scenery.",
+            location: "Napa Valley Vineyard",
+            imageUrl: "https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?w=800&auto=format&fit=crop",
+            priceRange: "splurge",
+            timeOfDay: "afternoon",
+            duration: "4+h"
+          },
+          {
+            categoryName: "Cultural",
+            title: "Art Museum Date",
+            description: "Explore fascinating exhibits together and discuss your favorite pieces. Many museums offer evening hours and special exhibitions perfect for a cultural date night.",
+            location: "Metropolitan Museum of Art",
+            imageUrl: "https://images.unsplash.com/photo-1564399579883-451a5d44ec08?w=800&auto=format&fit=crop",
+            priceRange: "moderate",
+            timeOfDay: "afternoon",
+            duration: "2-4h",
+            latitude: 40.7794,
+            longitude: -73.9632
+          },
+          {
+            categoryName: "Cultural",
+            title: "Live Jazz Night",
+            description: "Enjoy smooth jazz at an intimate venue while sipping cocktails. Many jazz clubs offer dinner service, making it a complete evening experience.",
+            location: "Blue Note Jazz Club",
+            imageUrl: "https://images.unsplash.com/photo-1415201364774-f6f0bb35f28f?w=800&auto=format&fit=crop",
+            priceRange: "moderate",
+            timeOfDay: "night",
+            duration: "2-4h",
+            latitude: 40.7308,
+            longitude: -74.0001
+          },
+          {
+            categoryName: "Relaxing",
+            title: "Beach Sunset Walk",
+            description: "Take a romantic stroll along the beach during golden hour. Feel the sand between your toes and watch the sun dip below the horizon together.",
+            location: "Sunset Beach",
+            imageUrl: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800&auto=format&fit=crop",
+            priceRange: "free",
+            timeOfDay: "evening",
+            duration: "1-2h"
+          },
+          {
+            categoryName: "Relaxing",
+            title: "Couples Spa Day",
+            description: "Indulge in massages, facials, and relaxation treatments together. Most spas offer couples packages that include access to saunas, hot tubs, and relaxation lounges.",
+            location: "Serenity Spa & Wellness",
+            imageUrl: "https://images.unsplash.com/photo-1540555700478-4be289fbecef?w=800&auto=format&fit=crop",
+            priceRange: "splurge",
+            timeOfDay: "afternoon",
+            duration: "4+h",
+            latitude: 40.7614,
+            longitude: -73.9776
+          },
+          {
+            categoryName: "Active",
+            title: "Kayaking Adventure",
+            description: "Paddle through calm waters together, exploring hidden coves and enjoying the peaceful rhythm of the water. Perfect for morning or sunset outings.",
+            location: "Lake Marina",
+            imageUrl: "https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=800&auto=format&fit=crop",
+            priceRange: "moderate",
+            timeOfDay: "morning",
+            duration: "2-4h",
+            latitude: 40.7282,
+            longitude: -73.9942
+          },
+          {
+            categoryName: "Active",
+            title: "Bike Tour of the City",
+            description: "Explore your city on two wheels! Rent bikes and discover hidden neighborhoods, street art, and charming cafes. Many cities offer guided bike tours too.",
+            location: "City Bike Rental",
+            imageUrl: "https://images.unsplash.com/photo-1571188654248-7a89213915f7?w=800&auto=format&fit=crop",
+            priceRange: "budget",
+            timeOfDay: "morning",
+            duration: "2-4h",
+            latitude: 40.7580,
+            longitude: -73.9855
+          }
+        ]
+      };
+
+      const createdCategories: { [name: string]: Category } = {};
+      
+      // Create categories
+      for (const cat of seedData.categories) {
+        const category = await storage.createCategory(cat);
+        createdCategories[cat.name] = category;
+      }
+
+      // Create activities
+      const createdActivities = [];
+      for (const act of seedData.activities) {
+        const category = createdCategories[act.categoryName];
+        if (category) {
+          const activity = await storage.createActivity({
+            categoryId: category.id,
+            title: act.title,
+            description: act.description,
+            location: act.location,
+            imageUrl: act.imageUrl,
+            imageUrls: [],
+            priceRange: act.priceRange,
+            timeOfDay: act.timeOfDay,
+            duration: act.duration,
+            latitude: act.latitude || null,
+            longitude: act.longitude || null,
+          });
+          createdActivities.push(activity);
+        }
+      }
+
+      res.json({
+        success: true,
+        message: "Database seeded successfully!",
+        stats: {
+          categoriesCreated: Object.keys(createdCategories).length,
+          activitiesCreated: createdActivities.length
+        }
+      });
+    } catch (error) {
+      console.error("Error seeding database:", error);
+      res.status(500).json({ error: "Failed to seed database", details: error instanceof Error ? error.message : "Unknown error" });
     }
   });
 
