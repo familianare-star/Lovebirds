@@ -32,13 +32,20 @@ export function ActivityCard({ activity, isFavorited = false, onFavoriteToggle, 
     >
       {/* Image Container */}
       <div className="relative aspect-[4/3] overflow-hidden bg-muted">
-        {activity.imageUrl && !imageError ? (
-          <img
-            src={activity.imageUrl}
-            alt={activity.title}
-            className="w-full h-full object-cover"
-            onError={() => setImageError(true)}
-          />
+        {((activity.imageUrls && activity.imageUrls.length > 0) || activity.imageUrl) && !imageError ? (
+          <>
+            <img
+              src={(activity.imageUrls && activity.imageUrls[0]) || activity.imageUrl || ''}
+              alt={activity.title}
+              className="w-full h-full object-cover"
+              onError={() => setImageError(true)}
+            />
+            {activity.imageUrls && activity.imageUrls.length > 1 && (
+              <div className="absolute bottom-2 left-2 bg-background/80 backdrop-blur-sm px-2 py-1 rounded text-xs font-medium">
+                +{activity.imageUrls.length - 1} more
+              </div>
+            )}
+          </>
         ) : (
           <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/10 to-accent/10">
             <Heart className="w-12 h-12 text-muted-foreground/30" />

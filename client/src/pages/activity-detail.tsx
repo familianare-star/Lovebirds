@@ -25,6 +25,7 @@ export default function ActivityDetail() {
   const [imageError, setImageError] = useState(false);
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
   const activityId = params?.id;
 
@@ -186,18 +187,28 @@ export default function ActivityDetail() {
     <div className="min-h-screen bg-background">
       {/* Hero Image */}
       <div className="relative h-64 md:h-96 overflow-hidden bg-muted">
-        {activity.imageUrl && !imageError ? (
-          <img
-            src={activity.imageUrl}
-            alt={activity.title}
-            className="w-full h-full object-cover"
-            onError={() => setImageError(true)}
-          />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/10 to-accent/10">
-            <Heart className="w-24 h-24 text-muted-foreground/30" />
-          </div>
-        )}
+        {(() => {
+          const images = activity.imageUrls && activity.imageUrls.length > 0 
+            ? activity.imageUrls 
+            : activity.imageUrl 
+              ? [activity.imageUrl] 
+              : [];
+          
+          const currentImage = images.length > 0 ? images[currentImageIndex] : null;
+          
+          return currentImage && !imageError ? (
+            <img
+              src={currentImage}
+              alt={`${activity.title} - Image ${currentImageIndex + 1}`}
+              className="w-full h-full object-cover"
+              onError={() => setImageError(true)}
+            />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/10 to-accent/10">
+              <Heart className="w-24 h-24 text-muted-foreground/30" />
+            </div>
+          );
+        })()}
         
         {/* Overlay with buttons */}
         <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-transparent">
@@ -228,6 +239,44 @@ export default function ActivityDetail() {
             </div>
           </div>
         </div>
+        
+        {/* Image navigation for multiple images */}
+        {(() => {
+          const images = activity.imageUrls && activity.imageUrls.length > 0 
+            ? activity.imageUrls 
+            : activity.imageUrl 
+              ? [activity.imageUrl] 
+              : [];
+          
+          if (images.length > 1) {
+            return (
+              <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-2 bg-background/80 backdrop-blur-sm px-3 py-2 rounded-full">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setCurrentImageIndex(prev => prev === 0 ? images.length - 1 : prev - 1)}
+                  className="h-6 px-2"
+                  data-testid="button-prev-image"
+                >
+                  ←
+                </Button>
+                <span className="text-xs font-medium">
+                  {currentImageIndex + 1} / {images.length}
+                </span>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setCurrentImageIndex(prev => prev === images.length - 1 ? 0 : prev + 1)}
+                  className="h-6 px-2"
+                  data-testid="button-next-image"
+                >
+                  →
+                </Button>
+              </div>
+            );
+          }
+          return null;
+        })()}
       </div>
 
       {/* Content */}

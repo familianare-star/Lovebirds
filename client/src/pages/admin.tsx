@@ -91,6 +91,7 @@ export default function Admin() {
     categoryId: "",
     location: "",
     imageUrl: "",
+    imageUrls: [] as string[],
     priceRange: "",
     timeOfDay: "",
     duration: "",
@@ -111,6 +112,7 @@ export default function Admin() {
       categoryId: "",
       location: "",
       imageUrl: "",
+      imageUrls: [],
       priceRange: "",
       timeOfDay: "",
       duration: "",
@@ -347,6 +349,7 @@ export default function Admin() {
       categoryId: activity.categoryId,
       location: activity.location,
       imageUrl: activity.imageUrl || "",
+      imageUrls: activity.imageUrls || [],
       priceRange: activity.priceRange || "",
       timeOfDay: activity.timeOfDay || "",
       duration: activity.duration || "",
@@ -733,33 +736,43 @@ export default function Admin() {
                     />
                   </div>
                   <div>
-                    <Label htmlFor="activity-image">Image</Label>
+                    <Label>Images (up to 7)</Label>
                     <div className="space-y-3">
-                      {activityForm.imageUrl && (
-                        <div className="relative w-full h-48 border border-border rounded-md overflow-hidden bg-muted">
-                          <img 
-                            src={activityForm.imageUrl} 
-                            alt="Activity preview" 
-                            className="w-full h-full object-cover"
-                            onError={(e) => {
-                              const target = e.target as HTMLImageElement;
-                              target.style.display = 'none';
-                            }}
-                          />
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            className="absolute top-2 right-2 bg-background/80 hover:bg-background"
-                            onClick={() => setActivityForm({ ...activityForm, imageUrl: '' })}
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
+                      {activityForm.imageUrls.length > 0 && (
+                        <div className="grid grid-cols-2 gap-3">
+                          {activityForm.imageUrls.map((url, index) => (
+                            <div key={index} className="relative h-32 border border-border rounded-md overflow-hidden bg-muted">
+                              <img 
+                                src={url} 
+                                alt={`Activity image ${index + 1}`} 
+                                className="w-full h-full object-cover"
+                                onError={(e) => {
+                                  const target = e.target as HTMLImageElement;
+                                  target.style.display = 'none';
+                                }}
+                              />
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="absolute top-1 right-1 bg-background/80 hover:bg-background h-6 w-6 p-0"
+                                onClick={() => {
+                                  const newImages = activityForm.imageUrls.filter((_, i) => i !== index);
+                                  setActivityForm({ ...activityForm, imageUrls: newImages });
+                                }}
+                              >
+                                <Trash2 className="w-3 h-3" />
+                              </Button>
+                              <div className="absolute bottom-1 left-1 bg-background/80 px-1.5 py-0.5 rounded text-xs">
+                                {index + 1}
+                              </div>
+                            </div>
+                          ))}
                         </div>
                       )}
-                      <div className="flex gap-2">
+                      {activityForm.imageUrls.length < 7 && (
                         <ObjectUploader
-                          maxNumberOfFiles={1}
+                          maxNumberOfFiles={7 - activityForm.imageUrls.length}
                           maxFileSize={10485760}
                           onGetUploadParameters={async () => {
                             const response = await fetch('/api/objects/upload', {
@@ -776,29 +789,45 @@ export default function Admin() {
                             };
                           }}
                           onComplete={async (result: UploadResult<Record<string, unknown>, Record<string, unknown>>) => {
-                            const uploadedFile = result.successful?.[0];
-                            if (uploadedFile) {
+                            const uploadedFiles = result.successful || [];
+                            const newImagePaths: string[] = [];
+                            
+                            for (const file of uploadedFiles) {
                               const response = await fetch('/api/activity-images', {
                                 method: 'PUT',
                                 headers: { 'Content-Type': 'application/json' },
                                 credentials: 'include',
-                                body: JSON.stringify({ imageURL: uploadedFile.uploadURL }),
+                                body: JSON.stringify({ imageURL: file.uploadURL }),
                               });
                               if (response.ok) {
                                 const { objectPath } = await response.json();
-                                setActivityForm({ ...activityForm, imageUrl: objectPath });
-                                toast({ title: "Success", description: "Image uploaded successfully" });
+                                newImagePaths.push(objectPath);
                               }
+                            }
+                            
+                            if (newImagePaths.length > 0) {
+                              setActivityForm({ 
+                                ...activityForm, 
+                                imageUrls: [...activityForm.imageUrls, ...newImagePaths].slice(0, 7)
+                              });
+                              toast({ 
+                                title: "Success", 
+                                description: `${newImagePaths.length} image(s) uploaded successfully` 
+                              });
                             }
                           }}
                           buttonVariant="outline"
                           buttonSize="sm"
                         >
                           <div className="flex items-center gap-2">
-                            <span>{activityForm.imageUrl ? 'Change Image' : 'Upload Image'}</span>
+                            <span>
+                              {activityForm.imageUrls.length === 0 
+                                ? 'Upload Images' 
+                                : `Add More (${activityForm.imageUrls.length}/7)`}
+                            </span>
                           </div>
                         </ObjectUploader>
-                      </div>
+                      )}
                     </div>
                   </div>
                   <div className="grid grid-cols-3 gap-4">

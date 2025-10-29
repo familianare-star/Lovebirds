@@ -76,7 +76,7 @@ Preferred communication style: Simple, everyday language.
 - `sessions` table: Express session storage (required for Replit Auth)
 - `users` table: User profiles with admin flag
 - `categories` table: Date night activity categories with name, description, and icon
-- `activities` table: Individual date ideas with title, description, location, image URL, category relationship, and filtering metadata (priceRange, timeOfDay, duration)
+- `activities` table: Individual date ideas with title, description, location, legacy single imageUrl (deprecated), imageUrls array (up to 7 images), category relationship, and filtering metadata (priceRange, timeOfDay, duration)
 - `favorites` table: Many-to-many relationship between users and activities
 - `reviews` table: User reviews with star ratings (1-5), optional comments, timestamps, and relations to users and activities
 - `packages` table: Premium activity packages for purchase with name, description, price (in cents), image URL, included activity IDs array, and active status
@@ -126,6 +126,7 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+- **Multi-Image Upload System (October 2025)**: Activities now support up to 7 images using Replit Object Storage. Admin interface includes drag-and-drop upload, image preview grid, individual image deletion, and reordering. Frontend displays image carousels on activity detail pages with navigation controls and thumbnail indicators. Home page shows first image with "+N more" badge for multi-image activities.
 - **User Suggestions Feature (October 2025)**: Complete feedback system allowing users to submit date night ideas with title, description, location, and category. Admin dashboard now includes suggestion management with status updates (pending/approved/rejected) and deletion capability. User attribution tracked for all submissions.
 - **Social Media Integration (October 2025)**: Added social footer with links to Facebook, Instagram, X (Twitter), Pinterest, and TikTok across all pages. Activity detail pages now include share buttons for Facebook, X, and Pinterest with native share API support.
 - **Stripe Payment Gateway (Prior)**: Complete payment system with packages/purchases tables, Stripe SDK integration, browsing and checkout pages
