@@ -60,7 +60,7 @@ export default function Landing() {
             
             {/* Tagline */}
             <p className="text-base sm:text-lg md:text-xl text-muted-foreground mb-8 leading-relaxed break-words max-w-2xl mx-auto">
-              Find the perfect date night ideas for you and your loved one. From adventurous activities to romantic dinners, we've curated the best experiences in your city.
+              Discover ideal date night ideas for you and your loved one, from adventures to romantic dinners, tailored to your city.
             </p>
             
             <Button
