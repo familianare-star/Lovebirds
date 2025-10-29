@@ -34,8 +34,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Pencil, Trash2, ArrowLeft, MapPin, Lightbulb, User } from "lucide-react";
-import type { Category, ActivityWithCategory, InsertActivity, InsertCategory, SuggestionWithUser, UserWithStats } from "@shared/schema";
+import { Plus, Pencil, Trash2, ArrowLeft, MapPin, Lightbulb, User, Building2, Check, X } from "lucide-react";
+import type { Category, ActivityWithCategory, InsertActivity, InsertCategory, SuggestionWithUser, UserWithStats, PartnerContactWithUser } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -86,6 +86,10 @@ export default function Admin() {
 
   const { data: users = [], isLoading: usersLoading } = useQuery<UserWithStats[]>({
     queryKey: ["/api/admin/users"],
+  });
+
+  const { data: partnerContacts = [], isLoading: partnersLoading } = useQuery<PartnerContactWithUser[]>({
+    queryKey: ["/api/admin/partners"],
   });
 
   // Activity form state
@@ -328,6 +332,73 @@ export default function Admin() {
         return;
       }
       toast({ title: "Error", description: "Failed to delete suggestion", variant: "destructive" });
+    },
+  });
+
+  // Partner mutations
+  const approvePartnerMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest("POST", `/api/admin/partners/${id}/approve`);
+    },
+    onSuccess: async () => {
+      await queryClient.refetchQueries({ queryKey: ["/api/admin/partners"] });
+      toast({ title: "Success", description: "Partner approved! Business account created." });
+    },
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => window.location.href = "/api/login", 500);
+        return;
+      }
+      toast({ title: "Error", description: "Failed to approve partner", variant: "destructive" });
+    },
+  });
+
+  const rejectPartnerMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest("POST", `/api/admin/partners/${id}/reject`);
+    },
+    onSuccess: async () => {
+      await queryClient.refetchQueries({ queryKey: ["/api/admin/partners"] });
+      toast({ title: "Success", description: "Partner rejected" });
+    },
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => window.location.href = "/api/login", 500);
+        return;
+      }
+      toast({ title: "Error", description: "Failed to reject partner", variant: "destructive" });
+    },
+  });
+
+  const deletePartnerMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest("DELETE", `/api/admin/partners/${id}`);
+    },
+    onSuccess: async () => {
+      await queryClient.refetchQueries({ queryKey: ["/api/admin/partners"] });
+      toast({ title: "Success", description: "Partner contact deleted" });
+    },
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => window.location.href = "/api/login", 500);
+        return;
+      }
+      toast({ title: "Error", description: "Failed to delete partner contact", variant: "destructive" });
     },
   });
 
@@ -576,6 +647,131 @@ export default function Admin() {
                 )}
               </Card>
             ))}
+          </div>
+        </div>
+
+        {/* Partner Pipeline Section */}
+        <div className="mb-12">
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center gap-2">
+              <Building2 className="w-6 h-6" />
+              <h2 className="font-serif text-2xl font-semibold">Partner Pipeline</h2>
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            {partnerContacts.length === 0 ? (
+              <Card className="p-8">
+                <div className="text-center text-muted-foreground">
+                  <Building2 className="w-12 h-12 mx-auto mb-2 opacity-30" />
+                  <p>No partnership inquiries yet</p>
+                </div>
+              </Card>
+            ) : (
+              partnerContacts.map(contact => (
+                <Card key={contact.id} className="p-6" data-testid={`partner-${contact.id}`}>
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-3 mb-2">
+                        <h3 className="font-serif text-lg font-medium">{contact.businessName}</h3>
+                        <Badge 
+                          variant={
+                            contact.status === 'pending' ? 'secondary' :
+                            contact.status === 'approved' ? 'default' :
+                            'outline'
+                          }
+                          data-testid={`badge-partner-status-${contact.id}`}
+                        >
+                          {contact.status}
+                        </Badge>
+                      </div>
+                      
+                      <div className="space-y-2 mb-3">
+                        <div className="text-sm">
+                          <span className="font-medium">Contact:</span> {contact.contactName}
+                        </div>
+                        <div className="text-sm">
+                          <span className="font-medium">Email:</span> {contact.email}
+                        </div>
+                        {contact.phone && (
+                          <div className="text-sm">
+                            <span className="font-medium">Phone:</span> {contact.phone}
+                          </div>
+                        )}
+                        <div className="text-sm">
+                          <span className="font-medium">Type:</span> {contact.businessType}
+                        </div>
+                        <div className="text-sm">
+                          <span className="font-medium">Location:</span> {contact.location}
+                        </div>
+                        {contact.website && (
+                          <div className="text-sm">
+                            <span className="font-medium">Website:</span>{' '}
+                            <a href={contact.website} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                              {contact.website}
+                            </a>
+                          </div>
+                        )}
+                      </div>
+                      
+                      {contact.message && (
+                        <p className="text-sm text-muted-foreground mb-3 p-3 bg-muted/30 rounded-md">
+                          {contact.message}
+                        </p>
+                      )}
+                      
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                        {contact.createdAt && (
+                          <span>{formatDistanceToNow(new Date(contact.createdAt), { addSuffix: true })}</span>
+                        )}
+                        {contact.user && (
+                          <>
+                            <span>•</span>
+                            <span>Linked to: {contact.user.firstName} {contact.user.lastName}</span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                    
+                    <div className="flex flex-col gap-2">
+                      {contact.status === 'pending' && (
+                        <>
+                          <Button
+                            size="sm"
+                            onClick={() => approvePartnerMutation.mutate(contact.id)}
+                            disabled={approvePartnerMutation.isPending}
+                            data-testid={`button-approve-partner-${contact.id}`}
+                            className="bg-teal hover:bg-teal/90"
+                          >
+                            <Check className="w-4 h-4 mr-1" />
+                            Approve
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => rejectPartnerMutation.mutate(contact.id)}
+                            disabled={rejectPartnerMutation.isPending}
+                            data-testid={`button-reject-partner-${contact.id}`}
+                          >
+                            <X className="w-4 h-4 mr-1" />
+                            Reject
+                          </Button>
+                        </>
+                      )}
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => deletePartnerMutation.mutate(contact.id)}
+                        disabled={deletePartnerMutation.isPending}
+                        data-testid={`button-delete-partner-${contact.id}`}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+                </Card>
+              ))
+            )}
           </div>
         </div>
 

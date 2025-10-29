@@ -26,14 +26,33 @@ export default function Partners() {
 
   const [submitted, setSubmitted] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log("Partner inquiry:", formData);
-    setSubmitted(true);
-    toast({
-      title: "Thank you for your interest!",
-      description: "We'll review your submission and get back to you within 2 business days.",
-    });
+    
+    try {
+      const response = await fetch('/api/partners', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to submit partnership inquiry');
+      }
+
+      setSubmitted(true);
+      toast({
+        title: "Thank you for your interest!",
+        description: "We'll review your submission and get back to you within 2 business days.",
+      });
+    } catch (error) {
+      console.error("Error submitting partner inquiry:", error);
+      toast({
+        title: "Error",
+        description: "Failed to submit your inquiry. Please try again or email us directly.",
+        variant: "destructive",
+      });
+    }
   };
 
   const schema = {
