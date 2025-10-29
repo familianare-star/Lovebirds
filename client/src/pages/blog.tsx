@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { SEO } from "@/components/SEO";
 import { Calendar, Clock, ArrowLeft, ArrowRight } from "lucide-react";
-import logoUrl from "@assets/generated_images/Transparent_heart_logo_pink_c3585e96.png";
+import logoUrl from "@assets/generated_images/Lovebirds_heart_logo_transparent_3f490442.png";
 import { useLocation } from "wouter";
 
 const blogPosts = [
