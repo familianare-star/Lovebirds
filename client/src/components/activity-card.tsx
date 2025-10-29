@@ -4,9 +4,10 @@ import { Button } from "@/components/ui/button";
 import { Heart, MapPin } from "lucide-react";
 import type { ActivityWithCategory } from "@shared/schema";
 import { useState } from "react";
+import { formatDistance } from "@/lib/formatDistance";
 
 interface ActivityCardProps {
-  activity: ActivityWithCategory;
+  activity: ActivityWithCategory & { distance?: number | null };
   isFavorited?: boolean;
   onFavoriteToggle?: (activityId: string) => void;
   onCardClick?: (activityId: string) => void;
@@ -81,7 +82,14 @@ export function ActivityCard({ activity, isFavorited = false, onFavoriteToggle, 
         
         <div className="flex items-center gap-1 text-sm text-muted-foreground mb-3">
           <MapPin className="w-4 h-4 flex-shrink-0" />
-          <span className="break-words" data-testid={`text-location-${activity.id}`}>{activity.location}</span>
+          <span className="break-words" data-testid={`text-location-${activity.id}`}>
+            {activity.location}
+            {activity.distance !== undefined && activity.distance !== null && (
+              <span className="ml-1 text-xs font-medium" data-testid={`text-distance-${activity.id}`}>
+                • {formatDistance(activity.distance)}
+              </span>
+            )}
+          </span>
         </div>
 
         <p className="text-sm text-muted-foreground line-clamp-2 break-words" data-testid={`text-description-${activity.id}`}>

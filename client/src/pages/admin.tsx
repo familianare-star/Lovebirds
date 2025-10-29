@@ -90,6 +90,8 @@ export default function Admin() {
     description: "",
     categoryId: "",
     location: "",
+    latitude: undefined as number | undefined,
+    longitude: undefined as number | undefined,
     imageUrl: "",
     imageUrls: [] as string[],
     priceRange: "",
@@ -111,6 +113,8 @@ export default function Admin() {
       description: "",
       categoryId: "",
       location: "",
+      latitude: undefined,
+      longitude: undefined,
       imageUrl: "",
       imageUrls: [],
       priceRange: "",
@@ -348,6 +352,8 @@ export default function Admin() {
       description: activity.description,
       categoryId: activity.categoryId,
       location: activity.location,
+      latitude: activity.latitude ?? undefined,
+      longitude: activity.longitude ?? undefined,
       imageUrl: activity.imageUrl || "",
       imageUrls: activity.imageUrls || [],
       priceRange: activity.priceRange || "",
@@ -733,7 +739,40 @@ export default function Admin() {
                       onChange={(e) => setActivityForm({ ...activityForm, location: e.target.value })}
                       required
                       data-testid="input-activity-location"
+                      placeholder="e.g., Downtown Seattle, WA"
                     />
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <Label htmlFor="activity-latitude">Latitude (Optional)</Label>
+                      <Input
+                        id="activity-latitude"
+                        type="number"
+                        step="any"
+                        value={activityForm.latitude ?? ""}
+                        onChange={(e) => setActivityForm({ 
+                          ...activityForm, 
+                          latitude: e.target.value ? parseFloat(e.target.value) : undefined 
+                        })}
+                        data-testid="input-activity-latitude"
+                        placeholder="e.g., 47.6062"
+                      />
+                    </div>
+                    <div>
+                      <Label htmlFor="activity-longitude">Longitude (Optional)</Label>
+                      <Input
+                        id="activity-longitude"
+                        type="number"
+                        step="any"
+                        value={activityForm.longitude ?? ""}
+                        onChange={(e) => setActivityForm({ 
+                          ...activityForm, 
+                          longitude: e.target.value ? parseFloat(e.target.value) : undefined 
+                        })}
+                        data-testid="input-activity-longitude"
+                        placeholder="e.g., -122.3321"
+                      />
+                    </div>
                   </div>
                   <div>
                     <Label>Images (up to 7)</Label>

@@ -7,6 +7,7 @@ import { insertCategorySchema, insertActivitySchema, insertFavoriteSchema, inser
 import Stripe from "stripe";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 import { ObjectPermission } from "./objectAcl";
+import { calculateDistance } from "./utils/distance";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
@@ -52,14 +53,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const priceRange = req.query.priceRange as string | undefined;
       const timeOfDay = req.query.timeOfDay as string | undefined;
       const duration = req.query.duration as string | undefined;
+      const userLat = req.query.userLat as string | undefined;
+      const userLon = req.query.userLon as string | undefined;
       
-      const activities = await storage.getActivities({
+      let activities = await storage.getActivities({
         categoryId: categoryId || undefined,
         search: search || undefined,
         priceRange: priceRange || undefined,
         timeOfDay: timeOfDay || undefined,
         duration: duration || undefined,
       });
+      
+      // Calculate distance and sort by proximity if user coordinates provided
+      if (userLat && userLon) {
+        const lat = parseFloat(userLat);
+        const lon = parseFloat(userLon);
+        
+        if (!isNaN(lat) && !isNaN(lon)) {
+          // Add distance property to each activity
+          const activitiesWithDistance = activities.map(activity => {
+            let distance = null;
+            if (activity.latitude !== null && activity.latitude !== undefined && 
+                activity.longitude !== null && activity.longitude !== undefined) {
+              distance = calculateDistance(lat, lon, activity.latitude, activity.longitude);
+            }
+            return {
+              ...activity,
+              distance,
+            };
+          });
+          
+          // Sort by distance (activities without coordinates go to the end)
+          activitiesWithDistance.sort((a, b) => {
+            if (a.distance === null) return 1;
+            if (b.distance === null) return -1;
+            return a.distance - b.distance;
+          });
+          
+          return res.json(activitiesWithDistance);
+        }
+      }
       
       res.json(activities);
     } catch (error) {

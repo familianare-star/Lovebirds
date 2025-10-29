@@ -31,13 +31,13 @@ Preferred communication style: Simple, everyday language.
 
 **Key Pages**:
 - Landing page (unauthenticated users)
-- Home page with activity browsing, search, category pills, and advanced filtering (price, time, duration)
-- Activity detail page with reviews, ratings, and social sharing buttons
+- Home page with activity browsing, search, category pills, advanced filtering (price, time, duration), and location-based sorting (activities sorted by proximity when user grants location permission)
+- Activity detail page with reviews, ratings, social sharing buttons, and distance display
 - Favorites page
 - Packages page for viewing and purchasing premium activity packages
 - Checkout page with Stripe payment integration
 - Suggestions page for users to submit date night ideas and feedback
-- Admin dashboard for CRUD operations with filter metadata management and user suggestion moderation
+- Admin dashboard for CRUD operations with filter metadata management, latitude/longitude coordinate entry, and user suggestion moderation
 
 ### Backend Architecture
 
@@ -76,7 +76,7 @@ Preferred communication style: Simple, everyday language.
 - `sessions` table: Express session storage (required for Replit Auth)
 - `users` table: User profiles with admin flag
 - `categories` table: Date night activity categories with name, description, and icon
-- `activities` table: Individual date ideas with title, description, location, legacy single imageUrl (deprecated), imageUrls array (up to 7 images), category relationship, and filtering metadata (priceRange, timeOfDay, duration)
+- `activities` table: Individual date ideas with title, description, location, latitude, longitude (for proximity sorting), legacy single imageUrl (deprecated), imageUrls array (up to 7 images), category relationship, and filtering metadata (priceRange, timeOfDay, duration)
 - `favorites` table: Many-to-many relationship between users and activities
 - `reviews` table: User reviews with star ratings (1-5), optional comments, timestamps, and relations to users and activities
 - `packages` table: Premium activity packages for purchase with name, description, price (in cents), image URL, included activity IDs array, and active status
@@ -126,9 +126,10 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+- **Location-Based Filtering (October 2025)**: Automatic proximity-based activity sorting using browser geolocation API. Activities now include latitude/longitude coordinates stored in database. Home page automatically detects user location (with permission) and sorts activities by distance using Haversine formula. Distance displayed on activity cards (e.g., "2.5 km" or "500 m"). Admin form includes optional lat/lng fields for precise location entry. Handles edge cases including permission denial, zero-valued coordinates, and activities without coordinates.
+- **Mobile Layout Improvement (October 2025)**: Updated activity grid from 3 columns to 2 columns on mobile devices for less crowded appearance and better usability.
 - **Multi-Image Upload System (October 2025)**: Activities now support up to 7 images using Replit Object Storage. Admin interface includes drag-and-drop upload, image preview grid, individual image deletion, and reordering. Frontend displays image carousels on activity detail pages with navigation controls and thumbnail indicators. Home page shows first image with "+N more" badge for multi-image activities.
 - **User Suggestions Feature (October 2025)**: Complete feedback system allowing users to submit date night ideas with title, description, location, and category. Admin dashboard now includes suggestion management with status updates (pending/approved/rejected) and deletion capability. User attribution tracked for all submissions.
 - **Social Media Integration (October 2025)**: Added social footer with links to Facebook, Instagram, X (Twitter), Pinterest, and TikTok across all pages. Activity detail pages now include share buttons for Facebook, X, and Pinterest with native share API support.
 - **Stripe Payment Gateway (Prior)**: Complete payment system with packages/purchases tables, Stripe SDK integration, browsing and checkout pages
-- **Mobile Optimization (Prior)**: 3-column grid layout for activities on mobile devices
 - **Landing Page (Prior)**: Simplified design with centered logo

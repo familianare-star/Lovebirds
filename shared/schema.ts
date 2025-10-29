@@ -9,6 +9,7 @@ import {
   timestamp,
   varchar,
   boolean,
+  doublePrecision,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
@@ -66,6 +67,8 @@ export const activities = pgTable("activities", {
   description: text("description").notNull(),
   categoryId: varchar("category_id").notNull().references(() => categories.id, { onDelete: 'cascade' }),
   location: varchar("location", { length: 200 }).notNull(),
+  latitude: doublePrecision("latitude"),
+  longitude: doublePrecision("longitude"),
   imageUrl: varchar("image_url", { length: 500 }),
   imageUrls: text("image_urls").array(),
   priceRange: varchar("price_range", { length: 20 }),

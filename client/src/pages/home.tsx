@@ -7,6 +7,7 @@ import { CategoryPills } from "@/components/category-pills";
 import { ActivityCard } from "@/components/activity-card";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
+import { useGeolocation } from "@/hooks/useGeolocation";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLocation } from "wouter";
 import type { Category, ActivityWithCategory, Favorite } from "@shared/schema";
@@ -23,6 +24,8 @@ import {
 } from "@/components/ui/select";
 import { SocialFooter } from "@/components/social-footer";
 
+type ActivityWithDistance = ActivityWithCategory & { distance?: number | null };
+
 export default function Home() {
   const { user } = useAuth();
   const [, setLocation] = useLocation();
@@ -33,23 +36,30 @@ export default function Home() {
   const [timeOfDay, setTimeOfDay] = useState<string>("");
   const [duration, setDuration] = useState<string>("");
 
+  // Get user's geolocation
+  const { latitude, longitude, error: geoError } = useGeolocation({ enableHighAccuracy: false });
+
   // Fetch categories
   const { data: categories = [], isLoading: categoriesLoading } = useQuery<Category[]>({
     queryKey: ["/api/categories"],
   });
 
-  // Fetch activities
+  // Fetch activities with location parameters
   const queryParams = new URLSearchParams();
   if (selectedCategoryId) queryParams.set("categoryId", selectedCategoryId);
   if (searchQuery) queryParams.set("search", searchQuery);
   if (priceRange && priceRange !== "all") queryParams.set("priceRange", priceRange);
   if (timeOfDay && timeOfDay !== "all") queryParams.set("timeOfDay", timeOfDay);
   if (duration && duration !== "all") queryParams.set("duration", duration);
+  if (latitude !== null && longitude !== null) {
+    queryParams.set("userLat", latitude.toString());
+    queryParams.set("userLon", longitude.toString());
+  }
   
   const queryString = queryParams.toString();
   const apiPath = queryString ? `/api/activities?${queryString}` : '/api/activities';
   
-  const { data: activities = [], isLoading: activitiesLoading } = useQuery<ActivityWithCategory[]>({
+  const { data: activities = [], isLoading: activitiesLoading } = useQuery<ActivityWithDistance[]>({
     queryKey: [apiPath],
   });
 
