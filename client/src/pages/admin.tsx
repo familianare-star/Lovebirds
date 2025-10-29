@@ -734,60 +734,71 @@ export default function Admin() {
                   </div>
                   <div>
                     <Label htmlFor="activity-image">Image</Label>
-                    <div className="space-y-2">
-                      <ObjectUploader
-                        maxNumberOfFiles={1}
-                        maxFileSize={10485760}
-                        onGetUploadParameters={async () => {
-                          const response = await fetch('/api/objects/upload', {
-                            method: 'POST',
-                            credentials: 'include',
-                          });
-                          if (!response.ok) {
-                            throw new Error('Failed to get upload URL');
-                          }
-                          const { uploadURL } = await response.json();
-                          return {
-                            method: 'PUT' as const,
-                            url: uploadURL,
-                          };
-                        }}
-                        onComplete={async (result: UploadResult<Record<string, unknown>, Record<string, unknown>>) => {
-                          const uploadedFile = result.successful?.[0];
-                          if (uploadedFile) {
-                            const response = await fetch('/api/activity-images', {
-                              method: 'PUT',
-                              headers: { 'Content-Type': 'application/json' },
-                              credentials: 'include',
-                              body: JSON.stringify({ imageURL: uploadedFile.uploadURL }),
-                            });
-                            if (response.ok) {
-                              const { objectPath } = await response.json();
-                              setActivityForm({ ...activityForm, imageUrl: objectPath });
-                              toast({ title: "Success", description: "Image uploaded successfully" });
-                            }
-                          }
-                        }}
-                        buttonVariant="outline"
-                        buttonSize="sm"
-                      >
-                        <div className="flex items-center gap-2">
-                          <span>Upload Image</span>
-                        </div>
-                      </ObjectUploader>
+                    <div className="space-y-3">
                       {activityForm.imageUrl && (
-                        <div className="text-sm text-muted-foreground">
-                          Current image: {activityForm.imageUrl.substring(0, 50)}...
+                        <div className="relative w-full h-48 border border-border rounded-md overflow-hidden bg-muted">
+                          <img 
+                            src={activityForm.imageUrl} 
+                            alt="Activity preview" 
+                            className="w-full h-full object-cover"
+                            onError={(e) => {
+                              const target = e.target as HTMLImageElement;
+                              target.style.display = 'none';
+                            }}
+                          />
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="absolute top-2 right-2 bg-background/80 hover:bg-background"
+                            onClick={() => setActivityForm({ ...activityForm, imageUrl: '' })}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
                         </div>
                       )}
-                      <Input
-                        id="activity-image"
-                        type="url"
-                        value={activityForm.imageUrl}
-                        onChange={(e) => setActivityForm({ ...activityForm, imageUrl: e.target.value })}
-                        placeholder="Or enter image URL manually"
-                        data-testid="input-activity-image"
-                      />
+                      <div className="flex gap-2">
+                        <ObjectUploader
+                          maxNumberOfFiles={1}
+                          maxFileSize={10485760}
+                          onGetUploadParameters={async () => {
+                            const response = await fetch('/api/objects/upload', {
+                              method: 'POST',
+                              credentials: 'include',
+                            });
+                            if (!response.ok) {
+                              throw new Error('Failed to get upload URL');
+                            }
+                            const { uploadURL } = await response.json();
+                            return {
+                              method: 'PUT' as const,
+                              url: uploadURL,
+                            };
+                          }}
+                          onComplete={async (result: UploadResult<Record<string, unknown>, Record<string, unknown>>) => {
+                            const uploadedFile = result.successful?.[0];
+                            if (uploadedFile) {
+                              const response = await fetch('/api/activity-images', {
+                                method: 'PUT',
+                                headers: { 'Content-Type': 'application/json' },
+                                credentials: 'include',
+                                body: JSON.stringify({ imageURL: uploadedFile.uploadURL }),
+                              });
+                              if (response.ok) {
+                                const { objectPath } = await response.json();
+                                setActivityForm({ ...activityForm, imageUrl: objectPath });
+                                toast({ title: "Success", description: "Image uploaded successfully" });
+                              }
+                            }
+                          }}
+                          buttonVariant="outline"
+                          buttonSize="sm"
+                        >
+                          <div className="flex items-center gap-2">
+                            <span>{activityForm.imageUrl ? 'Change Image' : 'Upload Image'}</span>
+                          </div>
+                        </ObjectUploader>
+                      </div>
                     </div>
                   </div>
                   <div className="grid grid-cols-3 gap-4">
