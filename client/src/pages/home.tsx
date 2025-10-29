@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { Search, Heart as HeartIcon, Package as PackageIcon, Lightbulb } from "lucide-react";
-import logoUrl from "@assets/generated_images/Lovebirds_heart_logo_transparent_3f490442.png";
+import logoUrl from "@assets/generated_images/Vibrant_gradient_heart_logo_8ab1e0ac.png";
 import { CategoryPills } from "@/components/category-pills";
 import { ActivityCard } from "@/components/activity-card";
 import { Button } from "@/components/ui/button";
