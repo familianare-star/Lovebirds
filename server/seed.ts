@@ -1,18 +1,24 @@
 import { db } from "./db";
-import { categories, activities } from "@shared/schema";
+import { categories, activities, partnershipTiers } from "@shared/schema";
 import { sql } from "drizzle-orm";
 
 async function seed() {
   console.log("Seeding database...");
 
-  // Check if database already has data
+  // Check if database already has categories
   const existingCategories = await db.select().from(categories).limit(1);
-  if (existingCategories.length > 0) {
-    console.log("Database already seeded. Skipping...");
+  const hasCategories = existingCategories.length > 0;
+  
+  // Check if database already has partnership tiers
+  const existingTiers = await db.select().from(partnershipTiers).limit(1);
+  const hasTiers = existingTiers.length > 0;
+
+  if (hasCategories && hasTiers) {
+    console.log("Database already seeded with all data. Skipping...");
     return;
   }
 
-  console.log("Database is empty. Creating sample data...");
+  console.log("Seeding missing data...");
 
   // Create categories
   const categoryData = [
@@ -48,10 +54,121 @@ async function seed() {
     },
   ];
 
-  const createdCategories = await db.insert(categories).values(categoryData).returning();
-  console.log(`Created ${createdCategories.length} categories`);
+  let createdCategories = existingCategories;
+  
+  if (!hasCategories) {
+    createdCategories = await db.insert(categories).values(categoryData).returning();
+    console.log(`Created ${createdCategories.length} categories`);
+  } else {
+    console.log("Categories already exist, fetching...");
+    createdCategories = await db.select().from(categories);
+  }
+
+  // Create partnership tiers (market-researched pricing)
+  if (hasTiers) {
+    console.log("Partnership tiers already exist, skipping...");
+  } else {
+  const partnershipTierData = [
+    {
+      name: "Starter Partner",
+      slug: "starter",
+      headline: "Perfect for small businesses getting started",
+      description: "Get discovered by couples in your area with a basic listing that showcases your venue or service.",
+      priceType: "flat" as const,
+      priceAmount: 9900, // $99
+      billingPeriod: "month" as const,
+      features: [
+        "Standard listing placement",
+        "Up to 3 photos",
+        "Basic business information",
+        "Customer reviews",
+        "Mobile-optimized listing"
+      ],
+      badgeLabel: null,
+      isFeatured: false,
+      isActive: true,
+      sortOrder: 0,
+    },
+    {
+      name: "Growth Spotlight",
+      slug: "growth-spotlight",
+      headline: "Stand out with enhanced visibility",
+      description: "Boost your presence with priority placement and advanced features to attract more couples.",
+      priceType: "flat" as const,
+      priceAmount: 24900, // $249
+      billingPeriod: "month" as const,
+      features: [
+        "Priority search placement",
+        "Up to 7 high-quality photos",
+        "Featured badge on listing",
+        "Analytics dashboard",
+        "Social media sharing tools",
+        "Email support",
+        "Seasonal promotion opportunities"
+      ],
+      badgeLabel: "MOST POPULAR",
+      isFeatured: true,
+      isActive: true,
+      sortOrder: 1,
+    },
+    {
+      name: "Premium Featured",
+      slug: "premium-featured",
+      headline: "Maximum exposure with custom solutions",
+      description: "Top-tier visibility with dedicated support and custom marketing campaigns tailored to your business.",
+      priceType: "custom" as const,
+      priceAmount: null,
+      billingPeriod: null,
+      features: [
+        "Top search result placement",
+        "Unlimited photos and videos",
+        "Exclusive 'Premium Partner' badge",
+        "Dedicated account manager",
+        "Custom marketing campaigns",
+        "Priority customer support",
+        "Quarterly business reviews",
+        "Featured in email newsletters",
+        "Homepage spotlight rotation"
+      ],
+      badgeLabel: "BEST VALUE",
+      isFeatured: false,
+      isActive: true,
+      sortOrder: 2,
+    },
+    {
+      name: "Revenue Share Partner",
+      slug: "revenue-share",
+      headline: "Pay only for results with performance-based pricing",
+      description: "Zero upfront costs—earn together through a revenue-sharing model that aligns our success with yours.",
+      priceType: "rev_share" as const,
+      priceAmount: null,
+      billingPeriod: null,
+      features: [
+        "No monthly fees",
+        "Standard listing included",
+        "15-20% revenue share on bookings",
+        "Real-time tracking dashboard",
+        "Perfect for seasonal businesses",
+        "Easy redemption system",
+        "Marketing support included"
+      ],
+      badgeLabel: null,
+      isFeatured: false,
+      isActive: true,
+      sortOrder: 3,
+    },
+  ];
+
+    const createdTiers = await db.insert(partnershipTiers).values(partnershipTierData).returning();
+    console.log(`Created ${createdTiers.length} partnership tiers`);
+  }
 
   // Create activities
+  if (hasCategories) {
+    console.log("Activities already exist (categories exist), skipping...");
+    console.log("Seeding completed successfully!");
+    return;
+  }
   const activityData = [
     {
       title: "Sunset Picnic at the Park",

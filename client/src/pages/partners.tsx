@@ -1,14 +1,17 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { SEO } from "@/components/SEO";
 import { Building2, TrendingUp, Users, BarChart3, CheckCircle, ArrowLeft } from "lucide-react";
 import logoUrl from "@assets/generated_images/Lovebirds_heart_logo_transparent_3f490442.png";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
+import type { PartnershipTier } from "@shared/schema";
 
 export default function Partners() {
   const [, setLocation] = useLocation();
@@ -25,6 +28,12 @@ export default function Partners() {
   });
 
   const [submitted, setSubmitted] = useState(false);
+  const [selectedTier, setSelectedTier] = useState<PartnershipTier | null>(null);
+
+  // Fetch partnership tiers from API
+  const { data: partnershipTiers = [], isLoading: tiersLoading } = useQuery<PartnershipTier[]>({
+    queryKey: ["/api/partner-tiers"],
+  });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -33,7 +42,10 @@ export default function Partners() {
       const response = await fetch('/api/partners', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({
+          ...formData,
+          selectedTier: selectedTier ? selectedTier.name : undefined,
+        }),
       });
 
       if (!response.ok) {
@@ -41,6 +53,7 @@ export default function Partners() {
       }
 
       setSubmitted(true);
+      setSelectedTier(null);
       toast({
         title: "Thank you for your interest!",
         description: "We'll review your submission and get back to you within 2 business days.",
@@ -179,86 +192,69 @@ export default function Partners() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
           <h2 className="font-serif text-3xl font-semibold mb-12 text-center">Partnership Options</h2>
           
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <Card className="p-8">
-              <h3 className="font-serif text-2xl font-semibold mb-2">Featured Partner</h3>
-              <div className="text-3xl font-bold mb-4">Custom</div>
-              <p className="text-muted-foreground mb-6">
-                Premium placement with top visibility and exclusive features
-              </p>
-              <ul className="space-y-3 mb-8">
-                <li className="flex items-start gap-2">
-                  <CheckCircle className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
-                  <span>Priority listing in search results</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <CheckCircle className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
-                  <span>Up to 7 photos and detailed description</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <CheckCircle className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
-                  <span>Analytics dashboard</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <CheckCircle className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
-                  <span>Featured badge on your listing</span>
-                </li>
-              </ul>
-            </Card>
-
-            <Card className="p-8 border-primary">
-              <div className="text-xs font-semibold text-primary mb-2">MOST POPULAR</div>
-              <h3 className="font-serif text-2xl font-semibold mb-2">Standard Partner</h3>
-              <div className="text-3xl font-bold mb-4">Free Trial</div>
-              <p className="text-muted-foreground mb-6">
-                Great for getting started with basic exposure
-              </p>
-              <ul className="space-y-3 mb-8">
-                <li className="flex items-start gap-2">
-                  <CheckCircle className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
-                  <span>Standard listing placement</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <CheckCircle className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
-                  <span>Up to 3 photos</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <CheckCircle className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
-                  <span>Basic analytics</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <CheckCircle className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
-                  <span>90-day free trial</span>
-                </li>
-              </ul>
-            </Card>
-
-            <Card className="p-8">
-              <h3 className="font-serif text-2xl font-semibold mb-2">Deal Partner</h3>
-              <div className="text-3xl font-bold mb-4">Revenue Share</div>
-              <p className="text-muted-foreground mb-6">
-                Offer exclusive time-sensitive deals to drive traffic
-              </p>
-              <ul className="space-y-3 mb-8">
-                <li className="flex items-start gap-2">
-                  <CheckCircle className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
-                  <span>Commission on redeemed deals only</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <CheckCircle className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
-                  <span>Perfect for filling slow periods</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <CheckCircle className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
-                  <span>Track redemptions in real-time</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <CheckCircle className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
-                  <span>No upfront costs</span>
-                </li>
-              </ul>
-            </Card>
-          </div>
+          {tiersLoading ? (
+            <div className="text-center py-12 text-muted-foreground">Loading partnership options...</div>
+          ) : partnershipTiers.length === 0 ? (
+            <div className="text-center py-12 text-muted-foreground">No partnership tiers available at this time</div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              {partnershipTiers
+                .filter(tier => tier.isActive)
+                .sort((a, b) => a.sortOrder - b.sortOrder)
+                .map((tier) => (
+                  <Card 
+                    key={tier.id}
+                    className={`p-8 cursor-pointer hover-elevate active-elevate-2 transition-all ${
+                      tier.isFeatured ? 'border-primary' : ''
+                    } ${selectedTier?.id === tier.id ? 'ring-2 ring-primary' : ''}`}
+                    onClick={() => {
+                      setSelectedTier(tier);
+                      document.getElementById("partner-form")?.scrollIntoView({ behavior: "smooth" });
+                    }}
+                    data-testid={`card-tier-${tier.slug}`}
+                  >
+                    {tier.badgeLabel && (
+                      <Badge variant="default" className="text-xs mb-2">
+                        {tier.badgeLabel}
+                      </Badge>
+                    )}
+                    <h3 className="font-serif text-2xl font-semibold mb-2">{tier.name}</h3>
+                    <div className="text-3xl font-bold mb-2">
+                      {tier.priceType === 'flat' && tier.priceAmount && tier.billingPeriod
+                        ? `$${(tier.priceAmount / 100).toFixed(0)}/${tier.billingPeriod}`
+                        : tier.priceType === 'rev_share'
+                        ? 'Revenue Share'
+                        : 'Custom'}
+                    </div>
+                    {tier.headline && (
+                      <p className="text-sm text-muted-foreground italic mb-4">{tier.headline}</p>
+                    )}
+                    <p className="text-muted-foreground mb-6">{tier.description}</p>
+                    {tier.features && tier.features.length > 0 && (
+                      <ul className="space-y-3 mb-8">
+                        {tier.features.map((feature, idx) => (
+                          <li key={idx} className="flex items-start gap-2">
+                            <CheckCircle className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
+                            <span>{feature}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                    <Button 
+                      className="w-full"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSelectedTier(tier);
+                        document.getElementById("partner-form")?.scrollIntoView({ behavior: "smooth" });
+                      }}
+                      data-testid={`button-select-tier-${tier.slug}`}
+                    >
+                      Select {tier.name}
+                    </Button>
+                  </Card>
+                ))}
+            </div>
+          )}
         </div>
       </div>
 
@@ -269,6 +265,25 @@ export default function Partners() {
           <p className="text-lg text-muted-foreground mb-8 text-center">
             Fill out the form below and we'll be in touch within 2 business days
           </p>
+
+          {selectedTier && (
+            <Card className="p-4 mb-6 bg-primary/5 border-primary">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <CheckCircle className="w-5 h-5 text-primary" />
+                  <span className="font-medium">Selected: {selectedTier.name}</span>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setSelectedTier(null)}
+                  data-testid="button-clear-tier"
+                >
+                  Change
+                </Button>
+              </div>
+            </Card>
+          )}
 
           <Card className="p-8">
             <form onSubmit={handleSubmit} className="space-y-6">

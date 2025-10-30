@@ -10,6 +10,7 @@ import {
   suggestions,
   partnerContacts,
   businessEntities,
+  partnershipTiers,
   type User,
   type UpsertUser,
   type UserWithStats,
@@ -36,6 +37,8 @@ import {
   type PartnerContactWithUser,
   type BusinessEntity,
   type InsertBusinessEntity,
+  type PartnershipTier,
+  type InsertPartnershipTier,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, like, sql } from "drizzle-orm";
@@ -116,6 +119,14 @@ export interface IStorage {
   createBusinessEntity(entity: InsertBusinessEntity): Promise<BusinessEntity>;
   updateBusinessEntity(id: string, entity: Partial<InsertBusinessEntity>): Promise<BusinessEntity | undefined>;
   deleteBusinessEntity(id: string): Promise<void>;
+  
+  // Partnership Tier operations
+  getPartnershipTiers(): Promise<PartnershipTier[]>;
+  getActivePartnershipTiers(): Promise<PartnershipTier[]>;
+  getPartnershipTier(id: string): Promise<PartnershipTier | undefined>;
+  createPartnershipTier(tier: InsertPartnershipTier): Promise<PartnershipTier>;
+  updatePartnershipTier(id: string, tier: Partial<InsertPartnershipTier>): Promise<PartnershipTier | undefined>;
+  deletePartnershipTier(id: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -632,6 +643,42 @@ export class DatabaseStorage implements IStorage {
 
   async deleteBusinessEntity(id: string): Promise<void> {
     await db.delete(businessEntities).where(eq(businessEntities.id, id));
+  }
+
+  // Partnership Tier operations
+  async getPartnershipTiers(): Promise<PartnershipTier[]> {
+    return await db.select().from(partnershipTiers).orderBy(partnershipTiers.sortOrder, partnershipTiers.createdAt);
+  }
+
+  async getActivePartnershipTiers(): Promise<PartnershipTier[]> {
+    return await db
+      .select()
+      .from(partnershipTiers)
+      .where(eq(partnershipTiers.isActive, true))
+      .orderBy(partnershipTiers.sortOrder, partnershipTiers.createdAt);
+  }
+
+  async getPartnershipTier(id: string): Promise<PartnershipTier | undefined> {
+    const [tier] = await db.select().from(partnershipTiers).where(eq(partnershipTiers.id, id));
+    return tier;
+  }
+
+  async createPartnershipTier(tier: InsertPartnershipTier): Promise<PartnershipTier> {
+    const [newTier] = await db.insert(partnershipTiers).values(tier).returning();
+    return newTier;
+  }
+
+  async updatePartnershipTier(id: string, tier: Partial<InsertPartnershipTier>): Promise<PartnershipTier | undefined> {
+    const [updated] = await db
+      .update(partnershipTiers)
+      .set({ ...tier, updatedAt: new Date() })
+      .where(eq(partnershipTiers.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deletePartnershipTier(id: string): Promise<void> {
+    await db.delete(partnershipTiers).where(eq(partnershipTiers.id, id));
   }
 }
 

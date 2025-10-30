@@ -34,8 +34,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Pencil, Trash2, ArrowLeft, MapPin, Lightbulb, User, Building2, Check, X } from "lucide-react";
-import type { Category, ActivityWithCategory, InsertActivity, InsertCategory, SuggestionWithUser, UserWithStats, PartnerContactWithUser } from "@shared/schema";
+import { Plus, Pencil, Trash2, ArrowLeft, MapPin, Lightbulb, User, Building2, Check, X, ArrowUp, ArrowDown, Package } from "lucide-react";
+import type { Category, ActivityWithCategory, InsertActivity, InsertCategory, SuggestionWithUser, UserWithStats, PartnerContactWithUser, PartnershipTier, InsertPartnershipTier } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -56,6 +56,9 @@ export default function Admin() {
   const [deletingActivity, setDeletingActivity] = useState<string | null>(null);
   const [deletingCategory, setDeletingCategory] = useState<string | null>(null);
   const [deletingSuggestion, setDeletingSuggestion] = useState<string | null>(null);
+  const [partnershipTierDialogOpen, setPartnershipTierDialogOpen] = useState(false);
+  const [editingPartnershipTier, setEditingPartnershipTier] = useState<PartnershipTier | null>(null);
+  const [deletingPartnershipTier, setDeletingPartnershipTier] = useState<string | null>(null);
 
   // Redirect if not authenticated or not admin
   useEffect(() => {
@@ -92,6 +95,10 @@ export default function Admin() {
     queryKey: ["/api/admin/partners"],
   });
 
+  const { data: partnershipTiers = [], isLoading: tiersLoading } = useQuery<PartnershipTier[]>({
+    queryKey: ["/api/admin/partner-tiers"],
+  });
+
   // Activity form state
   const [activityForm, setActivityForm] = useState({
     title: "",
@@ -113,6 +120,24 @@ export default function Admin() {
     description: "",
     icon: "",
   });
+
+  // Partnership Tier form state
+  const [partnershipTierForm, setPartnershipTierForm] = useState({
+    name: "",
+    slug: "",
+    headline: "",
+    priceType: "flat" as "flat" | "custom" | "rev_share",
+    priceAmount: undefined as number | undefined,
+    billingPeriod: "month" as "month" | "year" | null,
+    badgeLabel: "",
+    description: "",
+    features: [] as string[],
+    isFeatured: false,
+    isActive: true,
+    sortOrder: 0,
+  });
+
+  const [newFeature, setNewFeature] = useState("");
 
   // Reset activity form
   const resetActivityForm = () => {
@@ -140,6 +165,26 @@ export default function Admin() {
       icon: "",
     });
     setEditingCategory(null);
+  };
+
+  // Reset partnership tier form
+  const resetPartnershipTierForm = () => {
+    setPartnershipTierForm({
+      name: "",
+      slug: "",
+      headline: "",
+      priceType: "flat",
+      priceAmount: undefined,
+      billingPeriod: "month",
+      badgeLabel: "",
+      description: "",
+      features: [],
+      isFeatured: false,
+      isActive: true,
+      sortOrder: 0,
+    });
+    setEditingPartnershipTier(null);
+    setNewFeature("");
   };
 
   // Activity mutations
@@ -402,6 +447,82 @@ export default function Admin() {
     },
   });
 
+  // Partnership Tier mutations
+  const createPartnershipTierMutation = useMutation({
+    mutationFn: async (data: InsertPartnershipTier) => {
+      await apiRequest("POST", "/api/admin/partner-tiers", data);
+    },
+    onSuccess: async () => {
+      await queryClient.refetchQueries({ queryKey: ["/api/admin/partner-tiers"] });
+      await queryClient.refetchQueries({ queryKey: ["/api/partner-tiers"] });
+      toast({ title: "Success", description: "Partnership tier created successfully" });
+      setPartnershipTierDialogOpen(false);
+      resetPartnershipTierForm();
+    },
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => window.location.href = "/api/login", 500);
+        return;
+      }
+      toast({ title: "Error", description: "Failed to create partnership tier", variant: "destructive" });
+    },
+  });
+
+  const updatePartnershipTierMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: Partial<InsertPartnershipTier> }) => {
+      await apiRequest("PATCH", `/api/admin/partner-tiers/${id}`, data);
+    },
+    onSuccess: async () => {
+      await queryClient.refetchQueries({ queryKey: ["/api/admin/partner-tiers"] });
+      await queryClient.refetchQueries({ queryKey: ["/api/partner-tiers"] });
+      toast({ title: "Success", description: "Partnership tier updated successfully" });
+      setPartnershipTierDialogOpen(false);
+      resetPartnershipTierForm();
+    },
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => window.location.href = "/api/login", 500);
+        return;
+      }
+      toast({ title: "Error", description: "Failed to update partnership tier", variant: "destructive" });
+    },
+  });
+
+  const deletePartnershipTierMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest("DELETE", `/api/admin/partner-tiers/${id}`);
+    },
+    onSuccess: async () => {
+      await queryClient.refetchQueries({ queryKey: ["/api/admin/partner-tiers"] });
+      await queryClient.refetchQueries({ queryKey: ["/api/partner-tiers"] });
+      toast({ title: "Success", description: "Partnership tier deleted successfully" });
+      setDeleteDialogOpen(false);
+      setDeletingPartnershipTier(null);
+    },
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => window.location.href = "/api/login", 500);
+        return;
+      }
+      toast({ title: "Error", description: "Failed to delete partnership tier", variant: "destructive" });
+    },
+  });
+
   // Seed database mutation (one-time use for empty production database)
   const seedDatabaseMutation = useMutation({
     mutationFn: async () => {
@@ -489,6 +610,61 @@ export default function Admin() {
     setDeleteDialogOpen(true);
   };
 
+  // Partnership Tier handlers
+  const handlePartnershipTierSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const data = { ...partnershipTierForm };
+    if (editingPartnershipTier) {
+      updatePartnershipTierMutation.mutate({ id: editingPartnershipTier.id, data });
+    } else {
+      createPartnershipTierMutation.mutate(data as InsertPartnershipTier);
+    }
+  };
+
+  const handleEditPartnershipTier = (tier: PartnershipTier) => {
+    setEditingPartnershipTier(tier);
+    setPartnershipTierForm({
+      name: tier.name,
+      slug: tier.slug,
+      headline: tier.headline,
+      priceType: tier.priceType as "flat" | "custom" | "rev_share",
+      priceAmount: tier.priceAmount || undefined,
+      billingPeriod: tier.billingPeriod as "month" | "year" | null,
+      badgeLabel: tier.badgeLabel || "",
+      description: tier.description,
+      features: tier.features || [],
+      isFeatured: tier.isFeatured,
+      isActive: tier.isActive,
+      sortOrder: tier.sortOrder,
+    });
+    setPartnershipTierDialogOpen(true);
+  };
+
+  const handleDeletePartnershipTier = (id: string) => {
+    setDeletingPartnershipTier(id);
+    setDeleteDialogOpen(true);
+  };
+
+  const handleReorderTier = async (id: string, direction: "up" | "down") => {
+    const tierIndex = partnershipTiers.findIndex(t => t.id === id);
+    if (tierIndex === -1) return;
+    
+    const newIndex = direction === "up" ? tierIndex - 1 : tierIndex + 1;
+    if (newIndex < 0 || newIndex >= partnershipTiers.length) return;
+    
+    const currentTier = partnershipTiers[tierIndex];
+    const swapTier = partnershipTiers[newIndex];
+    
+    await updatePartnershipTierMutation.mutateAsync({ 
+      id: currentTier.id, 
+      data: { sortOrder: swapTier.sortOrder } 
+    });
+    await updatePartnershipTierMutation.mutateAsync({ 
+      id: swapTier.id, 
+      data: { sortOrder: currentTier.sortOrder } 
+    });
+  };
+
   const confirmDelete = () => {
     if (deletingActivity) {
       deleteActivityMutation.mutate(deletingActivity);
@@ -496,6 +672,8 @@ export default function Admin() {
       deleteCategoryMutation.mutate(deletingCategory);
     } else if (deletingSuggestion) {
       deleteSuggestionMutation.mutate(deletingSuggestion);
+    } else if (deletingPartnershipTier) {
+      deletePartnershipTierMutation.mutate(deletingPartnershipTier);
     }
   };
 
@@ -761,6 +939,12 @@ export default function Admin() {
                         <div className="text-sm">
                           <span className="font-medium">Location:</span> {contact.location}
                         </div>
+                        {contact.selectedTier && (
+                          <div className="text-sm">
+                            <span className="font-medium">Interested in:</span>{' '}
+                            <Badge variant="outline" className="ml-1">{contact.selectedTier}</Badge>
+                          </div>
+                        )}
                         {contact.website && (
                           <div className="text-sm">
                             <span className="font-medium">Website:</span>{' '}
@@ -821,6 +1005,124 @@ export default function Admin() {
                         onClick={() => deletePartnerMutation.mutate(contact.id)}
                         disabled={deletePartnerMutation.isPending}
                         data-testid={`button-delete-partner-${contact.id}`}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+                </Card>
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* Partnership Packages Section */}
+        <div className="mb-12">
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center gap-2">
+              <Package className="w-6 h-6" />
+              <h2 className="font-serif text-2xl font-semibold">Partnership Packages</h2>
+            </div>
+            <Button
+              onClick={() => {
+                resetPartnershipTierForm();
+                setPartnershipTierDialogOpen(true);
+              }}
+              data-testid="button-add-partnership-tier"
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              Add Tier
+            </Button>
+          </div>
+
+          <div className="space-y-4">
+            {partnershipTiers.length === 0 ? (
+              <Card className="p-8">
+                <div className="text-center text-muted-foreground">
+                  <Package className="w-12 h-12 mx-auto mb-2 opacity-30" />
+                  <p>No partnership tiers yet. Add one to get started.</p>
+                </div>
+              </Card>
+            ) : (
+              partnershipTiers.map((tier, index) => (
+                <Card key={tier.id} className="p-6" data-testid={`tier-${tier.id}`}>
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-3 mb-2">
+                        <h3 className="font-serif text-lg font-medium">{tier.name}</h3>
+                        {tier.badgeLabel && (
+                          <Badge variant="default">{tier.badgeLabel}</Badge>
+                        )}
+                        {!tier.isActive && (
+                          <Badge variant="outline">Inactive</Badge>
+                        )}
+                        {tier.isFeatured && (
+                          <Badge className="bg-primary/10 text-primary">Featured</Badge>
+                        )}
+                      </div>
+                      
+                      <div className="space-y-2 mb-3">
+                        <div className="text-sm">
+                          <span className="font-medium">Slug:</span> {tier.slug}
+                        </div>
+                        <div className="text-sm">
+                          <span className="font-medium">Headline:</span> {tier.headline}
+                        </div>
+                        <div className="text-sm">
+                          <span className="font-medium">Price:</span>{' '}
+                          {tier.priceType === 'flat' 
+                            ? `$${(tier.priceAmount! / 100).toFixed(0)}/${tier.billingPeriod}`
+                            : tier.priceType === 'custom'
+                            ? 'Custom Pricing'
+                            : 'Revenue Share'}
+                        </div>
+                        <div className="text-sm">
+                          <span className="font-medium">Features:</span> {tier.features.length} items
+                        </div>
+                        <div className="text-sm">
+                          <span className="font-medium">Sort Order:</span> {tier.sortOrder}
+                        </div>
+                      </div>
+                      
+                      <p className="text-sm text-muted-foreground">
+                        {tier.description}
+                      </p>
+                    </div>
+                    
+                    <div className="flex flex-col gap-2">
+                      <div className="flex gap-1">
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          onClick={() => handleReorderTier(tier.id, "up")}
+                          disabled={index === 0}
+                          data-testid={`button-move-up-${tier.id}`}
+                        >
+                          <ArrowUp className="w-4 h-4" />
+                        </Button>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          onClick={() => handleReorderTier(tier.id, "down")}
+                          disabled={index === partnershipTiers.length - 1}
+                          data-testid={`button-move-down-${tier.id}`}
+                        >
+                          <ArrowDown className="w-4 h-4" />
+                        </Button>
+                      </div>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => handleEditPartnershipTier(tier)}
+                        data-testid={`button-edit-tier-${tier.id}`}
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => handleDeletePartnershipTier(tier.id)}
+                        data-testid={`button-delete-tier-${tier.id}`}
                       >
                         <Trash2 className="w-4 h-4" />
                       </Button>
@@ -1328,6 +1630,246 @@ export default function Admin() {
         </div>
       </main>
 
+      {/* Partnership Tier Dialog */}
+      <Dialog open={partnershipTierDialogOpen} onOpenChange={(open) => {
+        setPartnershipTierDialogOpen(open);
+        if (!open) resetPartnershipTierForm();
+      }}>
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{editingPartnershipTier ? "Edit Partnership Tier" : "Create Partnership Tier"}</DialogTitle>
+            <DialogDescription>
+              Create partnership packages to display on the /partners page.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handlePartnershipTierSubmit} className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="tier-name">Name *</Label>
+                <Input
+                  id="tier-name"
+                  required
+                  value={partnershipTierForm.name}
+                  onChange={(e) => setPartnershipTierForm({ ...partnershipTierForm, name: e.target.value })}
+                  placeholder="Featured Partner"
+                  data-testid="input-tier-name"
+                />
+              </div>
+              <div>
+                <Label htmlFor="tier-slug">Slug * (URL-friendly)</Label>
+                <Input
+                  id="tier-slug"
+                  required
+                  value={partnershipTierForm.slug}
+                  onChange={(e) => setPartnershipTierForm({ ...partnershipTierForm, slug: e.target.value })}
+                  placeholder="featured-partner"
+                  data-testid="input-tier-slug"
+                />
+              </div>
+            </div>
+
+            <div>
+              <Label htmlFor="tier-headline">Headline *</Label>
+              <Input
+                id="tier-headline"
+                required
+                value={partnershipTierForm.headline}
+                onChange={(e) => setPartnershipTierForm({ ...partnershipTierForm, headline: e.target.value })}
+                placeholder="Premium placement with top visibility"
+                data-testid="input-tier-headline"
+              />
+            </div>
+
+            <div className="grid grid-cols-3 gap-4">
+              <div>
+                <Label htmlFor="tier-price-type">Price Type *</Label>
+                <Select
+                  value={partnershipTierForm.priceType}
+                  onValueChange={(value) => setPartnershipTierForm({ ...partnershipTierForm, priceType: value as "flat" | "custom" | "rev_share" })}
+                >
+                  <SelectTrigger id="tier-price-type" data-testid="select-tier-price-type">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="flat">Flat Rate</SelectItem>
+                    <SelectItem value="custom">Custom</SelectItem>
+                    <SelectItem value="rev_share">Revenue Share</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {partnershipTierForm.priceType === 'flat' && (
+                <>
+                  <div>
+                    <Label htmlFor="tier-price-amount">Price (in dollars)</Label>
+                    <Input
+                      id="tier-price-amount"
+                      type="number"
+                      min="0"
+                      value={partnershipTierForm.priceAmount ? partnershipTierForm.priceAmount / 100 : ''}
+                      onChange={(e) => setPartnershipTierForm({ ...partnershipTierForm, priceAmount: e.target.value ? parseInt(e.target.value) * 100 : undefined })}
+                      placeholder="99"
+                      data-testid="input-tier-price-amount"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="tier-billing-period">Billing Period</Label>
+                    <Select
+                      value={partnershipTierForm.billingPeriod || 'month'}
+                      onValueChange={(value) => setPartnershipTierForm({ ...partnershipTierForm, billingPeriod: value as "month" | "year" })}
+                    >
+                      <SelectTrigger id="tier-billing-period" data-testid="select-tier-billing-period">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="month">Per Month</SelectItem>
+                        <SelectItem value="year">Per Year</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </>
+              )}
+            </div>
+
+            <div>
+              <Label htmlFor="tier-badge-label">Badge Label (optional)</Label>
+              <Input
+                id="tier-badge-label"
+                value={partnershipTierForm.badgeLabel}
+                onChange={(e) => setPartnershipTierForm({ ...partnershipTierForm, badgeLabel: e.target.value })}
+                placeholder="MOST POPULAR"
+                data-testid="input-tier-badge-label"
+              />
+            </div>
+
+            <div>
+              <Label htmlFor="tier-description">Description *</Label>
+              <Textarea
+                id="tier-description"
+                required
+                value={partnershipTierForm.description}
+                onChange={(e) => setPartnershipTierForm({ ...partnershipTierForm, description: e.target.value })}
+                placeholder="Great for getting started with basic exposure"
+                rows={3}
+                data-testid="input-tier-description"
+              />
+            </div>
+
+            <div>
+              <Label>Features</Label>
+              <div className="space-y-2">
+                <div className="flex gap-2">
+                  <Input
+                    value={newFeature}
+                    onChange={(e) => setNewFeature(e.target.value)}
+                    placeholder="Add a feature..."
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        if (newFeature.trim()) {
+                          setPartnershipTierForm({ 
+                            ...partnershipTierForm, 
+                            features: [...partnershipTierForm.features, newFeature.trim()] 
+                          });
+                          setNewFeature('');
+                        }
+                      }
+                    }}
+                    data-testid="input-tier-new-feature"
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      if (newFeature.trim()) {
+                        setPartnershipTierForm({ 
+                          ...partnershipTierForm, 
+                          features: [...partnershipTierForm.features, newFeature.trim()] 
+                        });
+                        setNewFeature('');
+                      }
+                    }}
+                    data-testid="button-add-feature"
+                  >
+                    Add
+                  </Button>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {partnershipTierForm.features.map((feature, index) => (
+                    <Badge key={index} variant="secondary" className="gap-2">
+                      {feature}
+                      <X
+                        className="w-3 h-3 cursor-pointer hover:text-destructive"
+                        onClick={() => {
+                          setPartnershipTierForm({
+                            ...partnershipTierForm,
+                            features: partnershipTierForm.features.filter((_, i) => i !== index)
+                          });
+                        }}
+                      />
+                    </Badge>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-3 gap-4">
+              <div>
+                <Label htmlFor="tier-sort-order">Sort Order</Label>
+                <Input
+                  id="tier-sort-order"
+                  type="number"
+                  min="0"
+                  value={partnershipTierForm.sortOrder}
+                  onChange={(e) => setPartnershipTierForm({ ...partnershipTierForm, sortOrder: parseInt(e.target.value) || 0 })}
+                  data-testid="input-tier-sort-order"
+                />
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  id="tier-is-featured"
+                  checked={partnershipTierForm.isFeatured}
+                  onChange={(e) => setPartnershipTierForm({ ...partnershipTierForm, isFeatured: e.target.checked })}
+                  className="h-4 w-4"
+                  data-testid="checkbox-tier-is-featured"
+                />
+                <Label htmlFor="tier-is-featured" className="cursor-pointer">Featured</Label>
+              </div>
+              <div className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  id="tier-is-active"
+                  checked={partnershipTierForm.isActive}
+                  onChange={(e) => setPartnershipTierForm({ ...partnershipTierForm, isActive: e.target.checked })}
+                  className="h-4 w-4"
+                  data-testid="checkbox-tier-is-active"
+                />
+                <Label htmlFor="tier-is-active" className="cursor-pointer">Active</Label>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-4">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setPartnershipTierDialogOpen(false)}
+                data-testid="button-cancel-tier"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={createPartnershipTierMutation.isPending || updatePartnershipTierMutation.isPending}
+                data-testid="button-save-tier"
+              >
+                {editingPartnershipTier ? "Update" : "Create"}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent>
@@ -1335,14 +1877,14 @@ export default function Admin() {
             <AlertDialogTitle>Are you sure?</AlertDialogTitle>
             <AlertDialogDescription>
               This action cannot be undone. This will permanently delete this{" "}
-              {deletingActivity ? "activity" : deletingCategory ? "category" : "suggestion"}.
+              {deletingActivity ? "activity" : deletingCategory ? "category" : deletingSuggestion ? "suggestion" : "partnership tier"}.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel data-testid="button-cancel-delete">Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={confirmDelete}
-              disabled={deleteActivityMutation.isPending || deleteCategoryMutation.isPending || deleteSuggestionMutation.isPending}
+              disabled={deleteActivityMutation.isPending || deleteCategoryMutation.isPending || deleteSuggestionMutation.isPending || deletePartnershipTierMutation.isPending}
               data-testid="button-confirm-delete"
             >
               Delete

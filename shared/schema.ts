@@ -299,6 +299,7 @@ export const partnerContacts = pgTable("partner_contacts", {
   location: varchar("location", { length: 200 }).notNull(),
   website: varchar("website", { length: 500 }),
   message: text("message"),
+  selectedTier: varchar("selected_tier", { length: 200 }), // Selected partnership tier name
   status: varchar("status", { length: 50 }).default('pending').notNull(), // 'pending', 'approved', 'rejected'
   userId: varchar("user_id").references(() => users.id, { onDelete: 'set null' }), // Set when converted to business user
   createdAt: timestamp("created_at").defaultNow(),
@@ -358,3 +359,35 @@ export const businessEntitiesRelations = relations(businessEntities, ({ one }) =
 export type PartnerContactWithUser = PartnerContact & {
   user: Pick<User, 'id' | 'email' | 'firstName' | 'lastName'> | null;
 };
+
+// Partnership Tiers table for business partnership packages shown on /partners page
+export const partnershipTiers = pgTable("partnership_tiers", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: varchar("name", { length: 100 }).notNull(),
+  slug: varchar("slug", { length: 100 }).notNull().unique(), // URL-friendly identifier
+  headline: varchar("headline", { length: 200 }).notNull(), // Short tagline
+  priceType: varchar("price_type", { length: 20 }).notNull(), // 'flat', 'custom', 'rev_share'
+  priceAmount: integer("price_amount"), // Price in cents for flat pricing, null for custom/rev_share
+  billingPeriod: varchar("billing_period", { length: 20 }), // 'month', 'year', null for custom/rev_share
+  badgeLabel: varchar("badge_label", { length: 50 }), // e.g., 'MOST POPULAR', 'BEST VALUE'
+  description: text("description").notNull(),
+  features: text("features").array().notNull(), // Array of feature descriptions
+  isFeatured: boolean("is_featured").default(false).notNull(), // Highlight in UI
+  isActive: boolean("is_active").default(true).notNull(), // Show/hide tier
+  sortOrder: integer("sort_order").default(0).notNull(), // Display order
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertPartnershipTierSchema = createInsertSchema(partnershipTiers).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+}).extend({
+  priceType: z.enum(['flat', 'custom', 'rev_share']),
+  billingPeriod: z.enum(['month', 'year']).nullable().optional(),
+  sortOrder: z.number().int().min(0).default(0),
+});
+
+export type InsertPartnershipTier = z.infer<typeof insertPartnershipTierSchema>;
+export type PartnershipTier = typeof partnershipTiers.$inferSelect;

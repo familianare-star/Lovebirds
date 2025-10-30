@@ -3,7 +3,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated, isAdmin } from "./replitAuth";
-import { insertCategorySchema, insertActivitySchema, insertFavoriteSchema, insertReviewSchema, insertPackageSchema, insertSuggestionSchema, insertPartnerContactSchema, type Category } from "@shared/schema";
+import { insertCategorySchema, insertActivitySchema, insertFavoriteSchema, insertReviewSchema, insertPackageSchema, insertSuggestionSchema, insertPartnerContactSchema, insertPartnershipTierSchema, type Category } from "@shared/schema";
 import Stripe from "stripe";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 import { ObjectPermission } from "./objectAcl";
@@ -634,6 +634,70 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting partner contact:", error);
       res.status(500).json({ message: "Failed to delete partner contact" });
+    }
+  });
+
+  // Partnership Tier routes
+  // Public route to get active tiers (shown on /partners page)
+  app.get('/api/partner-tiers', async (req, res) => {
+    try {
+      const tiers = await storage.getActivePartnershipTiers();
+      res.json(tiers);
+    } catch (error) {
+      console.error("Error fetching partnership tiers:", error);
+      res.status(500).json({ message: "Failed to fetch partnership tiers" });
+    }
+  });
+
+  // Admin routes for partnership tier management
+  app.get('/api/admin/partner-tiers', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const tiers = await storage.getPartnershipTiers();
+      res.json(tiers);
+    } catch (error) {
+      console.error("Error fetching partnership tiers:", error);
+      res.status(500).json({ message: "Failed to fetch partnership tiers" });
+    }
+  });
+
+  app.post('/api/admin/partner-tiers', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const data = insertPartnershipTierSchema.parse(req.body);
+      const tier = await storage.createPartnershipTier(data);
+      res.json(tier);
+    } catch (error: any) {
+      console.error("Error creating partnership tier:", error);
+      if (error.name === 'ZodError') {
+        return res.status(400).json({ message: "Invalid tier data", errors: error.errors });
+      }
+      res.status(500).json({ message: "Failed to create partnership tier" });
+    }
+  });
+
+  app.patch('/api/admin/partner-tiers/:id', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const data = insertPartnershipTierSchema.partial().parse(req.body);
+      const tier = await storage.updatePartnershipTier(req.params.id, data);
+      if (!tier) {
+        return res.status(404).json({ message: "Partnership tier not found" });
+      }
+      res.json(tier);
+    } catch (error: any) {
+      console.error("Error updating partnership tier:", error);
+      if (error.name === 'ZodError') {
+        return res.status(400).json({ message: "Invalid tier data", errors: error.errors });
+      }
+      res.status(500).json({ message: "Failed to update partnership tier" });
+    }
+  });
+
+  app.delete('/api/admin/partner-tiers/:id', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      await storage.deletePartnershipTier(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting partnership tier:", error);
+      res.status(500).json({ message: "Failed to delete partnership tier" });
     }
   });
 
