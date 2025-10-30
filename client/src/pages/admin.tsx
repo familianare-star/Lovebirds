@@ -531,9 +531,17 @@ export default function Admin() {
     onSuccess: async (data: any) => {
       await queryClient.refetchQueries({ queryKey: ["/api/categories"] });
       await queryClient.refetchQueries({ queryKey: ["/api/activities"] });
+      await queryClient.refetchQueries({ queryKey: ["/api/admin/partner-tiers"] });
+      await queryClient.refetchQueries({ queryKey: ["/api/partner-tiers"] });
+      
+      const parts = [];
+      if (data.stats.categoriesCreated > 0) parts.push(`${data.stats.categoriesCreated} categories`);
+      if (data.stats.activitiesCreated > 0) parts.push(`${data.stats.activitiesCreated} activities`);
+      if (data.stats.tiersCreated > 0) parts.push(`${data.stats.tiersCreated} partnership tiers`);
+      
       toast({ 
         title: "Success!", 
-        description: `Database seeded with ${data.stats.categoriesCreated} categories and ${data.stats.activitiesCreated} activities!`,
+        description: `Database seeded with ${parts.join(', ')}!`,
       });
     },
     onError: (error: Error) => {
