@@ -763,12 +763,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // One-time seed endpoint (admin only) - Run this once to populate production database
   app.post("/api/admin/seed-database", isAuthenticated, isAdmin, async (req, res) => {
     try {
-      // Check if database already has data
+      // Check what data already exists
       const existingCategories = await storage.getCategories();
-      if (existingCategories.length > 0) {
+      const existingTiers = await storage.getPartnershipTiers();
+      
+      // Determine what needs to be seeded
+      const needCategories = existingCategories.length === 0;
+      const needTiers = existingTiers.length === 0;
+      
+      if (!needCategories && !needTiers) {
         return res.status(400).json({ 
-          error: "Database already contains data. Seed can only be run on an empty database.",
-          existingCategories: existingCategories.length 
+          error: "Database already contains all seed data.",
+          stats: {
+            categories: existingCategories.length,
+            tiers: existingTiers.length
+          }
         });
       }
 
@@ -922,32 +931,134 @@ export async function registerRoutes(app: Express): Promise<Server> {
       };
 
       const createdCategories: { [name: string]: Category } = {};
+      const createdActivities = [];
+      const createdTiers = [];
       
-      // Create categories
-      for (const cat of seedData.categories) {
-        const category = await storage.createCategory(cat);
-        createdCategories[cat.name] = category;
+      // Create categories if needed
+      if (needCategories) {
+        for (const cat of seedData.categories) {
+          const category = await storage.createCategory(cat);
+          createdCategories[cat.name] = category;
+        }
+
+        // Create activities
+        for (const act of seedData.activities) {
+          const category = createdCategories[act.categoryName];
+          if (category) {
+            const activity = await storage.createActivity({
+              categoryId: category.id,
+              title: act.title,
+              description: act.description,
+              location: act.location,
+              imageUrl: act.imageUrl,
+              imageUrls: [],
+              priceRange: act.priceRange,
+              timeOfDay: act.timeOfDay,
+              duration: act.duration,
+              latitude: act.latitude || null,
+              longitude: act.longitude || null,
+            });
+            createdActivities.push(activity);
+          }
+        }
       }
 
-      // Create activities
-      const createdActivities = [];
-      for (const act of seedData.activities) {
-        const category = createdCategories[act.categoryName];
-        if (category) {
-          const activity = await storage.createActivity({
-            categoryId: category.id,
-            title: act.title,
-            description: act.description,
-            location: act.location,
-            imageUrl: act.imageUrl,
-            imageUrls: [],
-            priceRange: act.priceRange,
-            timeOfDay: act.timeOfDay,
-            duration: act.duration,
-            latitude: act.latitude || null,
-            longitude: act.longitude || null,
-          });
-          createdActivities.push(activity);
+      // Create partnership tiers if needed
+      if (needTiers) {
+        const partnershipTierData = [
+          {
+            name: "Starter Partner",
+            slug: "starter",
+            headline: "Perfect for small businesses getting started",
+            description: "Get discovered by couples in your area with a basic listing that showcases your venue or service.",
+            priceType: "flat" as const,
+            priceAmount: 9900, // $99
+            billingPeriod: "month" as const,
+            features: [
+              "Standard listing placement",
+              "Up to 3 photos",
+              "Basic business information",
+              "Customer reviews",
+              "Mobile-optimized listing"
+            ],
+            badgeLabel: null,
+            isFeatured: false,
+            isActive: true,
+            sortOrder: 0,
+          },
+          {
+            name: "Growth Spotlight",
+            slug: "growth-spotlight",
+            headline: "Stand out with enhanced visibility",
+            description: "Boost your presence with priority placement and advanced features to attract more couples.",
+            priceType: "flat" as const,
+            priceAmount: 24900, // $249
+            billingPeriod: "month" as const,
+            features: [
+              "Priority search placement",
+              "Up to 7 high-quality photos",
+              "Featured badge on listing",
+              "Analytics dashboard",
+              "Social media sharing tools",
+              "Email support",
+              "Seasonal promotion opportunities"
+            ],
+            badgeLabel: "MOST POPULAR",
+            isFeatured: true,
+            isActive: true,
+            sortOrder: 1,
+          },
+          {
+            name: "Premium Featured",
+            slug: "premium-featured",
+            headline: "Maximum exposure with custom solutions",
+            description: "Top-tier visibility with dedicated support and custom marketing campaigns tailored to your business.",
+            priceType: "custom" as const,
+            priceAmount: null,
+            billingPeriod: null,
+            features: [
+              "Top search result placement",
+              "Unlimited photos and videos",
+              "Exclusive 'Premium Partner' badge",
+              "Dedicated account manager",
+              "Custom marketing campaigns",
+              "Priority customer support",
+              "Quarterly business reviews",
+              "Featured in email newsletters",
+              "Homepage spotlight rotation"
+            ],
+            badgeLabel: "BEST VALUE",
+            isFeatured: false,
+            isActive: true,
+            sortOrder: 2,
+          },
+          {
+            name: "Revenue Share Partner",
+            slug: "revenue-share",
+            headline: "Pay only for results with performance-based pricing",
+            description: "Zero upfront costs—earn together through a revenue-sharing model that aligns our success with yours.",
+            priceType: "rev_share" as const,
+            priceAmount: null,
+            billingPeriod: null,
+            features: [
+              "No monthly fees",
+              "Standard listing included",
+              "15-20% revenue share on bookings",
+              "Real-time tracking dashboard",
+              "Perfect for seasonal businesses",
+              "Easy redemption system",
+              "Marketing support included"
+            ],
+            badgeLabel: null,
+            isFeatured: false,
+            isActive: true,
+            sortOrder: 3,
+          },
+        ];
+
+        for (const tierData of partnershipTierData) {
+          const tier = await storage.createPartnershipTier(tierData);
+          createdTiers.push(tier);
         }
       }
 
@@ -956,7 +1067,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         message: "Database seeded successfully!",
         stats: {
           categoriesCreated: Object.keys(createdCategories).length,
-          activitiesCreated: createdActivities.length
+          activitiesCreated: createdActivities.length,
+          tiersCreated: createdTiers.length
         }
       });
     } catch (error) {
