@@ -363,8 +363,8 @@ export default function Partners() {
                 <Label htmlFor="website">Website</Label>
                 <Input
                   id="website"
-                  type="url"
-                  placeholder="https://yourwebsite.com"
+                  type="text"
+                  placeholder="yourwebsite.com or www.yourwebsite.com"
                   value={formData.website}
                   onChange={(e) => setFormData({ ...formData, website: e.target.value })}
                   data-testid="input-website"
