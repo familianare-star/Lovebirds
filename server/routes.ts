@@ -782,6 +782,38 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // One-time admin setup endpoint - Visit this URL once after republishing to grant yourself admin access
+  app.get("/api/setup-admin", isAuthenticated, async (req: any, res) => {
+    try {
+      const userEmail = req.user?.claims?.email;
+      
+      // Only allow specific email to use this endpoint
+      if (userEmail !== 'familianare@gmail.com') {
+        return res.status(403).json({ error: "Not authorized to use this setup endpoint" });
+      }
+
+      // Update user to be admin
+      const userId = req.user.claims.sub;
+      const updatedUser = await storage.updateUser(userId, { isAdmin: true });
+      
+      if (!updatedUser) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      res.json({ 
+        success: true,
+        message: "Admin access granted! You can now access the admin panel.",
+        user: {
+          email: updatedUser.email,
+          isAdmin: updatedUser.isAdmin
+        }
+      });
+    } catch (error) {
+      console.error("Error setting up admin:", error);
+      res.status(500).json({ error: "Failed to set up admin access" });
+    }
+  });
+
   // One-time seed endpoint (admin only) - Run this once to populate production database
   app.post("/api/admin/seed-database", isAuthenticated, isAdmin, async (req, res) => {
     try {
