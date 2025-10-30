@@ -11,6 +11,7 @@ import { Building2, TrendingUp, Users, BarChart3, CheckCircle, ArrowLeft } from 
 import logoUrl from "@assets/generated_images/Lovebirds_heart_logo_transparent_3f490442.png";
 import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 import type { PartnershipTier } from "@shared/schema";
 
 export default function Partners() {
@@ -39,18 +40,10 @@ export default function Partners() {
     e.preventDefault();
     
     try {
-      const response = await fetch('/api/partners', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...formData,
-          selectedTier: selectedTier ? selectedTier.name : undefined,
-        }),
+      await apiRequest("POST", "/api/partners", {
+        ...formData,
+        selectedTier: selectedTier ? selectedTier.name : undefined,
       });
-
-      if (!response.ok) {
-        throw new Error('Failed to submit partnership inquiry');
-      }
 
       setSubmitted(true);
       setSelectedTier(null);
