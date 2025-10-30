@@ -51,11 +51,13 @@ export default function Partners() {
         title: "Thank you for your interest!",
         description: "We'll review your submission and get back to you within 2 business days.",
       });
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error submitting partner inquiry:", error);
+      console.error("Error message:", error?.message);
+      console.error("Error details:", JSON.stringify(error));
       toast({
         title: "Error",
-        description: "Failed to submit your inquiry. Please try again or email us directly.",
+        description: error?.message || "Failed to submit your inquiry. Please try again or email us directly.",
         variant: "destructive",
       });
     }
