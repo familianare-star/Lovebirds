@@ -27,6 +27,8 @@ function Router() {
     <Switch>
       {/* Public routes available to everyone */}
       <Route path="/partners" component={Partners} />
+      <Route path="/partnership" component={Partners} />
+      <Route path="/partner" component={Partners} />
       <Route path="/blog" component={Blog} />
       
       {/* Show landing page when loading or not authenticated */}
