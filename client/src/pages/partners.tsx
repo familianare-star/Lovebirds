@@ -39,11 +39,19 @@ export default function Partners() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
+    console.log("Form submitted with data:", formData);
+    
     try {
-      await apiRequest("POST", "/api/partners", {
+      const payload = {
         ...formData,
         selectedTier: selectedTier ? selectedTier.name : undefined,
-      });
+      };
+      
+      console.log("Sending payload:", payload);
+      
+      const response = await apiRequest("POST", "/api/partners", payload);
+      
+      console.log("Response received:", response);
 
       setSubmitted(true);
       setSelectedTier(null);
@@ -52,13 +60,27 @@ export default function Partners() {
         description: "We'll review your submission and get back to you within 2 business days.",
       });
     } catch (error: any) {
-      console.error("Error submitting partner inquiry:", error);
+      console.error("FULL ERROR OBJECT:", error);
+      console.error("Error name:", error?.name);
       console.error("Error message:", error?.message);
-      console.error("Error details:", JSON.stringify(error));
+      console.error("Error stack:", error?.stack);
+      
+      // Extract the actual error message
+      let errorMessage = "Unknown error occurred";
+      
+      if (error?.message) {
+        errorMessage = error.message;
+      } else if (typeof error === 'string') {
+        errorMessage = error;
+      } else if (error?.toString) {
+        errorMessage = error.toString();
+      }
+      
       toast({
-        title: "Error",
-        description: error?.message || "Failed to submit your inquiry. Please try again or email us directly.",
+        title: "Submission Failed",
+        description: `Error: ${errorMessage}. Please try again or email us at partnership@lovebirds.agency`,
         variant: "destructive",
+        duration: 10000, // Show for 10 seconds
       });
     }
   };
