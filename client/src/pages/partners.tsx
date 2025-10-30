@@ -29,6 +29,7 @@ export default function Partners() {
   });
 
   const [submitted, setSubmitted] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedTier, setSelectedTier] = useState<PartnershipTier | null>(null);
 
   // Fetch partnership tiers from API
@@ -39,7 +40,12 @@ export default function Partners() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
+    if (isSubmitting) {
+      return; // Prevent double submission
+    }
+    
     console.log("Form submitted with data:", formData);
+    setIsSubmitting(true);
     
     try {
       const payload = {
@@ -82,6 +88,8 @@ export default function Partners() {
         variant: "destructive",
         duration: 10000, // Show for 10 seconds
       });
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -399,8 +407,14 @@ export default function Partners() {
                 />
               </div>
 
-              <Button type="submit" size="lg" className="w-full" data-testid="button-submit">
-                Submit Partnership Inquiry
+              <Button 
+                type="submit" 
+                size="lg" 
+                className="w-full" 
+                disabled={isSubmitting}
+                data-testid="button-submit"
+              >
+                {isSubmitting ? "Submitting..." : "Submit Partnership Inquiry"}
               </Button>
             </form>
           </Card>
