@@ -18,6 +18,7 @@ import Checkout from "@/pages/checkout";
 import Suggest from "@/pages/suggest";
 import Partners from "@/pages/partners";
 import Blog from "@/pages/blog";
+import Profile from "@/pages/profile";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -43,6 +44,7 @@ function Router() {
           <Route path="/packages" component={Packages} />
           <Route path="/checkout" component={Checkout} />
           <Route path="/suggest" component={Suggest} />
+          <Route path="/profile" component={Profile} />
           <Route path="/admin" component={Admin} />
         </>
       )}

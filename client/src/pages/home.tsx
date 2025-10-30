@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
-import { Search, Heart as HeartIcon, Package as PackageIcon, Lightbulb } from "lucide-react";
+import { Search, Heart as HeartIcon, Package as PackageIcon, Lightbulb, User } from "lucide-react";
 import logoUrl from "@assets/generated_images/Lovebirds_heart_logo_transparent_3f490442.png";
 import { CategoryPills } from "@/components/category-pills";
 import { ActivityCard } from "@/components/activity-card";
@@ -174,6 +174,17 @@ export default function Home() {
               >
                 <Lightbulb className="w-4 h-4" />
                 <span className="hidden sm:inline ml-2">Suggest</span>
+              </Button>
+              
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setLocation("/profile")}
+                data-testid="button-nav-profile"
+                className="px-2 sm:px-3"
+              >
+                <User className="w-4 h-4" />
+                <span className="hidden sm:inline ml-2">Profile</span>
               </Button>
               
               {user?.isAdmin && (
