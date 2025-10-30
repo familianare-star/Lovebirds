@@ -50,6 +50,14 @@ export type UserWithStats = User & {
   suggestionsCount: number;
 };
 
+// Schema for updating user profile (users can only update their name)
+export const updateUserProfileSchema = z.object({
+  firstName: z.string().min(1, "First name is required").max(100),
+  lastName: z.string().min(1, "Last name is required").max(100),
+});
+
+export type UpdateUserProfile = z.infer<typeof updateUserProfileSchema>;
+
 // Categories table for organizing date night ideas
 export const categories = pgTable("categories", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
