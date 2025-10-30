@@ -35,6 +35,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Category routes
+  app.get('/api/categories', async (req, res) => {
+    try {
+      const categories = await storage.getCategories();
+      res.json(categories);
+    } catch (error) {
+      console.error("Error fetching categories:", error);
+      res.status(500).json({ message: "Failed to fetch categories" });
+    }
+  });
+
   // Activity routes
   app.get('/api/activities', async (req, res) => {
     try {
@@ -101,17 +112,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching activity:", error);
       res.status(500).json({ message: "Failed to fetch activity" });
-    }
-  });
-
-  // Category routes
-  app.get('/api/categories', async (req, res) => {
-    try {
-      const categories = await storage.getCategories();
-      res.json(categories);
-    } catch (error) {
-      console.error("Error fetching categories:", error);
-      res.status(500).json({ message: "Failed to fetch categories" });
     }
   });
 
@@ -244,47 +244,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Admin routes (protected)
-  app.post('/api/admin/activities', isAuthenticated, isAdmin, async (req, res) => {
-    try {
-      const data = insertActivitySchema.parse(req.body);
-      const activity = await storage.createActivity(data);
-      res.status(201).json(activity);
-    } catch (error) {
-      console.error("Error creating activity:", error);
-      if (error instanceof Error && error.message.includes('validation')) {
-        return res.status(400).json({ message: "Invalid activity data" });
-      }
-      res.status(500).json({ message: "Failed to create activity" });
-    }
-  });
-
-  app.patch('/api/admin/activities/:id', isAuthenticated, isAdmin, async (req, res) => {
-    try {
-      const data = insertActivitySchema.parse(req.body);
-      const activity = await storage.updateActivity(req.params.id, data);
-      if (!activity) {
-        return res.status(404).json({ message: "Activity not found" });
-      }
-      res.json(activity);
-    } catch (error) {
-      console.error("Error updating activity:", error);
-      if (error instanceof Error && error.message.includes('validation')) {
-        return res.status(400).json({ message: "Invalid activity data" });
-      }
-      res.status(500).json({ message: "Failed to update activity" });
-    }
-  });
-
-  app.delete('/api/admin/activities/:id', isAuthenticated, isAdmin, async (req, res) => {
-    try {
-      await storage.deleteActivity(req.params.id);
-      res.status(204).send();
-    } catch (error) {
-      console.error("Error deleting activity:", error);
-      res.status(500).json({ message: "Failed to delete activity" });
-    }
-  });
-
   app.post('/api/admin/categories', isAuthenticated, isAdmin, async (req, res) => {
     try {
       const data = insertCategorySchema.parse(req.body);
@@ -323,6 +282,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting category:", error);
       res.status(500).json({ message: "Failed to delete category" });
+    }
+  });
+
+  app.post('/api/admin/activities', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const data = insertActivitySchema.parse(req.body);
+      const activity = await storage.createActivity(data);
+      res.status(201).json(activity);
+    } catch (error) {
+      console.error("Error creating activity:", error);
+      if (error instanceof Error && error.message.includes('validation')) {
+        return res.status(400).json({ message: "Invalid activity data" });
+      }
+      res.status(500).json({ message: "Failed to create activity" });
+    }
+  });
+
+  app.patch('/api/admin/activities/:id', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const data = insertActivitySchema.parse(req.body);
+      const activity = await storage.updateActivity(req.params.id, data);
+      if (!activity) {
+        return res.status(404).json({ message: "Activity not found" });
+      }
+      res.json(activity);
+    } catch (error) {
+      console.error("Error updating activity:", error);
+      if (error instanceof Error && error.message.includes('validation')) {
+        return res.status(400).json({ message: "Invalid activity data" });
+      }
+      res.status(500).json({ message: "Failed to update activity" });
+    }
+  });
+
+  app.delete('/api/admin/activities/:id', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      await storage.deleteActivity(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting activity:", error);
+      res.status(500).json({ message: "Failed to delete activity" });
     }
   });
 
