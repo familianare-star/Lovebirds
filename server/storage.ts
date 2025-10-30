@@ -49,13 +49,6 @@ export interface IStorage {
   upsertUser(user: UpsertUser): Promise<User>;
   getAllUsersWithStats(): Promise<UserWithStats[]>;
   
-  // Category operations
-  getCategories(): Promise<Category[]>;
-  getCategory(id: string): Promise<Category | undefined>;
-  createCategory(category: InsertCategory): Promise<Category>;
-  updateCategory(id: string, category: InsertCategory): Promise<Category | undefined>;
-  deleteCategory(id: string): Promise<void>;
-  
   // Activity operations
   getActivities(filters?: { 
     categoryId?: string; 
@@ -68,6 +61,13 @@ export interface IStorage {
   createActivity(activity: InsertActivity): Promise<Activity>;
   updateActivity(id: string, activity: InsertActivity): Promise<Activity | undefined>;
   deleteActivity(id: string): Promise<void>;
+  
+  // Category operations
+  getCategories(): Promise<Category[]>;
+  getCategory(id: string): Promise<Category | undefined>;
+  createCategory(category: InsertCategory): Promise<Category>;
+  updateCategory(id: string, category: InsertCategory): Promise<Category | undefined>;
+  deleteCategory(id: string): Promise<void>;
   
   // Favorite operations
   getFavoritesByUserId(userId: string): Promise<Favorite[]>;
@@ -182,34 +182,6 @@ export class DatabaseStorage implements IStorage {
       .orderBy(users.createdAt);
     
     return result as UserWithStats[];
-  }
-
-  // Category operations
-  async getCategories(): Promise<Category[]> {
-    return await db.select().from(categories).orderBy(categories.name);
-  }
-
-  async getCategory(id: string): Promise<Category | undefined> {
-    const [category] = await db.select().from(categories).where(eq(categories.id, id));
-    return category;
-  }
-
-  async createCategory(category: InsertCategory): Promise<Category> {
-    const [newCategory] = await db.insert(categories).values(category).returning();
-    return newCategory;
-  }
-
-  async updateCategory(id: string, categoryData: InsertCategory): Promise<Category | undefined> {
-    const [updated] = await db
-      .update(categories)
-      .set(categoryData)
-      .where(eq(categories.id, id))
-      .returning();
-    return updated;
-  }
-
-  async deleteCategory(id: string): Promise<void> {
-    await db.delete(categories).where(eq(categories.id, id));
   }
 
   // Activity operations
@@ -332,6 +304,34 @@ export class DatabaseStorage implements IStorage {
 
   async deleteActivity(id: string): Promise<void> {
     await db.delete(activities).where(eq(activities.id, id));
+  }
+
+  // Category operations
+  async getCategories(): Promise<Category[]> {
+    return await db.select().from(categories).orderBy(categories.name);
+  }
+
+  async getCategory(id: string): Promise<Category | undefined> {
+    const [category] = await db.select().from(categories).where(eq(categories.id, id));
+    return category;
+  }
+
+  async createCategory(category: InsertCategory): Promise<Category> {
+    const [newCategory] = await db.insert(categories).values(category).returning();
+    return newCategory;
+  }
+
+  async updateCategory(id: string, categoryData: InsertCategory): Promise<Category | undefined> {
+    const [updated] = await db
+      .update(categories)
+      .set(categoryData)
+      .where(eq(categories.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteCategory(id: string): Promise<void> {
+    await db.delete(categories).where(eq(categories.id, id));
   }
 
   // Favorite operations
