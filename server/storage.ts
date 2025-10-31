@@ -11,6 +11,9 @@ import {
   partnerContacts,
   businessEntities,
   partnershipTiers,
+  partnerPromoCodes,
+  partnerTransactions,
+  webhookEvents,
   type User,
   type UpsertUser,
   type UserWithStats,
@@ -39,6 +42,14 @@ import {
   type InsertBusinessEntity,
   type PartnershipTier,
   type InsertPartnershipTier,
+  type PartnerPromoCode,
+  type InsertPartnerPromoCode,
+  type PartnerTransaction,
+  type InsertPartnerTransaction,
+  type WebhookEvent,
+  type InsertWebhookEvent,
+  type PartnerTransactionWithDetails,
+  type BusinessEntityWithRevenue,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, like, sql } from "drizzle-orm";
@@ -128,6 +139,23 @@ export interface IStorage {
   createPartnershipTier(tier: InsertPartnershipTier): Promise<PartnershipTier>;
   updatePartnershipTier(id: string, tier: Partial<InsertPartnershipTier>): Promise<PartnershipTier | undefined>;
   deletePartnershipTier(id: string): Promise<void>;
+  
+  // Partner Promo Code operations
+  getPromoCodesByBusinessId(businessEntityId: string): Promise<PartnerPromoCode[]>;
+  getPromoCodeByCode(code: string): Promise<PartnerPromoCode | undefined>;
+  createPromoCode(promoCode: InsertPartnerPromoCode): Promise<PartnerPromoCode>;
+  deactivatePromoCode(id: string): Promise<PartnerPromoCode | undefined>;
+  
+  // Partner Transaction operations
+  getTransactionsByBusinessId(businessEntityId: string): Promise<PartnerTransactionWithDetails[]>;
+  getAllTransactions(): Promise<PartnerTransactionWithDetails[]>;
+  createTransaction(transaction: InsertPartnerTransaction): Promise<PartnerTransaction>;
+  getBusinessRevenueStats(businessEntityId: string): Promise<BusinessEntityWithRevenue | undefined>;
+  
+  // Webhook Event operations
+  isWebhookEventProcessed(eventId: string): Promise<boolean>;
+  createWebhookEvent(event: InsertWebhookEvent): Promise<WebhookEvent>;
+  markWebhookEventProcessed(eventId: string, success: boolean, errorMessage?: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -695,6 +723,133 @@ export class DatabaseStorage implements IStorage {
 
   async deletePartnershipTier(id: string): Promise<void> {
     await db.delete(partnershipTiers).where(eq(partnershipTiers.id, id));
+  }
+
+  // Partner Promo Code operations
+  async getPromoCodesByBusinessId(businessEntityId: string): Promise<PartnerPromoCode[]> {
+    return await db
+      .select()
+      .from(partnerPromoCodes)
+      .where(eq(partnerPromoCodes.businessEntityId, businessEntityId))
+      .orderBy(partnerPromoCodes.createdAt);
+  }
+
+  async getPromoCodeByCode(code: string): Promise<PartnerPromoCode | undefined> {
+    const [promoCode] = await db
+      .select()
+      .from(partnerPromoCodes)
+      .where(eq(partnerPromoCodes.code, code));
+    return promoCode;
+  }
+
+  async createPromoCode(promoCode: InsertPartnerPromoCode): Promise<PartnerPromoCode> {
+    const [newCode] = await db.insert(partnerPromoCodes).values(promoCode).returning();
+    return newCode;
+  }
+
+  async deactivatePromoCode(id: string): Promise<PartnerPromoCode | undefined> {
+    const [updated] = await db
+      .update(partnerPromoCodes)
+      .set({ isActive: false, deactivatedAt: new Date() })
+      .where(eq(partnerPromoCodes.id, id))
+      .returning();
+    return updated;
+  }
+
+  // Partner Transaction operations
+  async getTransactionsByBusinessId(businessEntityId: string): Promise<PartnerTransactionWithDetails[]> {
+    const results = await db
+      .select()
+      .from(partnerTransactions)
+      .leftJoin(businessEntities, eq(partnerTransactions.businessEntityId, businessEntities.id))
+      .leftJoin(partnerPromoCodes, eq(partnerTransactions.promoCodeId, partnerPromoCodes.id))
+      .where(eq(partnerTransactions.businessEntityId, businessEntityId))
+      .orderBy(sql`${partnerTransactions.transactionDate} DESC`);
+
+    return results.map(row => ({
+      ...row.partner_transactions,
+      businessEntity: row.business_entities!,
+      promoCode: row.partner_promo_codes!,
+    }));
+  }
+
+  async getAllTransactions(): Promise<PartnerTransactionWithDetails[]> {
+    const results = await db
+      .select()
+      .from(partnerTransactions)
+      .leftJoin(businessEntities, eq(partnerTransactions.businessEntityId, businessEntities.id))
+      .leftJoin(partnerPromoCodes, eq(partnerTransactions.promoCodeId, partnerPromoCodes.id))
+      .orderBy(sql`${partnerTransactions.transactionDate} DESC`);
+
+    return results.map(row => ({
+      ...row.partner_transactions,
+      businessEntity: row.business_entities!,
+      promoCode: row.partner_promo_codes!,
+    }));
+  }
+
+  async createTransaction(transaction: InsertPartnerTransaction): Promise<PartnerTransaction> {
+    const [newTransaction] = await db
+      .insert(partnerTransactions)
+      .values(transaction)
+      .returning();
+    return newTransaction;
+  }
+
+  async getBusinessRevenueStats(businessEntityId: string): Promise<BusinessEntityWithRevenue | undefined> {
+    const [business] = await db
+      .select()
+      .from(businessEntities)
+      .where(eq(businessEntities.id, businessEntityId));
+
+    if (!business) return undefined;
+
+    const promoCodes = await db
+      .select()
+      .from(partnerPromoCodes)
+      .where(eq(partnerPromoCodes.businessEntityId, businessEntityId));
+
+    const stats = await db
+      .select({
+        totalRevenue: sql<number>`COALESCE(SUM(${partnerTransactions.amount}), 0)`,
+        totalRevenueShare: sql<number>`COALESCE(SUM(${partnerTransactions.revenueShareAmount}), 0)`,
+        transactionCount: sql<number>`COUNT(*)`,
+      })
+      .from(partnerTransactions)
+      .where(eq(partnerTransactions.businessEntityId, businessEntityId));
+
+    return {
+      ...business,
+      promoCodes,
+      totalRevenue: Number(stats[0]?.totalRevenue || 0),
+      totalRevenueShare: Number(stats[0]?.totalRevenueShare || 0),
+      transactionCount: Number(stats[0]?.transactionCount || 0),
+    };
+  }
+
+  // Webhook Event operations
+  async isWebhookEventProcessed(eventId: string): Promise<boolean> {
+    const [event] = await db
+      .select()
+      .from(webhookEvents)
+      .where(eq(webhookEvents.eventId, eventId));
+    return !!event;
+  }
+
+  async createWebhookEvent(event: InsertWebhookEvent): Promise<WebhookEvent> {
+    const [newEvent] = await db.insert(webhookEvents).values(event).returning();
+    return newEvent;
+  }
+
+  async markWebhookEventProcessed(eventId: string, success: boolean, errorMessage?: string): Promise<void> {
+    await db
+      .update(webhookEvents)
+      .set({
+        processed: success,
+        processedAt: new Date(),
+        errorMessage: errorMessage || null,
+      })
+      .where(eq(webhookEvents.eventId, eventId));
   }
 }
 

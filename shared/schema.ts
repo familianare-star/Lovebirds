@@ -399,3 +399,106 @@ export const insertPartnershipTierSchema = createInsertSchema(partnershipTiers).
 
 export type InsertPartnershipTier = z.infer<typeof insertPartnershipTierSchema>;
 export type PartnershipTier = typeof partnershipTiers.$inferSelect;
+
+// Partner Promo Codes table - unique tracking codes for revenue share partners
+export const partnerPromoCodes = pgTable("partner_promo_codes", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  businessEntityId: varchar("business_entity_id").notNull().references(() => businessEntities.id, { onDelete: 'cascade' }),
+  code: varchar("code", { length: 20 }).notNull().unique(), // e.g., "LOVEBIRDS-PARTNER-ABC123"
+  isActive: boolean("is_active").default(true).notNull(),
+  revenueSharePercent: integer("revenue_share_percent").notNull(), // Percentage (e.g., 10 for 10%)
+  createdAt: timestamp("created_at").defaultNow(),
+  deactivatedAt: timestamp("deactivated_at"),
+});
+
+export const insertPartnerPromoCodeSchema = createInsertSchema(partnerPromoCodes).omit({
+  id: true,
+  createdAt: true,
+  deactivatedAt: true,
+});
+
+export type InsertPartnerPromoCode = z.infer<typeof insertPartnerPromoCodeSchema>;
+export type PartnerPromoCode = typeof partnerPromoCodes.$inferSelect;
+
+// Partner Transactions table - tracks sales from POS systems via webhooks
+export const partnerTransactions = pgTable("partner_transactions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  businessEntityId: varchar("business_entity_id").notNull().references(() => businessEntities.id, { onDelete: 'cascade' }),
+  promoCodeId: varchar("promo_code_id").notNull().references(() => partnerPromoCodes.id, { onDelete: 'cascade' }),
+  externalTransactionId: varchar("external_transaction_id", { length: 200 }).notNull(), // Square payment ID
+  externalOrderId: varchar("external_order_id", { length: 200 }), // Square order ID
+  amount: integer("amount").notNull(), // Amount in cents
+  currency: varchar("currency", { length: 3 }).default('USD').notNull(),
+  revenueShareAmount: integer("revenue_share_amount").notNull(), // Calculated share in cents
+  paymentStatus: varchar("payment_status", { length: 50 }).default('completed').notNull(), // 'completed', 'refunded', 'failed'
+  posSystem: varchar("pos_system", { length: 50 }).default('square').notNull(), // 'square', 'toast', etc.
+  metadata: jsonb("metadata"), // Additional transaction details from webhook
+  transactionDate: timestamp("transaction_date").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertPartnerTransactionSchema = createInsertSchema(partnerTransactions).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertPartnerTransaction = z.infer<typeof insertPartnerTransactionSchema>;
+export type PartnerTransaction = typeof partnerTransactions.$inferSelect;
+
+// Webhook Events table - track all webhook deliveries for idempotency
+export const webhookEvents = pgTable("webhook_events", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  eventId: varchar("event_id", { length: 200 }).notNull().unique(), // External event ID from POS
+  eventType: varchar("event_type", { length: 100 }).notNull(), // e.g., 'payment.updated'
+  posSystem: varchar("pos_system", { length: 50 }).default('square').notNull(),
+  payload: jsonb("payload").notNull(), // Full webhook payload
+  processed: boolean("processed").default(false).notNull(),
+  processedAt: timestamp("processed_at"),
+  errorMessage: text("error_message"), // If processing failed
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertWebhookEventSchema = createInsertSchema(webhookEvents).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertWebhookEvent = z.infer<typeof insertWebhookEventSchema>;
+export type WebhookEvent = typeof webhookEvents.$inferSelect;
+
+// Relations
+export const partnerPromoCodesRelations = relations(partnerPromoCodes, ({ one, many }) => ({
+  businessEntity: one(businessEntities, {
+    fields: [partnerPromoCodes.businessEntityId],
+    references: [businessEntities.id],
+  }),
+  transactions: many(partnerTransactions),
+}));
+
+export const partnerTransactionsRelations = relations(partnerTransactions, ({ one }) => ({
+  businessEntity: one(businessEntities, {
+    fields: [partnerTransactions.businessEntityId],
+    references: [businessEntities.id],
+  }),
+  promoCode: one(partnerPromoCodes, {
+    fields: [partnerTransactions.promoCodeId],
+    references: [partnerPromoCodes.id],
+  }),
+}));
+
+// Extended types with relations
+export type PartnerPromoCodeWithBusiness = PartnerPromoCode & {
+  businessEntity: BusinessEntity;
+};
+
+export type PartnerTransactionWithDetails = PartnerTransaction & {
+  businessEntity: BusinessEntity;
+  promoCode: PartnerPromoCode;
+};
+
+export type BusinessEntityWithRevenue = BusinessEntity & {
+  promoCodes: PartnerPromoCode[];
+  totalRevenue: number;
+  totalRevenueShare: number;
+  transactionCount: number;
+};
