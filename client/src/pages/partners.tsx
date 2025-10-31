@@ -65,8 +65,8 @@ export default function Partners() {
       setSubmitted(true);
       setSelectedTier(null);
       toast({
-        title: "Thank you for your interest!",
-        description: "We'll review your submission and get back to you within 2 business days.",
+        title: t.toasts.thankYou,
+        description: t.toasts.thankYouDesc,
       });
     } catch (error: any) {
       console.error("FULL ERROR OBJECT:", error);
@@ -86,8 +86,8 @@ export default function Partners() {
       }
       
       toast({
-        title: "Submission Failed",
-        description: `Error: ${errorMessage}. Please try again or email us at partnership@lovebirds.agency`,
+        title: t.toasts.submissionFailed,
+        description: t.toasts.submissionFailedDesc.replace("{error}", errorMessage),
         variant: "destructive",
         duration: 10000, // Show for 10 seconds
       });
@@ -159,7 +159,7 @@ export default function Partners() {
                 onClick={() => window.location.href = "mailto:partners@lovebirds.app"}
                 data-testid="button-contact-us"
               >
-                Contact Us
+                {t.partners.contactUs}
               </Button>
             </div>
           </div>
@@ -178,9 +178,9 @@ export default function Partners() {
             <div className="w-12 h-12 rounded-md bg-primary/10 flex items-center justify-center mb-4">
               <Users className="w-6 h-6 text-primary" />
             </div>
-            <h3 className="font-serif text-xl font-medium mb-2">Targeted Audience</h3>
+            <h3 className="font-serif text-xl font-medium mb-2">{t.partners.benefit1Title}</h3>
             <p className="text-muted-foreground">
-              Reach couples actively planning date nights with disposable income
+              {t.partners.benefit1Desc}
             </p>
           </Card>
 
@@ -188,9 +188,9 @@ export default function Partners() {
             <div className="w-12 h-12 rounded-md bg-primary/10 flex items-center justify-center mb-4">
               <TrendingUp className="w-6 h-6 text-primary" />
             </div>
-            <h3 className="font-serif text-xl font-medium mb-2">Increase Revenue</h3>
+            <h3 className="font-serif text-xl font-medium mb-2">{t.partners.benefit2Title}</h3>
             <p className="text-muted-foreground">
-              Drive foot traffic during peak and off-peak hours with exclusive deals
+              {t.partners.benefit2Desc}
             </p>
           </Card>
 
@@ -198,9 +198,9 @@ export default function Partners() {
             <div className="w-12 h-12 rounded-md bg-primary/10 flex items-center justify-center mb-4">
               <BarChart3 className="w-6 h-6 text-primary" />
             </div>
-            <h3 className="font-serif text-xl font-medium mb-2">Track Performance</h3>
+            <h3 className="font-serif text-xl font-medium mb-2">{t.partners.benefit3Title}</h3>
             <p className="text-muted-foreground">
-              Real-time analytics showing views, clicks, and customer engagement
+              {t.partners.benefit3Desc}
             </p>
           </Card>
 
@@ -208,9 +208,9 @@ export default function Partners() {
             <div className="w-12 h-12 rounded-md bg-primary/10 flex items-center justify-center mb-4">
               <Building2 className="w-6 h-6 text-primary" />
             </div>
-            <h3 className="font-serif text-xl font-medium mb-2">Easy Management</h3>
+            <h3 className="font-serif text-xl font-medium mb-2">{t.partners.benefit4Title}</h3>
             <p className="text-muted-foreground">
-              Simple dashboard to update deals, photos, and availability anytime
+              {t.partners.benefit4Desc}
             </p>
           </Card>
         </div>
@@ -219,12 +219,12 @@ export default function Partners() {
       {/* Partnership Tiers */}
       <div className="bg-muted/30 border-y border-border">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
-          <h2 className="font-serif text-3xl font-semibold mb-12 text-center">Partnership Options</h2>
+          <h2 className="font-serif text-3xl font-semibold mb-12 text-center">{t.partners.partnershipOptions}</h2>
           
           {tiersLoading ? (
-            <div className="text-center py-12 text-muted-foreground">Loading partnership options...</div>
+            <div className="text-center py-12 text-muted-foreground">{t.partners.loading}</div>
           ) : partnershipTiers.length === 0 ? (
-            <div className="text-center py-12 text-muted-foreground">No partnership tiers available at this time</div>
+            <div className="text-center py-12 text-muted-foreground">{t.partners.noTiers}</div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               {partnershipTiers
@@ -252,8 +252,8 @@ export default function Partners() {
                       {tier.priceType === 'flat' && tier.priceAmount && tier.billingPeriod
                         ? `$${(tier.priceAmount / 100).toFixed(0)}/${tier.billingPeriod}`
                         : tier.priceType === 'rev_share'
-                        ? 'Revenue Share'
-                        : 'Custom'}
+                        ? t.partners.revenueShare
+                        : t.partners.custom}
                     </div>
                     {tier.headline && (
                       <p className="text-sm text-muted-foreground italic mb-4">{tier.headline}</p>

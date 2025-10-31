@@ -93,8 +93,8 @@ export default function Home() {
     onError: (error: Error) => {
       if (isUnauthorizedError(error)) {
         toast({
-          title: "Unauthorized",
-          description: "You are logged out. Logging in again...",
+          title: t.toasts.unauthorized,
+          description: t.toasts.unauthorizedDesc,
           variant: "destructive",
         });
         setTimeout(() => {
@@ -103,8 +103,8 @@ export default function Home() {
         return;
       }
       toast({
-        title: "Error",
-        description: "Failed to update favorites. Please try again.",
+        title: t.toasts.favoritesError,
+        description: t.toasts.favoritesErrorDesc,
         variant: "destructive",
       });
     },
@@ -213,7 +213,7 @@ export default function Home() {
                 className="px-2 sm:px-3"
               >
                 <span className="hidden sm:inline">{t.nav.signOut}</span>
-                <span className="sm:hidden">Out</span>
+                <span className="sm:hidden">{t.nav.signOut}</span>
               </Button>
             </div>
           </div>
