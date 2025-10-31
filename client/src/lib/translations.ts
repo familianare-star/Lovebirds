@@ -1,0 +1,466 @@
+export const translations = {
+  en: {
+    // Navigation
+    nav: {
+      home: "Home",
+      favorites: "Favorites",
+      packages: "Packages",
+      suggest: "Suggest",
+      profile: "Profile",
+      admin: "Admin",
+      signIn: "Sign In",
+      signOut: "Sign Out",
+      partners: "Partners",
+      blog: "Blog",
+    },
+    
+    // Landing Page
+    landing: {
+      title: "Discover Amazing Experiences Together",
+      subtitle: "Find the perfect date night activities curated just for you",
+      cta: "Get Started",
+      signInWith: "Sign in with Replit",
+    },
+    
+    // Home Page
+    home: {
+      title: "Discover Date Night Ideas",
+      searchPlaceholder: "Search activities...",
+      allCategories: "All Categories",
+      filters: "Filters",
+      priceRange: "Price Range",
+      timeOfDay: "Time of Day",
+      duration: "Duration",
+      clearFilters: "Clear Filters",
+      applyFilters: "Apply Filters",
+      noActivities: "No activities found",
+      noActivitiesDesc: "Try adjusting your filters or search terms",
+      addToFavorites: "Add to Favorites",
+      removeFromFavorites: "Remove from Favorites",
+      moreImages: "more",
+    },
+    
+    // Price ranges
+    price: {
+      free: "Free",
+      budget: "Budget-Friendly",
+      moderate: "Moderate",
+      splurge: "Splurge-Worthy",
+    },
+    
+    // Time of day
+    time: {
+      morning: "Morning",
+      afternoon: "Afternoon",
+      evening: "Evening",
+      night: "Night",
+    },
+    
+    // Duration
+    duration: {
+      "1-2h": "1-2 hours",
+      "2-4h": "2-4 hours",
+      "4+h": "4+ hours",
+    },
+    
+    // Activity Detail
+    activity: {
+      location: "Location",
+      category: "Category",
+      price: "Price",
+      time: "Best Time",
+      duration: "Duration",
+      reviews: "Reviews",
+      writeReview: "Write a Review",
+      rating: "Rating",
+      comment: "Comment (optional)",
+      submitReview: "Submit Review",
+      share: "Share",
+      distance: "away",
+    },
+    
+    // Favorites
+    favorites: {
+      title: "Your Favorites",
+      empty: "No favorites yet",
+      emptyDesc: "Start adding activities you love to your favorites!",
+      browse: "Browse Activities",
+    },
+    
+    // Packages
+    packages: {
+      title: "Premium Date Packages",
+      subtitle: "Curated collections of amazing experiences",
+      includes: "Includes",
+      activities: "activities",
+      purchase: "Purchase Package",
+      perPackage: "per package",
+    },
+    
+    // Checkout
+    checkout: {
+      title: "Checkout",
+      package: "Package",
+      paymentMethod: "Payment Method",
+      completePurchase: "Complete Purchase",
+      processing: "Processing...",
+    },
+    
+    // Suggest
+    suggest: {
+      title: "Suggest a Date Night Idea",
+      subtitle: "Have a great date night idea? Share it with us!",
+      activityTitle: "Activity Title",
+      description: "Description",
+      location: "Location",
+      category: "Category",
+      selectCategory: "Select a category",
+      submit: "Submit Suggestion",
+      submitting: "Submitting...",
+      success: "Thank you for your suggestion!",
+      successDesc: "We'll review it and add it to our collection soon.",
+      backHome: "Back to Home",
+    },
+    
+    // Profile
+    profile: {
+      title: "Your Profile",
+      firstName: "First Name",
+      lastName: "Last Name",
+      email: "Email",
+      save: "Save Changes",
+      saving: "Saving...",
+      updated: "Profile updated successfully!",
+    },
+    
+    // Partners Page
+    partners: {
+      title: "Partner with Lovebirds",
+      subtitle: "Reach Couples Actively Searching for Date Night Experiences",
+      hero: "Drive foot traffic and sales by featuring your venue or service on Lovebirds",
+      whyPartner: "Why Partner with Us?",
+      benefit1Title: "Targeted Audience",
+      benefit1Desc: "Connect with couples actively planning date nights in your area",
+      benefit2Title: "Increased Visibility",
+      benefit2Desc: "Stand out with featured placement and premium listing options",
+      benefit3Title: "Data & Insights",
+      benefit3Desc: "Track your performance with detailed analytics and booking data",
+      benefit4Title: "Flexible Partnership",
+      benefit4Desc: "Choose a plan that fits your business needs and budget",
+      partnershipOptions: "Partnership Options",
+      noTiers: "No partnership tiers available at this time",
+      perMonth: "per month",
+      selectTier: "Select",
+      formTitle: "Become a Partner",
+      formSubtitle: "Fill out the form below and we'll be in touch within 2 business days",
+      selectedTier: "Selected",
+      change: "Change",
+      businessName: "Business Name",
+      contactName: "Contact Name",
+      email: "Email",
+      phone: "Phone",
+      businessType: "Business Type",
+      location: "Location",
+      website: "Website",
+      message: "Tell us about your business and partnership goals",
+      submitInquiry: "Submit Partnership Inquiry",
+      submitting: "Submitting...",
+      thankYou: "Thank you for your interest!",
+      inquiryReceived: "We've received your partnership inquiry for",
+      reviewMessage: "Our team will review your submission and get back to you within 2 business days.",
+      backToHome: "Back to Home",
+    },
+    
+    // Blog
+    blog: {
+      title: "Date Night Ideas & Tips",
+      readMore: "Read More",
+      backToBlog: "Back to Blog",
+    },
+    
+    // Admin
+    admin: {
+      dashboard: "Admin Dashboard",
+      totalActivities: "Total Activities",
+      categories: "Categories",
+      pendingSuggestions: "Pending Suggestions",
+      newThisWeek: "New This Week",
+      seedDatabase: "Seed Database",
+      seeding: "Seeding...",
+      databaseEmpty: "Database is Empty",
+      seedDesc: "Your production database doesn't have any categories or activities yet. Click the button below to populate it with sample data to get started quickly.",
+      seedNote: "This will create 6 categories and 12 sample activities. You can edit or delete them later.",
+      categoriesSection: "Categories",
+      addCategory: "Add Category",
+      activitiesSection: "Activities",
+      addActivity: "Add Activity",
+      suggestionsSection: "User Suggestions",
+      noSuggestions: "No suggestions yet",
+      partnerPipeline: "Partner Pipeline",
+      noPartners: "No partnership inquiries yet",
+      approve: "Approve",
+      reject: "Reject",
+      delete: "Delete",
+      pending: "pending",
+      approved: "approved",
+      rejected: "rejected",
+      partnershipPackages: "Partnership Packages",
+      addTier: "Add Tier",
+      members: "Members",
+      noMembers: "No members yet",
+    },
+    
+    // Common
+    common: {
+      loading: "Loading...",
+      save: "Save",
+      cancel: "Cancel",
+      close: "Close",
+      edit: "Edit",
+      delete: "Delete",
+      search: "Search",
+      filter: "Filter",
+      back: "Back",
+      next: "Next",
+      submit: "Submit",
+      required: "Required",
+      optional: "Optional",
+      error: "Error",
+      success: "Success",
+    },
+  },
+  
+  es: {
+    // Navegación
+    nav: {
+      home: "Inicio",
+      favorites: "Favoritos",
+      packages: "Paquetes",
+      suggest: "Sugerir",
+      profile: "Perfil",
+      admin: "Admin",
+      signIn: "Iniciar Sesión",
+      signOut: "Cerrar Sesión",
+      partners: "Socios",
+      blog: "Blog",
+    },
+    
+    // Página de Inicio
+    landing: {
+      title: "Descubre Experiencias Increíbles Juntos",
+      subtitle: "Encuentra las actividades perfectas para tu cita, seleccionadas especialmente para ti",
+      cta: "Comenzar",
+      signInWith: "Iniciar sesión con Replit",
+    },
+    
+    // Página Principal
+    home: {
+      title: "Descubre Ideas para Citas",
+      searchPlaceholder: "Buscar actividades...",
+      allCategories: "Todas las Categorías",
+      filters: "Filtros",
+      priceRange: "Rango de Precio",
+      timeOfDay: "Hora del Día",
+      duration: "Duración",
+      clearFilters: "Limpiar Filtros",
+      applyFilters: "Aplicar Filtros",
+      noActivities: "No se encontraron actividades",
+      noActivitiesDesc: "Intenta ajustar tus filtros o términos de búsqueda",
+      addToFavorites: "Agregar a Favoritos",
+      removeFromFavorites: "Quitar de Favoritos",
+      moreImages: "más",
+    },
+    
+    // Rangos de precio
+    price: {
+      free: "Gratis",
+      budget: "Económico",
+      moderate: "Moderado",
+      splurge: "Premium",
+    },
+    
+    // Hora del día
+    time: {
+      morning: "Mañana",
+      afternoon: "Tarde",
+      evening: "Atardecer",
+      night: "Noche",
+    },
+    
+    // Duración
+    duration: {
+      "1-2h": "1-2 horas",
+      "2-4h": "2-4 horas",
+      "4+h": "4+ horas",
+    },
+    
+    // Detalle de Actividad
+    activity: {
+      location: "Ubicación",
+      category: "Categoría",
+      price: "Precio",
+      time: "Mejor Hora",
+      duration: "Duración",
+      reviews: "Reseñas",
+      writeReview: "Escribir Reseña",
+      rating: "Calificación",
+      comment: "Comentario (opcional)",
+      submitReview: "Enviar Reseña",
+      share: "Compartir",
+      distance: "de distancia",
+    },
+    
+    // Favoritos
+    favorites: {
+      title: "Tus Favoritos",
+      empty: "Aún no hay favoritos",
+      emptyDesc: "¡Comienza a agregar actividades que te gusten a tus favoritos!",
+      browse: "Explorar Actividades",
+    },
+    
+    // Paquetes
+    packages: {
+      title: "Paquetes Premium para Citas",
+      subtitle: "Colecciones seleccionadas de experiencias increíbles",
+      includes: "Incluye",
+      activities: "actividades",
+      purchase: "Comprar Paquete",
+      perPackage: "por paquete",
+    },
+    
+    // Pago
+    checkout: {
+      title: "Pago",
+      package: "Paquete",
+      paymentMethod: "Método de Pago",
+      completePurchase: "Completar Compra",
+      processing: "Procesando...",
+    },
+    
+    // Sugerir
+    suggest: {
+      title: "Sugiere una Idea para Cita",
+      subtitle: "¿Tienes una gran idea para una cita? ¡Compártela con nosotros!",
+      activityTitle: "Título de la Actividad",
+      description: "Descripción",
+      location: "Ubicación",
+      category: "Categoría",
+      selectCategory: "Selecciona una categoría",
+      submit: "Enviar Sugerencia",
+      submitting: "Enviando...",
+      success: "¡Gracias por tu sugerencia!",
+      successDesc: "La revisaremos y la agregaremos a nuestra colección pronto.",
+      backHome: "Volver al Inicio",
+    },
+    
+    // Perfil
+    profile: {
+      title: "Tu Perfil",
+      firstName: "Nombre",
+      lastName: "Apellido",
+      email: "Correo Electrónico",
+      save: "Guardar Cambios",
+      saving: "Guardando...",
+      updated: "¡Perfil actualizado exitosamente!",
+    },
+    
+    // Página de Socios
+    partners: {
+      title: "Asóciate con Lovebirds",
+      subtitle: "Alcanza Parejas Buscando Activamente Experiencias para Citas",
+      hero: "Aumenta el tráfico y las ventas destacando tu negocio o servicio en Lovebirds",
+      whyPartner: "¿Por Qué Asociarte con Nosotros?",
+      benefit1Title: "Audiencia Específica",
+      benefit1Desc: "Conecta con parejas que planean activamente citas en tu área",
+      benefit2Title: "Mayor Visibilidad",
+      benefit2Desc: "Destácate con colocación destacada y opciones premium de listado",
+      benefit3Title: "Datos e Información",
+      benefit3Desc: "Rastrea tu rendimiento con análisis detallados y datos de reservas",
+      benefit4Title: "Asociación Flexible",
+      benefit4Desc: "Elige un plan que se ajuste a las necesidades y presupuesto de tu negocio",
+      partnershipOptions: "Opciones de Asociación",
+      noTiers: "No hay niveles de asociación disponibles en este momento",
+      perMonth: "por mes",
+      selectTier: "Seleccionar",
+      formTitle: "Conviértete en Socio",
+      formSubtitle: "Completa el formulario y nos pondremos en contacto en 2 días hábiles",
+      selectedTier: "Seleccionado",
+      change: "Cambiar",
+      businessName: "Nombre del Negocio",
+      contactName: "Nombre de Contacto",
+      email: "Correo Electrónico",
+      phone: "Teléfono",
+      businessType: "Tipo de Negocio",
+      location: "Ubicación",
+      website: "Sitio Web",
+      message: "Cuéntanos sobre tu negocio y objetivos de asociación",
+      submitInquiry: "Enviar Solicitud de Asociación",
+      submitting: "Enviando...",
+      thankYou: "¡Gracias por tu interés!",
+      inquiryReceived: "Hemos recibido tu solicitud de asociación para",
+      reviewMessage: "Nuestro equipo revisará tu solicitud y se pondrá en contacto contigo en 2 días hábiles.",
+      backToHome: "Volver al Inicio",
+    },
+    
+    // Blog
+    blog: {
+      title: "Ideas y Consejos para Citas",
+      readMore: "Leer Más",
+      backToBlog: "Volver al Blog",
+    },
+    
+    // Admin
+    admin: {
+      dashboard: "Panel de Administración",
+      totalActivities: "Total de Actividades",
+      categories: "Categorías",
+      pendingSuggestions: "Sugerencias Pendientes",
+      newThisWeek: "Nuevas Esta Semana",
+      seedDatabase: "Poblar Base de Datos",
+      seeding: "Poblando...",
+      databaseEmpty: "Base de Datos Vacía",
+      seedDesc: "Tu base de datos de producción aún no tiene categorías ni actividades. Haz clic en el botón para poblarla con datos de ejemplo.",
+      seedNote: "Esto creará 6 categorías y 12 actividades de ejemplo. Puedes editarlas o eliminarlas después.",
+      categoriesSection: "Categorías",
+      addCategory: "Agregar Categoría",
+      activitiesSection: "Actividades",
+      addActivity: "Agregar Actividad",
+      suggestionsSection: "Sugerencias de Usuarios",
+      noSuggestions: "Aún no hay sugerencias",
+      partnerPipeline: "Pipeline de Socios",
+      noPartners: "Aún no hay solicitudes de asociación",
+      approve: "Aprobar",
+      reject: "Rechazar",
+      delete: "Eliminar",
+      pending: "pendiente",
+      approved: "aprobado",
+      rejected: "rechazado",
+      partnershipPackages: "Paquetes de Asociación",
+      addTier: "Agregar Nivel",
+      members: "Miembros",
+      noMembers: "Aún no hay miembros",
+    },
+    
+    // Común
+    common: {
+      loading: "Cargando...",
+      save: "Guardar",
+      cancel: "Cancelar",
+      close: "Cerrar",
+      edit: "Editar",
+      delete: "Eliminar",
+      search: "Buscar",
+      filter: "Filtrar",
+      back: "Atrás",
+      next: "Siguiente",
+      submit: "Enviar",
+      required: "Requerido",
+      optional: "Opcional",
+      error: "Error",
+      success: "Éxito",
+    },
+  },
+} as const;
+
+export type Language = keyof typeof translations;
+export type TranslationKeys = typeof translations.en;
