@@ -58,6 +58,54 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Profile picture upload URL endpoint
+  app.post("/api/user/profile-image/upload-url", isAuthenticated, async (req, res) => {
+    const objectStorageService = new ObjectStorageService();
+    try {
+      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      res.json({ uploadURL });
+    } catch (error) {
+      console.error("Error generating upload URL:", error);
+      res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
+  // Profile picture update endpoint
+  app.put("/api/user/profile-image", isAuthenticated, async (req: any, res) => {
+    if (!req.body.imageURL) {
+      return res.status(400).json({ error: "imageURL is required" });
+    }
+    const userId = req.user.claims.sub;
+    try {
+      const objectStorageService = new ObjectStorageService();
+      const objectPath = await objectStorageService.trySetObjectEntityAclPolicy(
+        req.body.imageURL,
+        {
+          owner: userId,
+          visibility: "public",
+        },
+      );
+      
+      if (!objectPath) {
+        return res.status(400).json({ error: "Failed to set object permissions" });
+      }
+
+      // Update user's profile image URL
+      const updatedUser = await storage.updateUser(userId, {
+        profileImageUrl: objectPath,
+      });
+
+      if (!updatedUser) {
+        return res.status(404).json({ error: "User not found" });
+      }
+
+      res.json({ imageURL: objectPath, user: updatedUser });
+    } catch (error) {
+      console.error("Error updating profile image:", error);
+      res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
   // Category routes
   app.get('/api/categories', async (req, res) => {
     try {
