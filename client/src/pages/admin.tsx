@@ -1165,7 +1165,7 @@ export default function Admin() {
                 const businessEntity = businessEntities.find((entity: any) => entity.userId === partner.userId);
                 return { partner, businessEntity };
               })
-              .filter(({ businessEntity }) => businessEntity);
+              .filter((item): item is { partner: typeof item.partner; businessEntity: NonNullable<typeof item.businessEntity> } => !!item.businessEntity);
             
             if (approvedPartnersWithEntities.length === 0) {
               return (

@@ -143,7 +143,6 @@ export default function Profile() {
         description: "Profile picture updated successfully",
       });
     } catch (error) {
-      console.error("Error uploading image:", error);
       toast({
         title: "Upload Failed",
         description: "Failed to upload profile picture",

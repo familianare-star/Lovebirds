@@ -44,7 +44,6 @@ export default function Partners() {
       return; // Prevent double submission
     }
     
-    console.log("Form submitted with data:", formData);
     setIsSubmitting(true);
     
     try {
@@ -53,11 +52,7 @@ export default function Partners() {
         selectedTier: selectedTier ? selectedTier.name : undefined,
       };
       
-      console.log("Sending payload:", payload);
-      
-      const response = await apiRequest("POST", "/api/partners", payload);
-      
-      console.log("Response received:", response);
+      await apiRequest("POST", "/api/partners", payload);
 
       setSubmitted(true);
       setSelectedTier(null);
@@ -66,27 +61,12 @@ export default function Partners() {
         description: "Your partnership inquiry has been submitted",
       });
     } catch (error: any) {
-      console.error("FULL ERROR OBJECT:", error);
-      console.error("Error name:", error?.name);
-      console.error("Error message:", error?.message);
-      console.error("Error stack:", error?.stack);
-      
-      // Extract the actual error message
-      let errorMessage = "Unknown error occurred";
-      
-      if (error?.message) {
-        errorMessage = error.message;
-      } else if (typeof error === 'string') {
-        errorMessage = error;
-      } else if (error?.toString) {
-        errorMessage = error.toString();
-      }
+      const errorMessage = error?.message || "Unknown error occurred";
       
       toast({
         title: "Submission failed",
         description: `Could not submit partnership inquiry: ${errorMessage}`,
         variant: "destructive",
-        duration: 10000, // Show for 10 seconds
       });
     } finally {
       setIsSubmitting(false);
