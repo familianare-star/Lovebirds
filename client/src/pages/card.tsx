@@ -1,8 +1,10 @@
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Heart, Mail, ExternalLink, Download } from "lucide-react";
+import { Mail, ExternalLink, Download } from "lucide-react";
 import { FaFacebook, FaInstagram, FaPinterest, FaTiktok } from "react-icons/fa6";
 import { FaXTwitter } from "react-icons/fa6";
+import { QRCodeSVG } from 'qrcode.react';
+import logoImage from '@assets/generated_images/Lovebirds_heart_logo_transparent_3f490442.png';
 
 export default function DigitalCard() {
   const handleDownload = () => {
@@ -26,11 +28,14 @@ END:VCARD`;
   return (
     <div className="min-h-screen bg-gradient-to-br from-pink-50 via-white to-rose-50 dark:from-gray-950 dark:via-gray-900 dark:to-gray-950 flex items-center justify-center p-4">
       <Card className="w-full max-w-md p-8 text-center space-y-6">
-        {/* Logo/Icon */}
+        {/* Logo */}
         <div className="flex justify-center">
-          <div className="w-20 h-20 rounded-full bg-gradient-to-br from-pink-500 to-rose-500 flex items-center justify-center">
-            <Heart className="w-10 h-10 text-white fill-white" />
-          </div>
+          <img 
+            src={logoImage} 
+            alt="Lovebirds Logo" 
+            className="w-24 h-24 object-contain"
+            data-testid="img-logo"
+          />
         </div>
 
         {/* Name & Title */}
@@ -83,6 +88,21 @@ END:VCARD`;
             <Download className="w-4 h-4 mr-2" />
             Save Contact
           </Button>
+        </div>
+
+        {/* QR Code */}
+        <div className="pt-4 border-t">
+          <p className="text-xs text-muted-foreground mb-3">Scan to Save Contact</p>
+          <div className="flex justify-center">
+            <div className="p-3 bg-white rounded-lg" data-testid="qr-code-container">
+              <QRCodeSVG 
+                value="https://lovebirds.agency/card"
+                size={120}
+                level="M"
+                includeMargin={false}
+              />
+            </div>
+          </div>
         </div>
 
         {/* Social Links */}
