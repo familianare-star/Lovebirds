@@ -19,6 +19,7 @@ import Suggest from "@/pages/suggest";
 import Partners from "@/pages/partners";
 import Blog from "@/pages/blog";
 import Profile from "@/pages/profile";
+import Quiz from "@/pages/quiz";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -39,6 +40,7 @@ function Router() {
         <>
           {/* Authenticated routes */}
           <Route path="/" component={Home} />
+          <Route path="/quiz" component={Quiz} />
           <Route path="/activity/:id" component={ActivityDetail} />
           <Route path="/favorites" component={Favorites} />
           <Route path="/packages" component={Packages} />

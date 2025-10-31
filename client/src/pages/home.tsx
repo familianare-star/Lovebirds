@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
-import { Search, Heart as HeartIcon, Package as PackageIcon, Lightbulb, User } from "lucide-react";
+import { Search, Heart as HeartIcon, Package as PackageIcon, Lightbulb, User, Sparkles } from "lucide-react";
 import logoUrl from "@assets/generated_images/Lovebirds_heart_logo_transparent_3f490442.png";
 import { CategoryPills } from "@/components/category-pills";
 import { ActivityCard } from "@/components/activity-card";
@@ -233,6 +233,29 @@ export default function Home() {
               onChange={(e) => setSearchQuery(e.target.value)}
               data-testid="input-search"
             />
+          </div>
+
+          {/* Date Night Quiz CTA */}
+          <div className="mb-6 p-4 sm:p-6 rounded-md bg-gradient-to-r from-primary/10 via-purple/10 to-teal/10 border border-primary/20">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+              <div className="text-center sm:text-left">
+                <div className="flex items-center gap-2 justify-center sm:justify-start mb-2">
+                  <Sparkles className="w-5 h-5 text-primary" />
+                  <h2 className="font-serif text-xl font-semibold">Not sure what to do?</h2>
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  Take our quick quiz and get personalized date night recommendations
+                </p>
+              </div>
+              <Button
+                onClick={() => setLocation("/quiz")}
+                className="flex-shrink-0"
+                data-testid="button-take-quiz"
+              >
+                <Sparkles className="w-4 h-4 mr-2" />
+                Take the Quiz
+              </Button>
+            </div>
           </div>
 
           {/* Category Pills */}
