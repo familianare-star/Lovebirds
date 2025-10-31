@@ -30,6 +30,7 @@ export async function moderateContent(content: string): Promise<{
   isAppropriate: boolean;
   reason?: string;
   suggestions?: string;
+  error?: boolean;
 }> {
   try {
     const prompt = `You are a content moderator for a date night planning app called Lovebirds. 
@@ -60,7 +61,7 @@ Respond in JSON format:
     return result;
   } catch (error) {
     console.error('AI content moderation error:', error);
-    return { isAppropriate: true };
+    throw new Error('Content moderation service unavailable');
   }
 }
 

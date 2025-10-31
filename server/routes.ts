@@ -2158,7 +2158,10 @@ When suggesting activities, mention they can browse the Activities page to find 
       res.json(result);
     } catch (error) {
       console.error("AI moderation error:", error);
-      res.status(500).json({ error: 'Failed to moderate content' });
+      res.status(503).json({ 
+        error: 'Content moderation service unavailable', 
+        message: 'AI moderation failed. Please review this content manually.' 
+      });
     }
   });
 

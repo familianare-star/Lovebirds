@@ -86,10 +86,13 @@ interface ContentModeratorProps {
 export function ContentModerator({ content, onModerate }: ContentModeratorProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [result, setResult] = useState<{ isAppropriate: boolean; reason?: string; suggestions?: string } | null>(null);
+  const [error, setError] = useState(false);
   const { toast } = useToast();
 
   const moderate = async () => {
     setIsLoading(true);
+    setError(false);
+    setResult(null);
     try {
       const response = await apiRequest('POST', '/api/admin/ai/moderate', { content });
       const data = await response.json();
@@ -97,10 +100,14 @@ export function ContentModerator({ content, onModerate }: ContentModeratorProps)
       if (onModerate) {
         onModerate(data);
       }
-    } catch (error) {
+    } catch (error: any) {
+      setError(true);
+      const errorMessage = error?.message || "AI moderation service unavailable";
       toast({
-        title: "Error",
-        description: "Failed to moderate content",
+        title: "Moderation Failed",
+        description: errorMessage.includes('503') 
+          ? "AI moderation service is unavailable. Please manually review this content."
+          : "Failed to moderate content. Please manually review this content.",
         variant: "destructive"
       });
     } finally {
@@ -120,7 +127,17 @@ export function ContentModerator({ content, onModerate }: ContentModeratorProps)
         <Shield className="w-4 h-4 mr-2" />
         {isLoading ? "Checking..." : "AI Check"}
       </Button>
-      {result && (
+      {error && (
+        <div className="text-sm">
+          <Badge variant="destructive" data-testid="badge-moderation-error">
+            ⚠ Manual Review Required
+          </Badge>
+          <p className="text-muted-foreground mt-1 text-xs">
+            AI check failed. Review this suggestion manually.
+          </p>
+        </div>
+      )}
+      {result && !error && (
         <div className="text-sm">
           <Badge variant={result.isAppropriate ? "default" : "destructive"} data-testid="badge-moderation-result">
             {result.isAppropriate ? "✓ Appropriate" : "✗ Flagged"}
