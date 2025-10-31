@@ -917,10 +917,10 @@ export default function Admin() {
               </Card>
             ) : (
               partnerContacts.map(contact => (
-                <Card key={contact.id} className="p-6" data-testid={`partner-${contact.id}`}>
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-3 mb-2">
+                <Card key={contact.id} className="p-4 sm:p-6" data-testid={`partner-${contact.id}`}>
+                  <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center flex-wrap gap-2 sm:gap-3 mb-2">
                         <h3 className="font-serif text-lg font-medium">{contact.businessName}</h3>
                         <Badge 
                           variant={
@@ -938,7 +938,7 @@ export default function Admin() {
                         <div className="text-sm">
                           <span className="font-medium">Contact:</span> {contact.contactName}
                         </div>
-                        <div className="text-sm">
+                        <div className="text-sm break-all">
                           <span className="font-medium">Email:</span> {contact.email}
                         </div>
                         {contact.phone && (
@@ -959,7 +959,7 @@ export default function Admin() {
                           </div>
                         )}
                         {contact.website && (
-                          <div className="text-sm">
+                          <div className="text-sm break-all">
                             <span className="font-medium">Website:</span>{' '}
                             <a href={contact.website} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
                               {contact.website}
@@ -969,12 +969,12 @@ export default function Admin() {
                       </div>
                       
                       {contact.message && (
-                        <p className="text-sm text-muted-foreground mb-3 p-3 bg-muted/30 rounded-md">
+                        <p className="text-sm text-muted-foreground mb-3 p-3 bg-muted/30 rounded-md break-words">
                           {contact.message}
                         </p>
                       )}
                       
-                      <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                      <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap">
                         {contact.createdAt && (
                           <span>{formatDistanceToNow(new Date(contact.createdAt), { addSuffix: true })}</span>
                         )}
@@ -987,7 +987,7 @@ export default function Admin() {
                       </div>
                     </div>
                     
-                    <div className="flex flex-col gap-2 shrink-0">
+                    <div className="flex sm:flex-col gap-2 flex-shrink-0">
                       {contact.status === 'pending' && (
                         <>
                           <Button
@@ -995,7 +995,7 @@ export default function Admin() {
                             onClick={() => approvePartnerMutation.mutate(contact.id)}
                             disabled={approvePartnerMutation.isPending}
                             data-testid={`button-approve-partner-${contact.id}`}
-                            className="bg-teal hover:bg-teal/90 whitespace-nowrap"
+                            className="bg-teal hover:bg-teal/90 whitespace-nowrap flex-1 sm:flex-initial"
                           >
                             <Check className="w-4 h-4 mr-1" />
                             Approve
@@ -1006,7 +1006,7 @@ export default function Admin() {
                             onClick={() => rejectPartnerMutation.mutate(contact.id)}
                             disabled={rejectPartnerMutation.isPending}
                             data-testid={`button-reject-partner-${contact.id}`}
-                            className="whitespace-nowrap"
+                            className="whitespace-nowrap flex-1 sm:flex-initial"
                           >
                             <X className="w-4 h-4 mr-1" />
                             Reject
@@ -1478,10 +1478,10 @@ export default function Admin() {
               </Card>
             ) : (
               suggestions.map(suggestion => (
-                <Card key={suggestion.id} className="p-6" data-testid={`suggestion-${suggestion.id}`}>
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-3 mb-2">
+                <Card key={suggestion.id} className="p-4 sm:p-6" data-testid={`suggestion-${suggestion.id}`}>
+                  <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center flex-wrap gap-2 sm:gap-3 mb-2">
                         <h3 className="font-serif text-lg font-medium">{suggestion.title}</h3>
                         <Badge 
                           variant={
@@ -1522,12 +1522,12 @@ export default function Admin() {
                       </div>
                     </div>
                     
-                    <div className="flex flex-col gap-2">
+                    <div className="flex sm:flex-col gap-2 flex-shrink-0">
                       <Select
                         value={suggestion.status}
                         onValueChange={(value) => updateSuggestionStatusMutation.mutate({ id: suggestion.id, status: value })}
                       >
-                        <SelectTrigger className="w-32" data-testid={`select-status-${suggestion.id}`}>
+                        <SelectTrigger className="w-full sm:w-32" data-testid={`select-status-${suggestion.id}`}>
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
