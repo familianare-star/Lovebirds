@@ -869,17 +869,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Check what data already exists
       const existingCategories = await storage.getCategories();
       const existingTiers = await storage.getPartnershipTiers();
+      const existingChallenges = await storage.getChallenges();
+      const existingBadges = await storage.getBadges();
       
       // Determine what needs to be seeded
       const needCategories = existingCategories.length === 0;
       const needTiers = existingTiers.length === 0;
+      const needChallenges = existingChallenges.length === 0;
+      const needBadges = existingBadges.length === 0;
       
-      if (!needCategories && !needTiers) {
+      if (!needCategories && !needTiers && !needChallenges && !needBadges) {
         return res.status(400).json({ 
           error: "Database already contains all seed data.",
           stats: {
             categories: existingCategories.length,
-            tiers: existingTiers.length
+            tiers: existingTiers.length,
+            challenges: existingChallenges.length,
+            badges: existingBadges.length
           }
         });
       }
@@ -1036,6 +1042,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const createdCategories: { [name: string]: Category } = {};
       const createdActivities = [];
       const createdTiers = [];
+      const createdChallenges = [];
+      const createdBadges = [];
       
       // Create categories if needed
       if (needCategories) {
@@ -1165,13 +1173,195 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
 
+      // Create challenges if needed
+      if (needChallenges) {
+        const now = new Date();
+        const nextWeek = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+        const nextMonth = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+        
+        const challengeData = [
+          {
+            title: "🍂 Cozy Fall Adventures",
+            description: "Complete 2 dates this week featuring fall activities. Think apple picking, pumpkin patches, corn mazes, fall festivals, or scenic hikes with autumn views!",
+            type: "weekly",
+            requirementType: "complete_count",
+            requirementValue: 2,
+            pointsReward: 100,
+            startDate: now,
+            endDate: nextWeek,
+            isActive: true
+          },
+          {
+            title: "⚡ Weekend Date Warrior",
+            description: "Complete 3 dates this weekend! Friday night, Saturday, and Sunday - make it a date night marathon. Any activities count!",
+            type: "weekly",
+            requirementType: "complete_count",
+            requirementValue: 3,
+            pointsReward: 200,
+            startDate: now,
+            endDate: new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000),
+            isActive: true
+          },
+          {
+            title: "🍕 Foodie Explorer Challenge",
+            description: "Try 3 different restaurant or dining experiences this week. New cuisines, food trucks, cooking classes, or wine tastings all count!",
+            type: "weekly",
+            requirementType: "complete_count",
+            requirementValue: 3,
+            pointsReward: 125,
+            startDate: now,
+            endDate: nextWeek,
+            isActive: true
+          },
+          {
+            title: "🎄 Holiday Prep Together",
+            description: "Get into the holiday spirit early! Complete a date involving holiday shopping, decorating planning, or visiting holiday markets. Bonus for early bird shoppers!",
+            type: "special",
+            requirementType: "complete_count",
+            requirementValue: 1,
+            pointsReward: 100,
+            startDate: now,
+            endDate: nextMonth,
+            isActive: true
+          },
+          {
+            title: "💝 Three Date November",
+            description: "The ultimate cuffing season challenge! Complete at least 3 dates throughout November. Keep the romance alive as the weather gets colder!",
+            type: "monthly",
+            requirementType: "complete_count",
+            requirementValue: 3,
+            pointsReward: 250,
+            startDate: now,
+            endDate: nextMonth,
+            isActive: true
+          }
+        ];
+
+        for (const challenge of challengeData) {
+          const created = await storage.createChallenge(challenge);
+          createdChallenges.push(created);
+        }
+      }
+
+      // Create badges if needed
+      if (needBadges) {
+        const badgeData = [
+          {
+            name: "🌟 First Date",
+            description: "Your journey begins! You completed your first date on Lovebirds. Here's to many more adventures together!",
+            icon: "🌟",
+            requirement: "Complete your first date",
+            pointsReward: 25,
+            rarity: "common",
+            isActive: true
+          },
+          {
+            name: "💎 Triple Threat",
+            description: "Three's the magic number! You completed 3 dates and showed that consistency builds connection.",
+            icon: "💎",
+            requirement: "Complete 3 total dates",
+            pointsReward: 50,
+            rarity: "common",
+            isActive: true
+          },
+          {
+            name: "🍂 Fall Fanatics",
+            description: "Embraced the autumn vibes! You explored fall festivals, picked apples, wandered through corn mazes, or enjoyed the changing leaves together.",
+            icon: "🍂",
+            requirement: "Complete 3 fall-themed dates",
+            pointsReward: 75,
+            rarity: "rare",
+            isActive: true
+          },
+          {
+            name: "🌙 Night Owl Lovers",
+            description: "The night is young! You completed 5 evening or nighttime dates. Stargazing, late dinners, or moonlit walks - romance after dark!",
+            icon: "🌙",
+            requirement: "Complete 5 evening dates",
+            pointsReward: 75,
+            rarity: "rare",
+            isActive: true
+          },
+          {
+            name: "🎄 Holiday Heroes",
+            description: "Got into the holiday spirit early! You completed holiday shopping, market visits, or festive planning dates together.",
+            icon: "🎄",
+            requirement: "Complete 2 holiday-themed dates",
+            pointsReward: 75,
+            rarity: "rare",
+            isActive: true
+          },
+          {
+            name: "🍕 Foodie Couple",
+            description: "Culinary adventurers unite! You tried 5 different dining experiences and expanded your palates together. From food trucks to fine dining!",
+            icon: "🍕",
+            requirement: "Complete 5 food-related dates",
+            pointsReward: 100,
+            rarity: "rare",
+            isActive: true
+          },
+          {
+            name: "🎭 Culture Connoisseurs",
+            description: "Sophisticated date night experts! You attended 3 cultural activities like museums, theaters, or art galleries together.",
+            icon: "🎭",
+            requirement: "Complete 3 arts/culture dates",
+            pointsReward: 100,
+            rarity: "epic",
+            isActive: true
+          },
+          {
+            name: "💪 Weekend Warriors",
+            description: "Made the weekend count! You completed 3 dates in a single weekend. Friday, Saturday, Sunday - you crushed them all!",
+            icon: "💪",
+            requirement: "Complete 3 dates in one weekend",
+            pointsReward: 125,
+            rarity: "epic",
+            isActive: true
+          },
+          {
+            name: "⚡ Date Night Legend",
+            description: "The ultimate date night champion! You completed 10 dates and proved that keeping romance alive is your superpower.",
+            icon: "⚡",
+            requirement: "Complete 10 total dates",
+            pointsReward: 150,
+            rarity: "epic",
+            isActive: true
+          },
+          {
+            name: "🔥 Week Streak Master",
+            description: "Consistency is key! You maintained a 4-week dating streak. Your relationship is on fire!",
+            icon: "🔥",
+            requirement: "Maintain a 4-week streak",
+            pointsReward: 200,
+            rarity: "legendary",
+            isActive: true
+          },
+          {
+            name: "🏆 Romance Royalty",
+            description: "You've reached the pinnacle! Completed 25 dates and earned your crown as true Lovebirds royalty.",
+            icon: "🏆",
+            requirement: "Complete 25 total dates",
+            pointsReward: 300,
+            rarity: "legendary",
+            isActive: true
+          }
+        ];
+
+        for (const badge of badgeData) {
+          const created = await storage.createBadge(badge);
+          createdBadges.push(created);
+        }
+      }
+
       res.json({
         success: true,
         message: "Database seeded successfully!",
         stats: {
           categoriesCreated: Object.keys(createdCategories).length,
           activitiesCreated: createdActivities.length,
-          tiersCreated: createdTiers.length
+          tiersCreated: createdTiers.length,
+          challengesCreated: createdChallenges.length,
+          badgesCreated: createdBadges.length
         }
       });
     } catch (error) {
