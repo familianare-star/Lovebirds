@@ -39,6 +39,8 @@ Preferred communication style: Simple, everyday language.
 - Suggestions page for users to submit date night ideas and feedback
 - Partners page (/partners) - public landing page for business partnership inquiries with contact form
 - Blog page (/blog) - SEO-optimized blog section with date night tips and ideas
+- Quiz page (/quiz) - 5-question personalized date night recommendation flow with dynamic scoring
+- Digital business card (/card) - shareable contact card for founder with vCard download
 - Admin dashboard for CRUD operations with filter metadata management, latitude/longitude coordinate entry, user suggestion moderation, and members section
 
 ### Backend Architecture
@@ -136,6 +138,9 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+- **Progressive Web App (PWA) Support (October 2025)**: Full PWA implementation enabling users to install Lovebirds on their mobile devices like a native app. Includes manifest.json with app metadata, service worker for offline caching, and PWA meta tags. Features: standalone display mode, theme color (#FF6B9D), app shortcuts to key pages (Browse, Favorites, Quiz), and network-first caching strategy. Users can "Add to Home Screen" on mobile or install from browser on desktop.
+- **Digital Business Card & Contact Integration (October 2025)**: Added shareable digital business card at /card route featuring founder Moe Dominguez's contact info (connect@lovebirds.agency), downloadable vCard, catchy tagline "Making every date night unforgettable", and links to main app and social media. Contact email also integrated into footer across all pages for easy support access.
+- **Date Night Quiz (October 2025)**: Complete 5-question personalized recommendation system with dynamic scoring algorithm. Questions cover budget, duration, time of day, occasion, and category preferences, mapping directly to activity metadata. Scoring awards up to 100 points (budget 25pts, category 30pts, duration 20pts, time of day 15pts, occasion bonus 10pts). Results display ranked activities with match percentages and explanations. Includes prominent CTA on home page.
 - **Database Seeding System (October 2025)**: Admin panel now includes one-click database seeding for production environments. Seed button appears automatically when database is empty (no categories or activities). POST /api/admin/seed-database endpoint populates database with 6 categories, 12 sample activities, and 4 market-researched partnership tiers ($99/mo Starter, $249/mo Growth, Custom Premium, Revenue Share model). Seeding is idempotent and safe for production use. Success message displays comprehensive statistics showing exactly what was created. Essential for quickly populating empty production databases after deployment.
 - **SEO & Analytics Implementation (October 2025)**: Comprehensive SEO overhaul including:
   - Reusable SEO component for dynamic meta tags and Open Graph tags on all pages
