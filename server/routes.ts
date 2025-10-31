@@ -1387,6 +1387,546 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // ==================== GAMIFICATION & ENGAGEMENT ROUTES ====================
+
+  // Completed Dates routes
+  app.get('/api/completed-dates', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const completedDates = await storage.getCompletedDatesByUserId(userId);
+      res.json(completedDates);
+    } catch (error) {
+      console.error("Error fetching completed dates:", error);
+      res.status(500).json({ message: "Failed to fetch completed dates" });
+    }
+  });
+
+  app.post('/api/completed-dates', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const completedDate = await storage.createCompletedDate({
+        ...req.body,
+        userId,
+      });
+
+      // Award points for completing a date
+      await storage.getOrCreateUserPoints(userId);
+      await storage.addPoints(userId, 50, 'date_completed', completedDate.id);
+
+      // Update streak
+      const streak = await storage.getOrCreateStreak(userId);
+      const newStreak = (streak.currentStreak || 0) + 1;
+      await storage.updateStreak(userId, newStreak, Math.max(newStreak, streak.longestStreak));
+
+      res.json(completedDate);
+    } catch (error) {
+      console.error("Error creating completed date:", error);
+      res.status(500).json({ message: "Failed to create completed date" });
+    }
+  });
+
+  app.delete('/api/completed-dates/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      await storage.deleteCompletedDate(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting completed date:", error);
+      res.status(500).json({ message: "Failed to delete completed date" });
+    }
+  });
+
+  // Points routes
+  app.get('/api/points', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const points = await storage.getOrCreateUserPoints(userId);
+      res.json(points);
+    } catch (error) {
+      console.error("Error fetching points:", error);
+      res.status(500).json({ message: "Failed to fetch points" });
+    }
+  });
+
+  app.get('/api/points/transactions', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const transactions = await storage.getPointsTransactions(userId);
+      res.json(transactions);
+    } catch (error) {
+      console.error("Error fetching points transactions:", error);
+      res.status(500).json({ message: "Failed to fetch transactions" });
+    }
+  });
+
+  // Streaks routes
+  app.get('/api/streaks', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const streak = await storage.getOrCreateStreak(userId);
+      res.json(streak);
+    } catch (error) {
+      console.error("Error fetching streak:", error);
+      res.status(500).json({ message: "Failed to fetch streak" });
+    }
+  });
+
+  // Challenges routes
+  app.get('/api/challenges', isAuthenticated, async (req, res) => {
+    try {
+      const challenges = await storage.getActiveChallenges();
+      res.json(challenges);
+    } catch (error) {
+      console.error("Error fetching challenges:", error);
+      res.status(500).json({ message: "Failed to fetch challenges" });
+    }
+  });
+
+  app.get('/api/challenges/user', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const userChallenges = await storage.getUserChallenges(userId);
+      res.json(userChallenges);
+    } catch (error) {
+      console.error("Error fetching user challenges:", error);
+      res.status(500).json({ message: "Failed to fetch user challenges" });
+    }
+  });
+
+  app.post('/api/challenges/:id/join', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const challengeId = req.params.id;
+
+      const existing = await storage.getUserChallenge(userId, challengeId);
+      if (existing) {
+        return res.status(400).json({ message: "Already joined this challenge" });
+      }
+
+      const userChallenge = await storage.createUserChallenge({
+        userId,
+        challengeId,
+        progress: 0,
+        isCompleted: false,
+      });
+
+      res.json(userChallenge);
+    } catch (error) {
+      console.error("Error joining challenge:", error);
+      res.status(500).json({ message: "Failed to join challenge" });
+    }
+  });
+
+  // Admin: Challenge management
+  app.post('/api/admin/challenges', isAdmin, async (req, res) => {
+    try {
+      const challenge = await storage.createChallenge(req.body);
+      res.json(challenge);
+    } catch (error) {
+      console.error("Error creating challenge:", error);
+      res.status(500).json({ message: "Failed to create challenge" });
+    }
+  });
+
+  app.get('/api/admin/challenges', isAdmin, async (req, res) => {
+    try {
+      const challenges = await storage.getChallenges();
+      res.json(challenges);
+    } catch (error) {
+      console.error("Error fetching all challenges:", error);
+      res.status(500).json({ message: "Failed to fetch challenges" });
+    }
+  });
+
+  app.delete('/api/admin/challenges/:id', isAdmin, async (req, res) => {
+    try {
+      await storage.deleteChallenge(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting challenge:", error);
+      res.status(500).json({ message: "Failed to delete challenge" });
+    }
+  });
+
+  // Badges routes
+  app.get('/api/badges', async (req, res) => {
+    try {
+      const badges = await storage.getBadges();
+      res.json(badges);
+    } catch (error) {
+      console.error("Error fetching badges:", error);
+      res.status(500).json({ message: "Failed to fetch badges" });
+    }
+  });
+
+  app.get('/api/badges/user', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const userBadges = await storage.getUserBadges(userId);
+      res.json(userBadges);
+    } catch (error) {
+      console.error("Error fetching user badges:", error);
+      res.status(500).json({ message: "Failed to fetch user badges" });
+    }
+  });
+
+  // Admin: Badge management
+  app.post('/api/admin/badges', isAdmin, async (req, res) => {
+    try {
+      const badge = await storage.createBadge(req.body);
+      res.json(badge);
+    } catch (error) {
+      console.error("Error creating badge:", error);
+      res.status(500).json({ message: "Failed to create badge" });
+    }
+  });
+
+  app.delete('/api/admin/badges/:id', isAdmin, async (req, res) => {
+    try {
+      await storage.deleteBadge(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting badge:", error);
+      res.status(500).json({ message: "Failed to delete badge" });
+    }
+  });
+
+  // ==================== ITINERARY ROUTES ====================
+
+  app.get('/api/itineraries', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const itineraries = await storage.getItineraries(userId);
+      res.json(itineraries);
+    } catch (error) {
+      console.error("Error fetching itineraries:", error);
+      res.status(500).json({ message: "Failed to fetch itineraries" });
+    }
+  });
+
+  app.get('/api/itineraries/public', async (req, res) => {
+    try {
+      const itineraries = await storage.getPublicItineraries();
+      res.json(itineraries);
+    } catch (error) {
+      console.error("Error fetching public itineraries:", error);
+      res.status(500).json({ message: "Failed to fetch itineraries" });
+    }
+  });
+
+  app.get('/api/itineraries/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const itinerary = await storage.getItinerary(req.params.id);
+      if (!itinerary) {
+        return res.status(404).json({ message: "Itinerary not found" });
+      }
+
+      const userId = req.user.claims.sub;
+      if (itinerary.userId !== userId && !itinerary.isPublic) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      res.json(itinerary);
+    } catch (error) {
+      console.error("Error fetching itinerary:", error);
+      res.status(500).json({ message: "Failed to fetch itinerary" });
+    }
+  });
+
+  app.post('/api/itineraries', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const itinerary = await storage.createItinerary({
+        ...req.body,
+        userId,
+      });
+      res.json(itinerary);
+    } catch (error) {
+      console.error("Error creating itinerary:", error);
+      res.status(500).json({ message: "Failed to create itinerary" });
+    }
+  });
+
+  app.put('/api/itineraries/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const existing = await storage.getItinerary(req.params.id);
+      if (!existing || existing.userId !== userId) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const itinerary = await storage.updateItinerary(req.params.id, req.body);
+      res.json(itinerary);
+    } catch (error) {
+      console.error("Error updating itinerary:", error);
+      res.status(500).json({ message: "Failed to update itinerary" });
+    }
+  });
+
+  app.delete('/api/itineraries/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const existing = await storage.getItinerary(req.params.id);
+      if (!existing || existing.userId !== userId) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      await storage.deleteItinerary(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting itinerary:", error);
+      res.status(500).json({ message: "Failed to delete itinerary" });
+    }
+  });
+
+  // Itinerary Stops
+  app.post('/api/itineraries/:itineraryId/stops', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const itinerary = await storage.getItinerary(req.params.itineraryId);
+      if (!itinerary || itinerary.userId !== userId) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const stop = await storage.createItineraryStop({
+        ...req.body,
+        itineraryId: req.params.itineraryId,
+      });
+      res.json(stop);
+    } catch (error) {
+      console.error("Error creating itinerary stop:", error);
+      res.status(500).json({ message: "Failed to create stop" });
+    }
+  });
+
+  app.delete('/api/itinerary-stops/:id', isAuthenticated, async (req, res) => {
+    try {
+      await storage.deleteItineraryStop(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting itinerary stop:", error);
+      res.status(500).json({ message: "Failed to delete stop" });
+    }
+  });
+
+  // ==================== SUBSCRIPTION ROUTES ====================
+
+  app.get('/api/subscription', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      let subscription = await storage.getSubscription(userId);
+      
+      if (!subscription) {
+        subscription = await storage.createSubscription({
+          userId,
+          tier: 'free',
+          status: 'active',
+        });
+      }
+
+      res.json(subscription);
+    } catch (error) {
+      console.error("Error fetching subscription:", error);
+      res.status(500).json({ message: "Failed to fetch subscription" });
+    }
+  });
+
+  app.post('/api/subscription/upgrade', isAuthenticated, async (req: any, res) => {
+    try {
+      if (!stripe) {
+        return res.status(503).json({ message: "Payment processing unavailable" });
+      }
+
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+
+      if (!user?.email) {
+        return res.status(400).json({ message: "User email required" });
+      }
+
+      const customer = await stripe.customers.create({
+        email: user.email,
+        metadata: { userId },
+      });
+
+      const session = await stripe.checkout.sessions.create({
+        customer: customer.id,
+        payment_method_types: ['card'],
+        line_items: [{
+          price_data: {
+            currency: 'usd',
+            product_data: {
+              name: 'Lovebirds Premium',
+              description: 'Unlimited date ideas, mystery dates, and exclusive features',
+            },
+            unit_amount: 999, // $9.99
+            recurring: {
+              interval: 'month',
+            },
+          },
+          quantity: 1,
+        }],
+        mode: 'subscription',
+        success_url: `${req.headers.origin || 'http://localhost:5000'}?success=true`,
+        cancel_url: `${req.headers.origin || 'http://localhost:5000'}?canceled=true`,
+      });
+
+      res.json({ url: session.url });
+    } catch (error) {
+      console.error("Error creating subscription:", error);
+      res.status(500).json({ message: "Failed to create subscription" });
+    }
+  });
+
+  // ==================== REFERRAL ROUTES ====================
+
+  app.get('/api/referrals', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const referrals = await storage.getReferralsByReferrerId(userId);
+      res.json(referrals);
+    } catch (error) {
+      console.error("Error fetching referrals:", error);
+      res.status(500).json({ message: "Failed to fetch referrals" });
+    }
+  });
+
+  app.post('/api/referrals', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const code = `LOVE-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
+
+      const referral = await storage.createReferral({
+        referrerId: userId,
+        referralCode: code,
+        referredEmail: req.body.email,
+      });
+
+      res.json(referral);
+    } catch (error) {
+      console.error("Error creating referral:", error);
+      res.status(500).json({ message: "Failed to create referral" });
+    }
+  });
+
+  // ==================== MYSTERY DATE ROUTES ====================
+
+  app.get('/api/mystery-dates', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const mysteryDates = await storage.getMysteryDatesByUserId(userId);
+      res.json(mysteryDates);
+    } catch (error) {
+      console.error("Error fetching mystery dates:", error);
+      res.status(500).json({ message: "Failed to fetch mystery dates" });
+    }
+  });
+
+  app.post('/api/mystery-dates', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      
+      const isPremium = await storage.isUserPremium(userId);
+      if (!isPremium) {
+        return res.status(403).json({ message: "Premium subscription required" });
+      }
+
+      const itinerary = await storage.createItinerary({
+        userId,
+        title: 'Mystery Date',
+        description: 'A surprise date created just for you!',
+      });
+
+      const mysteryDate = await storage.createMysteryDate({
+        userId,
+        itineraryId: itinerary.id,
+        priceRange: req.body.priceRange,
+        revealDate: req.body.revealDate,
+        isRevealed: false,
+      });
+
+      res.json(mysteryDate);
+    } catch (error) {
+      console.error("Error creating mystery date:", error);
+      res.status(500).json({ message: "Failed to create mystery date" });
+    }
+  });
+
+  app.post('/api/mystery-dates/:id/reveal', isAuthenticated, async (req: any, res) => {
+    try {
+      const mysteryDate = await storage.revealMysteryDate(req.params.id);
+      res.json(mysteryDate);
+    } catch (error) {
+      console.error("Error revealing mystery date:", error);
+      res.status(500).json({ message: "Failed to reveal mystery date" });
+    }
+  });
+
+  // ==================== NOTIFICATION ROUTES ====================
+
+  app.get('/api/notifications', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const notifications = await storage.getNotificationsByUserId(userId);
+      res.json(notifications);
+    } catch (error) {
+      console.error("Error fetching notifications:", error);
+      res.status(500).json({ message: "Failed to fetch notifications" });
+    }
+  });
+
+  app.get('/api/notifications/unread', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const notifications = await storage.getUnreadNotifications(userId);
+      res.json(notifications);
+    } catch (error) {
+      console.error("Error fetching unread notifications:", error);
+      res.status(500).json({ message: "Failed to fetch notifications" });
+    }
+  });
+
+  app.post('/api/notifications/:id/read', isAuthenticated, async (req, res) => {
+    try {
+      const notification = await storage.markNotificationAsRead(req.params.id);
+      res.json(notification);
+    } catch (error) {
+      console.error("Error marking notification as read:", error);
+      res.status(500).json({ message: "Failed to mark as read" });
+    }
+  });
+
+  app.post('/api/notifications/read-all', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      await storage.markAllNotificationsAsRead(userId);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error marking all notifications as read:", error);
+      res.status(500).json({ message: "Failed to mark all as read" });
+    }
+  });
+
+  // ==================== ANALYTICS ROUTES (ADMIN) ====================
+
+  app.get('/api/admin/analytics', isAdmin, async (req, res) => {
+    try {
+      // Get comprehensive analytics
+      const users = await storage.getAllUsersWithStats();
+      const completedDatesCount = users.reduce((sum, user) => sum + user.favoritesCount, 0);
+      
+      res.json({
+        totalUsers: users.length,
+        totalActivities: (await storage.getActivities()).length,
+        totalCompletedDates: completedDatesCount,
+        totalFavorites: users.reduce((sum, user) => sum + user.favoritesCount, 0),
+        totalReviews: users.reduce((sum, user) => sum + user.reviewsCount, 0),
+      });
+    } catch (error) {
+      console.error("Error fetching analytics:", error);
+      res.status(500).json({ message: "Failed to fetch analytics" });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
