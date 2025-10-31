@@ -21,6 +21,8 @@ import Blog from "@/pages/blog";
 import Profile from "@/pages/profile";
 import Quiz from "@/pages/quiz";
 import Card from "@/pages/card";
+import Rewards from "@/pages/rewards";
+import Itineraries from "@/pages/itineraries";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -45,6 +47,8 @@ function Router() {
           <Route path="/quiz" component={Quiz} />
           <Route path="/activity/:id" component={ActivityDetail} />
           <Route path="/favorites" component={Favorites} />
+          <Route path="/rewards" component={Rewards} />
+          <Route path="/itineraries" component={Itineraries} />
           <Route path="/packages" component={Packages} />
           <Route path="/checkout" component={Checkout} />
           <Route path="/suggest" component={Suggest} />
