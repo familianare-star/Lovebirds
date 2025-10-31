@@ -1501,6 +1501,14 @@ export default function Admin() {
                       
                       <p className="text-sm text-muted-foreground mb-3">{suggestion.description}</p>
                       
+                      {suggestion.status === 'pending' && (
+                        <div className="mb-3">
+                          <ContentModerator
+                            content={`${suggestion.title}\n\n${suggestion.description}`}
+                          />
+                        </div>
+                      )}
+                      
                       {suggestion.location && (
                         <div className="flex items-center gap-1 text-sm text-muted-foreground mb-2">
                           <MapPin className="w-3 h-3" />
@@ -1590,7 +1598,14 @@ export default function Admin() {
                     />
                   </div>
                   <div>
-                    <Label htmlFor="activity-description">Description</Label>
+                    <div className="flex items-center justify-between mb-2">
+                      <Label htmlFor="activity-description">Description</Label>
+                      <DescriptionEnhancer
+                        title={activityForm.title}
+                        description={activityForm.description}
+                        onEnhanced={(enhanced) => setActivityForm({ ...activityForm, description: enhanced })}
+                      />
+                    </div>
                     <Textarea
                       id="activity-description"
                       value={activityForm.description}
