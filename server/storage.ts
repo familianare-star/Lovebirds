@@ -14,6 +14,20 @@ import {
   partnerPromoCodes,
   partnerTransactions,
   webhookEvents,
+  completedDates,
+  challenges,
+  userChallenges,
+  badges,
+  userBadges,
+  userPoints,
+  pointsTransactions,
+  coupleStreaks,
+  itineraries,
+  itineraryStops,
+  subscriptions,
+  referrals,
+  mysteryDates,
+  notifications,
   type User,
   type UpsertUser,
   type UserWithStats,
@@ -50,6 +64,36 @@ import {
   type InsertWebhookEvent,
   type PartnerTransactionWithDetails,
   type BusinessEntityWithRevenue,
+  type CompletedDate,
+  type InsertCompletedDate,
+  type CompletedDateWithActivity,
+  type Challenge,
+  type InsertChallenge,
+  type UserChallenge,
+  type InsertUserChallenge,
+  type UserChallengeWithChallenge,
+  type Badge,
+  type InsertBadge,
+  type UserBadge,
+  type InsertUserBadge,
+  type UserBadgeWithBadge,
+  type UserPoints,
+  type PointsTransaction,
+  type InsertPointsTransaction,
+  type CoupleStreak,
+  type Itinerary,
+  type InsertItinerary,
+  type ItineraryStop,
+  type InsertItineraryStop,
+  type ItineraryWithStops,
+  type Subscription,
+  type InsertSubscription,
+  type Referral,
+  type InsertReferral,
+  type MysteryDate,
+  type InsertMysteryDate,
+  type Notification,
+  type InsertNotification,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, like, sql } from "drizzle-orm";
@@ -156,6 +200,88 @@ export interface IStorage {
   isWebhookEventProcessed(eventId: string): Promise<boolean>;
   createWebhookEvent(event: InsertWebhookEvent): Promise<WebhookEvent>;
   markWebhookEventProcessed(eventId: string, success: boolean, errorMessage?: string): Promise<void>;
+
+  // Completed Dates operations
+  getCompletedDatesByUserId(userId: string): Promise<CompletedDateWithActivity[]>;
+  getCompletedDate(id: string): Promise<CompletedDate | undefined>;
+  createCompletedDate(completedDate: InsertCompletedDate): Promise<CompletedDate>;
+  deleteCompletedDate(id: string): Promise<void>;
+
+  // Challenge operations
+  getChallenges(): Promise<Challenge[]>;
+  getActiveChallenges(): Promise<Challenge[]>;
+  getChallenge(id: string): Promise<Challenge | undefined>;
+  createChallenge(challenge: InsertChallenge): Promise<Challenge>;
+  updateChallenge(id: string, challenge: Partial<InsertChallenge>): Promise<Challenge | undefined>;
+  deleteChallenge(id: string): Promise<void>;
+
+  // User Challenge operations
+  getUserChallenges(userId: string): Promise<UserChallengeWithChallenge[]>;
+  getUserChallenge(userId: string, challengeId: string): Promise<UserChallenge | undefined>;
+  createUserChallenge(userChallenge: InsertUserChallenge): Promise<UserChallenge>;
+  updateUserChallengeProgress(id: string, progress: number, isCompleted: boolean): Promise<UserChallenge | undefined>;
+
+  // Badge operations
+  getBadges(): Promise<Badge[]>;
+  getBadge(id: string): Promise<Badge | undefined>;
+  createBadge(badge: InsertBadge): Promise<Badge>;
+  updateBadge(id: string, badge: Partial<InsertBadge>): Promise<Badge | undefined>;
+  deleteBadge(id: string): Promise<void>;
+
+  // User Badge operations
+  getUserBadges(userId: string): Promise<UserBadgeWithBadge[]>;
+  awardBadge(userId: string, badgeId: string): Promise<UserBadge>;
+  hasUserEarnedBadge(userId: string, badgeId: string): Promise<boolean>;
+
+  // Points operations
+  getUserPoints(userId: string): Promise<UserPoints | undefined>;
+  getOrCreateUserPoints(userId: string): Promise<UserPoints>;
+  addPoints(userId: string, amount: number, reason: string, relatedId?: string): Promise<PointsTransaction>;
+  spendPoints(userId: string, amount: number, reason: string): Promise<PointsTransaction>;
+  getPointsTransactions(userId: string): Promise<PointsTransaction[]>;
+
+  // Streak operations
+  getCoupleStreak(userId: string): Promise<CoupleStreak | undefined>;
+  getOrCreateStreak(userId: string): Promise<CoupleStreak>;
+  updateStreak(userId: string, currentStreak: number, longestStreak: number): Promise<CoupleStreak | undefined>;
+
+  // Itinerary operations
+  getItineraries(userId: string): Promise<Itinerary[]>;
+  getPublicItineraries(): Promise<Itinerary[]>;
+  getItinerary(id: string): Promise<ItineraryWithStops | undefined>;
+  createItinerary(itinerary: InsertItinerary): Promise<Itinerary>;
+  updateItinerary(id: string, itinerary: Partial<InsertItinerary>): Promise<Itinerary | undefined>;
+  deleteItinerary(id: string): Promise<void>;
+
+  // Itinerary Stop operations
+  createItineraryStop(stop: InsertItineraryStop): Promise<ItineraryStop>;
+  updateItineraryStop(id: string, stop: Partial<InsertItineraryStop>): Promise<ItineraryStop | undefined>;
+  deleteItineraryStop(id: string): Promise<void>;
+
+  // Subscription operations
+  getSubscription(userId: string): Promise<Subscription | undefined>;
+  createSubscription(subscription: InsertSubscription): Promise<Subscription>;
+  updateSubscription(userId: string, subscription: Partial<InsertSubscription>): Promise<Subscription | undefined>;
+  isUserPremium(userId: string): Promise<boolean>;
+
+  // Referral operations
+  getReferralsByReferrerId(referrerId: string): Promise<Referral[]>;
+  getReferralByCode(code: string): Promise<Referral | undefined>;
+  createReferral(referral: InsertReferral): Promise<Referral>;
+  completeReferral(code: string, referredUserId: string): Promise<Referral | undefined>;
+
+  // Mystery Date operations
+  getMysteryDatesByUserId(userId: string): Promise<MysteryDate[]>;
+  getMysteryDate(id: string): Promise<MysteryDate | undefined>;
+  createMysteryDate(mysteryDate: InsertMysteryDate): Promise<MysteryDate>;
+  revealMysteryDate(id: string): Promise<MysteryDate | undefined>;
+
+  // Notification operations
+  getNotificationsByUserId(userId: string): Promise<Notification[]>;
+  getUnreadNotifications(userId: string): Promise<Notification[]>;
+  createNotification(notification: InsertNotification): Promise<Notification>;
+  markNotificationAsRead(id: string): Promise<Notification | undefined>;
+  markAllNotificationsAsRead(userId: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -850,6 +976,486 @@ export class DatabaseStorage implements IStorage {
         errorMessage: errorMessage || null,
       })
       .where(eq(webhookEvents.eventId, eventId));
+  }
+
+  // Completed Dates operations
+  async getCompletedDatesByUserId(userId: string): Promise<CompletedDateWithActivity[]> {
+    const results = await db
+      .select({
+        completedDate: completedDates,
+        activity: activities,
+      })
+      .from(completedDates)
+      .leftJoin(activities, eq(completedDates.activityId, activities.id))
+      .where(eq(completedDates.userId, userId))
+      .orderBy(sql`${completedDates.completedAt} DESC`);
+
+    return results.map(r => ({
+      ...r.completedDate,
+      activity: r.activity!,
+    }));
+  }
+
+  async getCompletedDate(id: string): Promise<CompletedDate | undefined> {
+    const [result] = await db.select().from(completedDates).where(eq(completedDates.id, id));
+    return result;
+  }
+
+  async createCompletedDate(completedDate: InsertCompletedDate): Promise<CompletedDate> {
+    const [result] = await db.insert(completedDates).values(completedDate).returning();
+    return result;
+  }
+
+  async deleteCompletedDate(id: string): Promise<void> {
+    await db.delete(completedDates).where(eq(completedDates.id, id));
+  }
+
+  // Challenge operations
+  async getChallenges(): Promise<Challenge[]> {
+    return db.select().from(challenges).orderBy(sql`${challenges.startDate} DESC`);
+  }
+
+  async getActiveChallenges(): Promise<Challenge[]> {
+    const now = new Date();
+    return db
+      .select()
+      .from(challenges)
+      .where(
+        and(
+          eq(challenges.isActive, true),
+          sql`${challenges.startDate} <= ${now}`,
+          sql`${challenges.endDate} >= ${now}`
+        )
+      )
+      .orderBy(challenges.startDate);
+  }
+
+  async getChallenge(id: string): Promise<Challenge | undefined> {
+    const [result] = await db.select().from(challenges).where(eq(challenges.id, id));
+    return result;
+  }
+
+  async createChallenge(challenge: InsertChallenge): Promise<Challenge> {
+    const [result] = await db.insert(challenges).values(challenge).returning();
+    return result;
+  }
+
+  async updateChallenge(id: string, challenge: Partial<InsertChallenge>): Promise<Challenge | undefined> {
+    const [result] = await db
+      .update(challenges)
+      .set(challenge)
+      .where(eq(challenges.id, id))
+      .returning();
+    return result;
+  }
+
+  async deleteChallenge(id: string): Promise<void> {
+    await db.delete(challenges).where(eq(challenges.id, id));
+  }
+
+  // User Challenge operations
+  async getUserChallenges(userId: string): Promise<UserChallengeWithChallenge[]> {
+    const results = await db
+      .select({
+        userChallenge: userChallenges,
+        challenge: challenges,
+      })
+      .from(userChallenges)
+      .leftJoin(challenges, eq(userChallenges.challengeId, challenges.id))
+      .where(eq(userChallenges.userId, userId))
+      .orderBy(sql`${userChallenges.createdAt} DESC`);
+
+    return results.map(r => ({
+      ...r.userChallenge,
+      challenge: r.challenge!,
+    }));
+  }
+
+  async getUserChallenge(userId: string, challengeId: string): Promise<UserChallenge | undefined> {
+    const [result] = await db
+      .select()
+      .from(userChallenges)
+      .where(and(eq(userChallenges.userId, userId), eq(userChallenges.challengeId, challengeId)));
+    return result;
+  }
+
+  async createUserChallenge(userChallenge: InsertUserChallenge): Promise<UserChallenge> {
+    const [result] = await db.insert(userChallenges).values(userChallenge).returning();
+    return result;
+  }
+
+  async updateUserChallengeProgress(id: string, progress: number, isCompleted: boolean): Promise<UserChallenge | undefined> {
+    const [result] = await db
+      .update(userChallenges)
+      .set({
+        progress,
+        isCompleted,
+        completedAt: isCompleted ? new Date() : null,
+      })
+      .where(eq(userChallenges.id, id))
+      .returning();
+    return result;
+  }
+
+  // Badge operations
+  async getBadges(): Promise<Badge[]> {
+    return db.select().from(badges).where(eq(badges.isActive, true)).orderBy(badges.name);
+  }
+
+  async getBadge(id: string): Promise<Badge | undefined> {
+    const [result] = await db.select().from(badges).where(eq(badges.id, id));
+    return result;
+  }
+
+  async createBadge(badge: InsertBadge): Promise<Badge> {
+    const [result] = await db.insert(badges).values(badge).returning();
+    return result;
+  }
+
+  async updateBadge(id: string, badge: Partial<InsertBadge>): Promise<Badge | undefined> {
+    const [result] = await db.update(badges).set(badge).where(eq(badges.id, id)).returning();
+    return result;
+  }
+
+  async deleteBadge(id: string): Promise<void> {
+    await db.delete(badges).where(eq(badges.id, id));
+  }
+
+  // User Badge operations
+  async getUserBadges(userId: string): Promise<UserBadgeWithBadge[]> {
+    const results = await db
+      .select({
+        userBadge: userBadges,
+        badge: badges,
+      })
+      .from(userBadges)
+      .leftJoin(badges, eq(userBadges.badgeId, badges.id))
+      .where(eq(userBadges.userId, userId))
+      .orderBy(sql`${userBadges.earnedAt} DESC`);
+
+    return results.map(r => ({
+      ...r.userBadge,
+      badge: r.badge!,
+    }));
+  }
+
+  async awardBadge(userId: string, badgeId: string): Promise<UserBadge> {
+    const [result] = await db.insert(userBadges).values({ userId, badgeId }).returning();
+    return result;
+  }
+
+  async hasUserEarnedBadge(userId: string, badgeId: string): Promise<boolean> {
+    const [result] = await db
+      .select()
+      .from(userBadges)
+      .where(and(eq(userBadges.userId, userId), eq(userBadges.badgeId, badgeId)));
+    return !!result;
+  }
+
+  // Points operations
+  async getUserPoints(userId: string): Promise<UserPoints | undefined> {
+    const [result] = await db.select().from(userPoints).where(eq(userPoints.userId, userId));
+    return result;
+  }
+
+  async getOrCreateUserPoints(userId: string): Promise<UserPoints> {
+    let points = await this.getUserPoints(userId);
+    if (!points) {
+      const [newPoints] = await db
+        .insert(userPoints)
+        .values({ userId, totalPoints: 0, availablePoints: 0, lifetimeEarned: 0 })
+        .returning();
+      points = newPoints;
+    }
+    return points;
+  }
+
+  async addPoints(userId: string, amount: number, reason: string, relatedId?: string): Promise<PointsTransaction> {
+    const [transaction] = await db
+      .insert(pointsTransactions)
+      .values({ userId, amount, reason, relatedId })
+      .returning();
+
+    await db
+      .update(userPoints)
+      .set({
+        totalPoints: sql`${userPoints.totalPoints} + ${amount}`,
+        availablePoints: sql`${userPoints.availablePoints} + ${amount}`,
+        lifetimeEarned: sql`${userPoints.lifetimeEarned} + ${amount}`,
+        updatedAt: new Date(),
+      })
+      .where(eq(userPoints.userId, userId));
+
+    return transaction;
+  }
+
+  async spendPoints(userId: string, amount: number, reason: string): Promise<PointsTransaction> {
+    const [transaction] = await db
+      .insert(pointsTransactions)
+      .values({ userId, amount: -amount, reason })
+      .returning();
+
+    await db
+      .update(userPoints)
+      .set({
+        availablePoints: sql`${userPoints.availablePoints} - ${amount}`,
+        updatedAt: new Date(),
+      })
+      .where(eq(userPoints.userId, userId));
+
+    return transaction;
+  }
+
+  async getPointsTransactions(userId: string): Promise<PointsTransaction[]> {
+    return db
+      .select()
+      .from(pointsTransactions)
+      .where(eq(pointsTransactions.userId, userId))
+      .orderBy(sql`${pointsTransactions.createdAt} DESC`);
+  }
+
+  // Streak operations
+  async getCoupleStreak(userId: string): Promise<CoupleStreak | undefined> {
+    const [result] = await db.select().from(coupleStreaks).where(eq(coupleStreaks.userId, userId));
+    return result;
+  }
+
+  async getOrCreateStreak(userId: string): Promise<CoupleStreak> {
+    let streak = await this.getCoupleStreak(userId);
+    if (!streak) {
+      const [newStreak] = await db
+        .insert(coupleStreaks)
+        .values({ userId, currentStreak: 0, longestStreak: 0 })
+        .returning();
+      streak = newStreak;
+    }
+    return streak;
+  }
+
+  async updateStreak(userId: string, currentStreak: number, longestStreak: number): Promise<CoupleStreak | undefined> {
+    const [result] = await db
+      .update(coupleStreaks)
+      .set({
+        currentStreak,
+        longestStreak,
+        lastDateAt: new Date(),
+        streakStartedAt: currentStreak === 1 ? new Date() : sql`${coupleStreaks.streakStartedAt}`,
+        updatedAt: new Date(),
+      })
+      .where(eq(coupleStreaks.userId, userId))
+      .returning();
+    return result;
+  }
+
+  // Itinerary operations
+  async getItineraries(userId: string): Promise<Itinerary[]> {
+    return db
+      .select()
+      .from(itineraries)
+      .where(eq(itineraries.userId, userId))
+      .orderBy(sql`${itineraries.createdAt} DESC`);
+  }
+
+  async getPublicItineraries(): Promise<Itinerary[]> {
+    return db
+      .select()
+      .from(itineraries)
+      .where(eq(itineraries.isPublic, true))
+      .orderBy(sql`${itineraries.createdAt} DESC`);
+  }
+
+  async getItinerary(id: string): Promise<ItineraryWithStops | undefined> {
+    const [itinerary] = await db.select().from(itineraries).where(eq(itineraries.id, id));
+    if (!itinerary) return undefined;
+
+    const stopsData = await db
+      .select({
+        stop: itineraryStops,
+        activity: activities,
+      })
+      .from(itineraryStops)
+      .leftJoin(activities, eq(itineraryStops.activityId, activities.id))
+      .where(eq(itineraryStops.itineraryId, id))
+      .orderBy(itineraryStops.sortOrder);
+
+    const stops = stopsData.map(s => ({
+      ...s.stop,
+      activity: s.activity || undefined,
+    }));
+
+    return { ...itinerary, stops };
+  }
+
+  async createItinerary(itinerary: InsertItinerary): Promise<Itinerary> {
+    const [result] = await db.insert(itineraries).values(itinerary).returning();
+    return result;
+  }
+
+  async updateItinerary(id: string, itinerary: Partial<InsertItinerary>): Promise<Itinerary | undefined> {
+    const [result] = await db
+      .update(itineraries)
+      .set({ ...itinerary, updatedAt: new Date() })
+      .where(eq(itineraries.id, id))
+      .returning();
+    return result;
+  }
+
+  async deleteItinerary(id: string): Promise<void> {
+    await db.delete(itineraries).where(eq(itineraries.id, id));
+  }
+
+  // Itinerary Stop operations
+  async createItineraryStop(stop: InsertItineraryStop): Promise<ItineraryStop> {
+    const [result] = await db.insert(itineraryStops).values(stop).returning();
+    return result;
+  }
+
+  async updateItineraryStop(id: string, stop: Partial<InsertItineraryStop>): Promise<ItineraryStop | undefined> {
+    const [result] = await db
+      .update(itineraryStops)
+      .set(stop)
+      .where(eq(itineraryStops.id, id))
+      .returning();
+    return result;
+  }
+
+  async deleteItineraryStop(id: string): Promise<void> {
+    await db.delete(itineraryStops).where(eq(itineraryStops.id, id));
+  }
+
+  // Subscription operations
+  async getSubscription(userId: string): Promise<Subscription | undefined> {
+    const [result] = await db.select().from(subscriptions).where(eq(subscriptions.userId, userId));
+    return result;
+  }
+
+  async createSubscription(subscription: InsertSubscription): Promise<Subscription> {
+    const [result] = await db.insert(subscriptions).values(subscription).returning();
+    return result;
+  }
+
+  async updateSubscription(userId: string, subscription: Partial<InsertSubscription>): Promise<Subscription | undefined> {
+    const [result] = await db
+      .update(subscriptions)
+      .set({ ...subscription, updatedAt: new Date() })
+      .where(eq(subscriptions.userId, userId))
+      .returning();
+    return result;
+  }
+
+  async isUserPremium(userId: string): Promise<boolean> {
+    const [result] = await db
+      .select()
+      .from(subscriptions)
+      .where(and(eq(subscriptions.userId, userId), eq(subscriptions.status, 'active'), eq(subscriptions.tier, 'premium')));
+    return !!result;
+  }
+
+  // Referral operations
+  async getReferralsByReferrerId(referrerId: string): Promise<Referral[]> {
+    return db
+      .select()
+      .from(referrals)
+      .where(eq(referrals.referrerId, referrerId))
+      .orderBy(sql`${referrals.createdAt} DESC`);
+  }
+
+  async getReferralByCode(code: string): Promise<Referral | undefined> {
+    const [result] = await db.select().from(referrals).where(eq(referrals.referralCode, code));
+    return result;
+  }
+
+  async createReferral(referral: InsertReferral): Promise<Referral> {
+    const [result] = await db.insert(referrals).values(referral).returning();
+    return result;
+  }
+
+  async completeReferral(code: string, referredUserId: string): Promise<Referral | undefined> {
+    const [result] = await db
+      .update(referrals)
+      .set({
+        referredUserId,
+        status: 'completed',
+        completedAt: new Date(),
+      })
+      .where(eq(referrals.referralCode, code))
+      .returning();
+    return result;
+  }
+
+  // Mystery Date operations
+  async getMysteryDatesByUserId(userId: string): Promise<MysteryDate[]> {
+    return db
+      .select()
+      .from(mysteryDates)
+      .where(eq(mysteryDates.userId, userId))
+      .orderBy(sql`${mysteryDates.createdAt} DESC`);
+  }
+
+  async getMysteryDate(id: string): Promise<MysteryDate | undefined> {
+    const [result] = await db.select().from(mysteryDates).where(eq(mysteryDates.id, id));
+    return result;
+  }
+
+  async createMysteryDate(mysteryDate: InsertMysteryDate): Promise<MysteryDate> {
+    const [result] = await db.insert(mysteryDates).values(mysteryDate).returning();
+    return result;
+  }
+
+  async revealMysteryDate(id: string): Promise<MysteryDate | undefined> {
+    const [result] = await db
+      .update(mysteryDates)
+      .set({
+        isRevealed: true,
+        revealedAt: new Date(),
+      })
+      .where(eq(mysteryDates.id, id))
+      .returning();
+    return result;
+  }
+
+  // Notification operations
+  async getNotificationsByUserId(userId: string): Promise<Notification[]> {
+    return db
+      .select()
+      .from(notifications)
+      .where(eq(notifications.userId, userId))
+      .orderBy(sql`${notifications.createdAt} DESC`);
+  }
+
+  async getUnreadNotifications(userId: string): Promise<Notification[]> {
+    return db
+      .select()
+      .from(notifications)
+      .where(and(eq(notifications.userId, userId), eq(notifications.isRead, false)))
+      .orderBy(sql`${notifications.createdAt} DESC`);
+  }
+
+  async createNotification(notification: InsertNotification): Promise<Notification> {
+    const [result] = await db.insert(notifications).values(notification).returning();
+    return result;
+  }
+
+  async markNotificationAsRead(id: string): Promise<Notification | undefined> {
+    const [result] = await db
+      .update(notifications)
+      .set({
+        isRead: true,
+        readAt: new Date(),
+      })
+      .where(eq(notifications.id, id))
+      .returning();
+    return result;
+  }
+
+  async markAllNotificationsAsRead(userId: string): Promise<void> {
+    await db
+      .update(notifications)
+      .set({
+        isRead: true,
+        readAt: new Date(),
+      })
+      .where(and(eq(notifications.userId, userId), eq(notifications.isRead, false)));
   }
 }
 
