@@ -34,8 +34,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Pencil, Trash2, ArrowLeft, MapPin, Lightbulb, User, Building2, Check, X, ArrowUp, ArrowDown, Package } from "lucide-react";
-import type { Category, ActivityWithCategory, InsertActivity, InsertCategory, SuggestionWithUser, UserWithStats, PartnerContactWithUser, PartnershipTier, InsertPartnershipTier } from "@shared/schema";
+import { Plus, Pencil, Trash2, ArrowLeft, MapPin, Lightbulb, User, Building2, Check, X, ArrowUp, ArrowDown, Package, DollarSign, CreditCard, TrendingUp, Copy } from "lucide-react";
+import type { Category, ActivityWithCategory, InsertActivity, InsertCategory, SuggestionWithUser, UserWithStats, PartnerContactWithUser, PartnershipTier, InsertPartnershipTier, BusinessEntity } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -97,6 +97,11 @@ export default function Admin() {
 
   const { data: partnershipTiers = [], isLoading: tiersLoading } = useQuery<PartnershipTier[]>({
     queryKey: ["/api/admin/partner-tiers"],
+  });
+
+  // Fetch business entities to match with partner contacts
+  const { data: businessEntities = [] } = useQuery<BusinessEntity[]>({
+    queryKey: ["/api/admin/business-entities"],
   });
 
   // Activity form state
@@ -1141,6 +1146,317 @@ export default function Admin() {
               ))
             )}
           </div>
+        </div>
+
+        {/* Partner Revenue Section */}
+        <div className="mb-12">
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center gap-2">
+              <DollarSign className="w-6 h-6" />
+              <h2 className="font-serif text-2xl font-semibold">Partner Revenue Tracking</h2>
+            </div>
+          </div>
+
+          {(() => {
+            // Match partner contacts with their business entities by userId
+            const approvedPartnersWithEntities = partnerContacts
+              .filter(p => p.status === 'approved' && p.userId)
+              .map(partner => {
+                const businessEntity = businessEntities.find((entity: any) => entity.userId === partner.userId);
+                return { partner, businessEntity };
+              })
+              .filter(({ businessEntity }) => businessEntity);
+            
+            if (approvedPartnersWithEntities.length === 0) {
+              return (
+                <Card className="p-8">
+                  <div className="text-center text-muted-foreground">
+                    <DollarSign className="w-12 h-12 mx-auto mb-2 opacity-30" />
+                    <p>No approved partners yet. Approve partners in the Partner Pipeline section above.</p>
+                  </div>
+                </Card>
+              );
+            }
+
+            return (
+              <div className="space-y-6">
+                {approvedPartnersWithEntities.map(({ partner, businessEntity }) => {
+                  const PromoCodeManager = () => {
+                    const [isCreatingPromo, setIsCreatingPromo] = useState(false);
+                    const [revenueSharePercent, setRevenueSharePercent] = useState(15);
+                    const [customCode, setCustomCode] = useState('');
+
+                    const { data: promoCodes = [], isLoading: promoCodesLoading } = useQuery({
+                      queryKey: ['/api/admin/promo-codes', businessEntity.id],
+                      enabled: !!businessEntity,
+                      queryFn: async () => {
+                        const response = await fetch(`/api/admin/promo-codes?businessEntityId=${businessEntity.id}`);
+                        if (!response.ok) throw new Error('Failed to fetch promo codes');
+                        return response.json();
+                      }
+                    });
+
+                    const { data: transactions = [], isLoading: transactionsLoading } = useQuery({
+                      queryKey: ['/api/admin/transactions', businessEntity.id],
+                      enabled: !!businessEntity,
+                      queryFn: async () => {
+                        const response = await fetch(`/api/admin/transactions?businessEntityId=${businessEntity.id}`);
+                        if (!response.ok) throw new Error('Failed to fetch transactions');
+                        return response.json();
+                      }
+                    });
+
+                    const createPromoCodeMutation = useMutation({
+                      mutationFn: async (data: { businessEntityId: string; revenueSharePercent: number; customCode?: string }) => {
+                        return await apiRequest('POST', '/api/admin/promo-codes', data);
+                      },
+                      onSuccess: () => {
+                        queryClient.invalidateQueries({ queryKey: ['/api/admin/promo-codes', businessEntity.id] });
+                        setIsCreatingPromo(false);
+                        setCustomCode('');
+                        setRevenueSharePercent(15);
+                        toast({
+                          title: "Success",
+                          description: "Promo code created successfully",
+                        });
+                      },
+                      onError: (error: any) => {
+                        toast({
+                          title: "Error",
+                          description: error.message || "Failed to create promo code",
+                          variant: "destructive",
+                        });
+                      },
+                    });
+
+                    const deactivatePromoCodeMutation = useMutation({
+                      mutationFn: async (id: string) => {
+                        return await apiRequest('PATCH', `/api/admin/promo-codes/${id}/deactivate`, {});
+                      },
+                      onSuccess: () => {
+                        queryClient.invalidateQueries({ queryKey: ['/api/admin/promo-codes', businessEntity.id] });
+                        toast({
+                          title: "Success",
+                          description: "Promo code deactivated",
+                        });
+                      },
+                    });
+
+                    const handleCreatePromoCode = () => {
+                      createPromoCodeMutation.mutate({
+                        businessEntityId: businessEntity.id,
+                        revenueSharePercent,
+                        customCode: customCode || undefined,
+                      });
+                    };
+
+                    const copyToClipboard = (text: string) => {
+                      navigator.clipboard.writeText(text);
+                      toast({
+                        title: "Copied!",
+                        description: "Promo code copied to clipboard",
+                      });
+                    };
+
+                    const totalRevenue = transactions.reduce((sum: number, t: any) => sum + (t.revenueShareAmount || 0), 0);
+                    const totalSales = transactions.reduce((sum: number, t: any) => sum + (t.amount || 0), 0);
+
+                    return (
+                      <Card className="p-6" key={partner.id} data-testid={`partner-revenue-${partner.id}`}>
+                        <div className="space-y-4">
+                          <div className="flex items-start justify-between">
+                            <div>
+                              <h3 className="font-serif text-lg font-medium mb-1">{partner.businessName}</h3>
+                              <p className="text-sm text-muted-foreground">{partner.email}</p>
+                            </div>
+                            <Badge variant="default">Revenue Share Partner</Badge>
+                          </div>
+
+                          <div className="grid grid-cols-3 gap-4 py-4 border-y">
+                            <div>
+                              <div className="flex items-center gap-2 text-muted-foreground mb-1">
+                                <CreditCard className="w-4 h-4" />
+                                <span className="text-xs">Total Sales</span>
+                              </div>
+                              <div className="text-2xl font-bold">
+                                {transactionsLoading ? <Skeleton className="h-8 w-20" /> : `$${(totalSales / 100).toFixed(2)}`}
+                              </div>
+                              <div className="text-xs text-muted-foreground">{transactions.length} transactions</div>
+                            </div>
+                            <div>
+                              <div className="flex items-center gap-2 text-muted-foreground mb-1">
+                                <DollarSign className="w-4 h-4" />
+                                <span className="text-xs">Revenue Share Owed</span>
+                              </div>
+                              <div className="text-2xl font-bold text-primary">
+                                {transactionsLoading ? <Skeleton className="h-8 w-20" /> : `$${(totalRevenue / 100).toFixed(2)}`}
+                              </div>
+                            </div>
+                            <div>
+                              <div className="flex items-center gap-2 text-muted-foreground mb-1">
+                                <TrendingUp className="w-4 h-4" />
+                                <span className="text-xs">Active Promo Codes</span>
+                              </div>
+                              <div className="text-2xl font-bold">
+                                {promoCodesLoading ? <Skeleton className="h-8 w-12" /> : promoCodes.filter((p: any) => p.isActive).length}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div>
+                            <div className="flex items-center justify-between mb-3">
+                              <h4 className="font-medium">Promo Codes</h4>
+                              <Button
+                                size="sm"
+                                onClick={() => setIsCreatingPromo(!isCreatingPromo)}
+                                data-testid={`button-create-promo-${partner.id}`}
+                              >
+                                <Plus className="w-3 h-3 mr-1" />
+                                Create Code
+                              </Button>
+                            </div>
+
+                            {isCreatingPromo && (
+                              <Card className="p-4 mb-3 bg-muted/50">
+                                <div className="space-y-3">
+                                  <div>
+                                    <Label htmlFor={`revenue-share-${partner.id}`}>Revenue Share %</Label>
+                                    <Input
+                                      id={`revenue-share-${partner.id}`}
+                                      type="number"
+                                      min="1"
+                                      max="100"
+                                      value={revenueSharePercent}
+                                      onChange={(e) => setRevenueSharePercent(parseInt(e.target.value) || 15)}
+                                      data-testid={`input-revenue-share-${partner.id}`}
+                                    />
+                                  </div>
+                                  <div>
+                                    <Label htmlFor={`custom-code-${partner.id}`}>Custom Code (optional)</Label>
+                                    <Input
+                                      id={`custom-code-${partner.id}`}
+                                      value={customCode}
+                                      onChange={(e) => setCustomCode(e.target.value.toUpperCase())}
+                                      placeholder="Leave empty for auto-generated"
+                                      data-testid={`input-custom-code-${partner.id}`}
+                                    />
+                                  </div>
+                                  <div className="flex gap-2">
+                                    <Button
+                                      onClick={handleCreatePromoCode}
+                                      disabled={createPromoCodeMutation.isPending}
+                                      data-testid={`button-save-promo-${partner.id}`}
+                                    >
+                                      {createPromoCodeMutation.isPending ? "Creating..." : "Create"}
+                                    </Button>
+                                    <Button
+                                      variant="outline"
+                                      onClick={() => setIsCreatingPromo(false)}
+                                      data-testid={`button-cancel-promo-${partner.id}`}
+                                    >
+                                      Cancel
+                                    </Button>
+                                  </div>
+                                </div>
+                              </Card>
+                            )}
+
+                            {promoCodesLoading ? (
+                              <div className="space-y-2">
+                                <Skeleton className="h-16 w-full" />
+                                <Skeleton className="h-16 w-full" />
+                              </div>
+                            ) : promoCodes.length === 0 ? (
+                              <div className="text-center text-sm text-muted-foreground py-4">
+                                No promo codes yet. Create one to start tracking revenue.
+                              </div>
+                            ) : (
+                              <div className="space-y-2">
+                                {promoCodes.map((code: any) => (
+                                  <div
+                                    key={code.id}
+                                    className="flex items-center justify-between p-3 rounded-md border bg-card"
+                                    data-testid={`promo-code-${code.id}`}
+                                  >
+                                    <div className="flex-1">
+                                      <div className="flex items-center gap-2 mb-1">
+                                        <code className="text-sm font-mono font-semibold">{code.code}</code>
+                                        <Button
+                                          size="icon"
+                                          variant="ghost"
+                                          onClick={() => copyToClipboard(code.code)}
+                                          className="h-6 w-6"
+                                          data-testid={`button-copy-${code.id}`}
+                                        >
+                                          <Copy className="w-3 h-3" />
+                                        </Button>
+                                        {code.isActive ? (
+                                          <Badge variant="default" className="text-xs">Active</Badge>
+                                        ) : (
+                                          <Badge variant="outline" className="text-xs">Inactive</Badge>
+                                        )}
+                                      </div>
+                                      <div className="text-xs text-muted-foreground">
+                                        {code.revenueSharePercent}% revenue share • Created {new Date(code.createdAt).toLocaleDateString()}
+                                      </div>
+                                    </div>
+                                    {code.isActive && (
+                                      <Button
+                                        size="sm"
+                                        variant="outline"
+                                        onClick={() => deactivatePromoCodeMutation.mutate(code.id)}
+                                        disabled={deactivatePromoCodeMutation.isPending}
+                                        data-testid={`button-deactivate-${code.id}`}
+                                      >
+                                        Deactivate
+                                      </Button>
+                                    )}
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+
+                          {transactions.length > 0 && (
+                            <div>
+                              <h4 className="font-medium mb-3">Recent Transactions</h4>
+                              <div className="space-y-2 max-h-64 overflow-y-auto">
+                                {transactions.slice(0, 5).map((txn: any) => (
+                                  <div
+                                    key={txn.id}
+                                    className="flex items-center justify-between p-3 rounded-md border bg-card text-sm"
+                                    data-testid={`transaction-${txn.id}`}
+                                  >
+                                    <div>
+                                      <div className="font-medium">${(txn.amount / 100).toFixed(2)}</div>
+                                      <div className="text-xs text-muted-foreground">
+                                        {new Date(txn.transactionDate).toLocaleDateString()} • {txn.posSystem}
+                                      </div>
+                                    </div>
+                                    <div className="text-right">
+                                      <div className="font-medium text-primary">${(txn.revenueShareAmount / 100).toFixed(2)}</div>
+                                      <div className="text-xs text-muted-foreground">Revenue share</div>
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                              {transactions.length > 5 && (
+                                <div className="text-xs text-muted-foreground text-center mt-2">
+                                  Showing 5 of {transactions.length} transactions
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </Card>
+                    );
+                  };
+
+                  return <PromoCodeManager key={partner.id} />;
+                })}
+              </div>
+            );
+          })()}
         </div>
 
         {/* User Suggestions Section */}

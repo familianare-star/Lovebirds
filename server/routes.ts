@@ -1132,6 +1132,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Business Entities (Admin only)
+  app.get('/api/admin/business-entities', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const entities = await storage.getBusinessEntities();
+      res.json(entities);
+    } catch (error) {
+      console.error("Error fetching business entities:", error);
+      res.status(500).json({ error: "Failed to fetch business entities" });
+    }
+  });
+
   // POS Integration - Partner Promo Codes (Admin only)
   app.get('/api/admin/promo-codes', isAuthenticated, isAdmin, async (req, res) => {
     try {
