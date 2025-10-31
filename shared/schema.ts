@@ -502,3 +502,374 @@ export type BusinessEntityWithRevenue = BusinessEntity & {
   totalRevenueShare: number;
   transactionCount: number;
 };
+
+// Completed Dates - track when users complete activities
+export const completedDates = pgTable("completed_dates", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  activityId: varchar("activity_id").notNull().references(() => activities.id, { onDelete: 'cascade' }),
+  completedAt: timestamp("completed_at").defaultNow(),
+  photoUrls: text("photo_urls").array(), // Photos from the date
+  notes: text("notes"), // User's notes about the experience
+  rating: integer("rating"), // Personal rating (1-5)
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertCompletedDateSchema = createInsertSchema(completedDates).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertCompletedDate = z.infer<typeof insertCompletedDateSchema>;
+export type CompletedDate = typeof completedDates.$inferSelect;
+
+export const completedDatesRelations = relations(completedDates, ({ one }) => ({
+  user: one(users, {
+    fields: [completedDates.userId],
+    references: [users.id],
+  }),
+  activity: one(activities, {
+    fields: [completedDates.activityId],
+    references: [activities.id],
+  }),
+}));
+
+export type CompletedDateWithActivity = CompletedDate & {
+  activity: Activity;
+};
+
+// Challenges - weekly/monthly date challenges
+export const challenges = pgTable("challenges", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  title: varchar("title", { length: 200 }).notNull(),
+  description: text("description").notNull(),
+  type: varchar("type", { length: 50 }).notNull(), // 'weekly', 'monthly', 'special'
+  requirementType: varchar("requirement_type", { length: 50 }).notNull(), // 'complete_count', 'category', 'specific_activity'
+  requirementValue: integer("requirement_value").notNull(), // Number of dates, or activity ID
+  pointsReward: integer("points_reward").notNull(),
+  badgeId: varchar("badge_id").references(() => badges.id, { onDelete: 'set null' }), // Optional badge reward
+  startDate: timestamp("start_date").notNull(),
+  endDate: timestamp("end_date").notNull(),
+  isActive: boolean("is_active").default(true).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertChallengeSchema = createInsertSchema(challenges).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertChallenge = z.infer<typeof insertChallengeSchema>;
+export type Challenge = typeof challenges.$inferSelect;
+
+// User Challenges - track user participation in challenges
+export const userChallenges = pgTable("user_challenges", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  challengeId: varchar("challenge_id").notNull().references(() => challenges.id, { onDelete: 'cascade' }),
+  progress: integer("progress").default(0).notNull(), // Current progress
+  isCompleted: boolean("is_completed").default(false).notNull(),
+  completedAt: timestamp("completed_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertUserChallengeSchema = createInsertSchema(userChallenges).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertUserChallenge = z.infer<typeof insertUserChallengeSchema>;
+export type UserChallenge = typeof userChallenges.$inferSelect;
+
+export const userChallengesRelations = relations(userChallenges, ({ one }) => ({
+  user: one(users, {
+    fields: [userChallenges.userId],
+    references: [users.id],
+  }),
+  challenge: one(challenges, {
+    fields: [userChallenges.challengeId],
+    references: [challenges.id],
+  }),
+}));
+
+export type UserChallengeWithChallenge = UserChallenge & {
+  challenge: Challenge;
+};
+
+// Badges - achievement badges
+export const badges = pgTable("badges", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: varchar("name", { length: 100 }).notNull().unique(),
+  description: text("description").notNull(),
+  icon: varchar("icon", { length: 100 }).notNull(), // Icon name or emoji
+  requirement: text("requirement").notNull(), // Description of how to earn
+  pointsReward: integer("points_reward").default(0).notNull(),
+  rarity: varchar("rarity", { length: 20 }).default('common').notNull(), // 'common', 'rare', 'epic', 'legendary'
+  isActive: boolean("is_active").default(true).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertBadgeSchema = createInsertSchema(badges).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertBadge = z.infer<typeof insertBadgeSchema>;
+export type Badge = typeof badges.$inferSelect;
+
+// User Badges - badges earned by users
+export const userBadges = pgTable("user_badges", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  badgeId: varchar("badge_id").notNull().references(() => badges.id, { onDelete: 'cascade' }),
+  earnedAt: timestamp("earned_at").defaultNow(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertUserBadgeSchema = createInsertSchema(userBadges).omit({
+  id: true,
+  createdAt: true,
+  earnedAt: true,
+});
+
+export type InsertUserBadge = z.infer<typeof insertUserBadgeSchema>;
+export type UserBadge = typeof userBadges.$inferSelect;
+
+export const userBadgesRelations = relations(userBadges, ({ one }) => ({
+  user: one(users, {
+    fields: [userBadges.userId],
+    references: [users.id],
+  }),
+  badge: one(badges, {
+    fields: [userBadges.badgeId],
+    references: [badges.id],
+  }),
+}));
+
+export type UserBadgeWithBadge = UserBadge & {
+  badge: Badge;
+};
+
+// User Points - points system for gamification
+export const userPoints = pgTable("user_points", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().unique().references(() => users.id, { onDelete: 'cascade' }),
+  totalPoints: integer("total_points").default(0).notNull(),
+  availablePoints: integer("available_points").default(0).notNull(), // Points not yet spent
+  lifetimeEarned: integer("lifetime_earned").default(0).notNull(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export type UserPoints = typeof userPoints.$inferSelect;
+
+// Points Transactions - track all points earned/spent
+export const pointsTransactions = pgTable("points_transactions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  amount: integer("amount").notNull(), // Positive for earned, negative for spent
+  reason: varchar("reason", { length: 200 }).notNull(), // 'challenge_complete', 'date_complete', 'badge_earned', etc.
+  relatedId: varchar("related_id"), // ID of related entity (challenge, badge, etc.)
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertPointsTransactionSchema = createInsertSchema(pointsTransactions).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertPointsTransaction = z.infer<typeof insertPointsTransactionSchema>;
+export type PointsTransaction = typeof pointsTransactions.$inferSelect;
+
+// Couple Streaks - track consecutive date nights
+export const coupleStreaks = pgTable("couple_streaks", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().unique().references(() => users.id, { onDelete: 'cascade' }),
+  currentStreak: integer("current_streak").default(0).notNull(), // Consecutive weeks with dates
+  longestStreak: integer("longest_streak").default(0).notNull(),
+  lastDateAt: timestamp("last_date_at"),
+  streakStartedAt: timestamp("streak_started_at"),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export type CoupleStreak = typeof coupleStreaks.$inferSelect;
+
+// Itineraries - multi-stop date plans
+export const itineraries = pgTable("itineraries", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  title: varchar("title", { length: 200 }).notNull(),
+  description: text("description"),
+  scheduledDate: timestamp("scheduled_date"),
+  totalBudget: integer("total_budget"), // Total estimated cost in cents
+  totalDuration: integer("total_duration"), // Total minutes
+  isPublic: boolean("is_public").default(false).notNull(), // Share with community
+  isCompleted: boolean("is_completed").default(false).notNull(),
+  completedAt: timestamp("completed_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertItinerarySchema = createInsertSchema(itineraries).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertItinerary = z.infer<typeof insertItinerarySchema>;
+export type Itinerary = typeof itineraries.$inferSelect;
+
+// Itinerary Stops - individual activities in an itinerary
+export const itineraryStops = pgTable("itinerary_stops", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  itineraryId: varchar("itinerary_id").notNull().references(() => itineraries.id, { onDelete: 'cascade' }),
+  activityId: varchar("activity_id").references(() => activities.id, { onDelete: 'set null' }), // Can be null for custom stops
+  customTitle: varchar("custom_title", { length: 200 }), // For non-activity stops
+  customLocation: varchar("custom_location", { length: 200 }),
+  notes: text("notes"),
+  estimatedCost: integer("estimated_cost"), // In cents
+  estimatedDuration: integer("estimated_duration"), // In minutes
+  sortOrder: integer("sort_order").notNull(), // Display order
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertItineraryStopSchema = createInsertSchema(itineraryStops).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertItineraryStop = z.infer<typeof insertItineraryStopSchema>;
+export type ItineraryStop = typeof itineraryStops.$inferSelect;
+
+export const itinerariesRelations = relations(itineraries, ({ one, many }) => ({
+  user: one(users, {
+    fields: [itineraries.userId],
+    references: [users.id],
+  }),
+  stops: many(itineraryStops),
+}));
+
+export const itineraryStopsRelations = relations(itineraryStops, ({ one }) => ({
+  itinerary: one(itineraries, {
+    fields: [itineraryStops.itineraryId],
+    references: [itineraries.id],
+  }),
+  activity: one(activities, {
+    fields: [itineraryStops.activityId],
+    references: [activities.id],
+  }),
+}));
+
+export type ItineraryWithStops = Itinerary & {
+  stops: (ItineraryStop & { activity?: Activity })[];
+};
+
+// Subscriptions - premium user subscriptions
+export const subscriptions = pgTable("subscriptions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().unique().references(() => users.id, { onDelete: 'cascade' }),
+  stripeCustomerId: varchar("stripe_customer_id", { length: 255 }),
+  stripeSubscriptionId: varchar("stripe_subscription_id", { length: 255 }),
+  tier: varchar("tier", { length: 50 }).notNull(), // 'free', 'premium'
+  status: varchar("status", { length: 50 }).notNull(), // 'active', 'canceled', 'past_due'
+  currentPeriodStart: timestamp("current_period_start"),
+  currentPeriodEnd: timestamp("current_period_end"),
+  cancelAtPeriodEnd: boolean("cancel_at_period_end").default(false).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertSubscriptionSchema = createInsertSchema(subscriptions).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertSubscription = z.infer<typeof insertSubscriptionSchema>;
+export type Subscription = typeof subscriptions.$inferSelect;
+
+// Referrals - referral program tracking
+export const referrals = pgTable("referrals", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  referrerId: varchar("referrer_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  referredUserId: varchar("referred_user_id").references(() => users.id, { onDelete: 'set null' }),
+  referredEmail: varchar("referred_email", { length: 200 }), // Email before signup
+  referralCode: varchar("referral_code", { length: 50 }).notNull().unique(),
+  status: varchar("status", { length: 50 }).default('pending').notNull(), // 'pending', 'completed', 'rewarded'
+  rewardGranted: boolean("reward_granted").default(false).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  completedAt: timestamp("completed_at"), // When referred user signed up
+});
+
+export const insertReferralSchema = createInsertSchema(referrals).omit({
+  id: true,
+  createdAt: true,
+  completedAt: true,
+});
+
+export type InsertReferral = z.infer<typeof insertReferralSchema>;
+export type Referral = typeof referrals.$inferSelect;
+
+export const referralsRelations = relations(referrals, ({ one }) => ({
+  referrer: one(users, {
+    fields: [referrals.referrerId],
+    references: [users.id],
+  }),
+  referredUser: one(users, {
+    fields: [referrals.referredUserId],
+    references: [users.id],
+  }),
+}));
+
+// Mystery Dates - surprise date generator
+export const mysteryDates = pgTable("mystery_dates", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  itineraryId: varchar("itinerary_id").notNull().references(() => itineraries.id, { onDelete: 'cascade' }),
+  revealDate: timestamp("reveal_date").notNull(), // When to reveal the mystery
+  isRevealed: boolean("is_revealed").default(false).notNull(),
+  revealedAt: timestamp("revealed_at"),
+  priceRange: varchar("price_range", { length: 20 }).notNull(), // '$20', '$50', '$100+'
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertMysteryDateSchema = createInsertSchema(mysteryDates).omit({
+  id: true,
+  createdAt: true,
+  revealedAt: true,
+});
+
+export type InsertMysteryDate = z.infer<typeof insertMysteryDateSchema>;
+export type MysteryDate = typeof mysteryDates.$inferSelect;
+
+export const mysteryDatesRelations = relations(mysteryDates, ({ one }) => ({
+  user: one(users, {
+    fields: [mysteryDates.userId],
+    references: [users.id],
+  }),
+  itinerary: one(itineraries, {
+    fields: [mysteryDates.itineraryId],
+    references: [itineraries.id],
+  }),
+}));
+
+// Notifications - push notification system
+export const notifications = pgTable("notifications", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  type: varchar("type", { length: 50 }).notNull(), // 'challenge', 'streak', 'badge', 'mystery_reveal', 'reminder'
+  title: varchar("title", { length: 200 }).notNull(),
+  message: text("message").notNull(),
+  actionUrl: varchar("action_url", { length: 500 }), // Link to related content
+  isRead: boolean("is_read").default(false).notNull(),
+  readAt: timestamp("read_at"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertNotificationSchema = createInsertSchema(notifications).omit({
+  id: true,
+  createdAt: true,
+  readAt: true,
+});
+
+export type InsertNotification = z.infer<typeof insertNotificationSchema>;
+export type Notification = typeof notifications.$inferSelect;
