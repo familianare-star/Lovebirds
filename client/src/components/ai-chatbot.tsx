@@ -62,8 +62,8 @@ export function AIChatbot() {
   }
 
   return (
-    <Card className="fixed bottom-6 right-6 w-96 h-[500px] shadow-2xl z-50 flex flex-col">
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3 border-b">
+    <Card className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:w-96 max-h-[calc(100vh-2rem)] sm:max-h-[600px] shadow-2xl z-50 flex flex-col">
+      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3 border-b shrink-0">
         <div className="flex items-center gap-2">
           <Sparkles className="w-5 h-5 text-primary" />
           <CardTitle className="text-lg">AI Date Assistant</CardTitle>
@@ -77,47 +77,49 @@ export function AIChatbot() {
           <X className="w-4 h-4" />
         </Button>
       </CardHeader>
-      <CardContent className="flex-1 flex flex-col p-4 gap-4">
-        <ScrollArea className="flex-1 pr-4">
-          <div className="space-y-4">
+      <CardContent className="flex-1 flex flex-col p-3 sm:p-4 gap-3 sm:gap-4 min-h-0">
+        <ScrollArea className="flex-1 pr-2 sm:pr-4">
+          <div className="space-y-3 sm:space-y-4">
             {messages.map((msg, idx) => (
               <div
                 key={idx}
                 className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
               >
                 <div
-                  className={`rounded-lg px-4 py-2 max-w-[80%] ${
+                  className={`rounded-lg px-3 sm:px-4 py-2 max-w-[85%] sm:max-w-[80%] ${
                     msg.role === 'user'
                       ? 'bg-primary text-primary-foreground'
                       : 'bg-muted'
                   }`}
                   data-testid={`message-${msg.role}-${idx}`}
                 >
-                  <p className="text-sm whitespace-pre-wrap">{msg.content}</p>
+                  <p className="text-sm whitespace-pre-wrap break-words">{msg.content}</p>
                 </div>
               </div>
             ))}
             {isLoading && (
               <div className="flex justify-start">
-                <div className="bg-muted rounded-lg px-4 py-2">
+                <div className="bg-muted rounded-lg px-3 sm:px-4 py-2">
                   <p className="text-sm text-muted-foreground">Thinking...</p>
                 </div>
               </div>
             )}
           </div>
         </ScrollArea>
-        <div className="flex gap-2">
+        <div className="flex gap-2 shrink-0">
           <Input
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyPress={(e) => e.key === 'Enter' && handleSend()}
             placeholder="Ask me anything..."
             disabled={isLoading}
+            className="text-sm"
             data-testid="input-chat-message"
           />
           <Button
             onClick={handleSend}
             disabled={isLoading || !input.trim()}
+            size="icon"
             data-testid="button-send-message"
           >
             <Send className="w-4 h-4" />
