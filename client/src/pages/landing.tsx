@@ -2,11 +2,8 @@ import { Button } from "@/components/ui/button";
 import { Heart, MapPin, Calendar, Sparkles, ChevronRight } from "lucide-react";
 import logoUrl from "@assets/generated_images/Lovebirds_heart_logo_transparent_3f490442.png";
 import { SEO } from "@/components/SEO";
-import { LanguageSwitcher } from "@/components/LanguageSwitcher";
-import { useTranslation } from "@/contexts/LanguageContext";
 
 export default function Landing() {
-  const { t } = useTranslation();
   
   const schema = {
     "@context": "https://schema.org",
@@ -37,16 +34,13 @@ export default function Landing() {
               <img src={logoUrl} alt="Lovebirds" className="w-10 h-10 sm:w-12 sm:h-12" />
               <span className="font-serif text-lg sm:text-xl font-semibold">Lovebirds</span>
             </div>
-            <div className="flex items-center gap-2">
-              <LanguageSwitcher />
-              <Button
-                onClick={() => window.location.href = '/api/login'}
-                variant="default"
-                data-testid="button-login"
-              >
-                {t.nav.signIn}
-              </Button>
-            </div>
+            <Button
+              onClick={() => window.location.href = '/api/login'}
+              variant="default"
+              data-testid="button-login"
+            >
+              Sign In
+            </Button>
           </div>
         </div>
       </nav>
@@ -67,7 +61,7 @@ export default function Landing() {
             
             {/* Tagline */}
             <p className="text-base sm:text-lg md:text-xl text-muted-foreground mb-8 leading-relaxed break-words max-w-2xl mx-auto">
-              {t.landing.subtitle}
+              Discover amazing date night ideas in your city
             </p>
             
             <Button
@@ -76,7 +70,7 @@ export default function Landing() {
               className="text-base w-full sm:w-auto bg-gradient-to-r from-primary to-purple hover:from-primary/90 hover:to-purple/90"
               data-testid="button-get-started"
             >
-              {t.landing.cta}
+              Get Started
               <ChevronRight className="w-4 h-4 ml-1" />
             </Button>
           </div>
@@ -90,9 +84,9 @@ export default function Landing() {
             <div className="inline-flex items-center justify-center w-16 h-16 rounded-lg bg-gradient-to-br from-teal/20 to-teal/10 text-teal mb-4">
               <MapPin className="w-8 h-8" />
             </div>
-            <h3 className="font-serif text-xl font-medium mb-2">{t.landing.feature1Title}</h3>
+            <h3 className="font-serif text-xl font-medium mb-2">Discover Local Gems</h3>
             <p className="text-muted-foreground">
-              {t.landing.feature1Desc}
+              Find hidden spots and popular venues perfect for date nights
             </p>
           </div>
 
@@ -100,9 +94,9 @@ export default function Landing() {
             <div className="inline-flex items-center justify-center w-16 h-16 rounded-lg bg-gradient-to-br from-primary/20 to-primary/10 text-primary mb-4">
               <Heart className="w-8 h-8" />
             </div>
-            <h3 className="font-serif text-xl font-medium mb-2">{t.landing.feature2Title}</h3>
+            <h3 className="font-serif text-xl font-medium mb-2">Save Your Favorites</h3>
             <p className="text-muted-foreground">
-              {t.landing.feature2Desc}
+              Bookmark activities you love and create your perfect date night list
             </p>
           </div>
 
@@ -110,9 +104,9 @@ export default function Landing() {
             <div className="inline-flex items-center justify-center w-16 h-16 rounded-lg bg-gradient-to-br from-purple/20 to-purple/10 text-purple mb-4">
               <Sparkles className="w-8 h-8" />
             </div>
-            <h3 className="font-serif text-xl font-medium mb-2">{t.landing.feature3Title}</h3>
+            <h3 className="font-serif text-xl font-medium mb-2">Curated Experiences</h3>
             <p className="text-muted-foreground">
-              {t.landing.feature3Desc}
+              Browse hand-picked date ideas organized by category
             </p>
           </div>
         </div>
@@ -122,10 +116,10 @@ export default function Landing() {
       <div className="bg-gradient-to-r from-primary/10 via-purple/10 to-orange/10 border-y border-border">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 text-center">
           <h2 className="font-serif text-3xl md:text-4xl font-semibold mb-4">
-            {t.landing.ctaTitle}
+            Ready to Plan Your Next Date?
           </h2>
           <p className="text-lg text-muted-foreground mb-8 max-w-2xl mx-auto">
-            {t.landing.ctaSubtitle}
+            Join couples who are making every date night special
           </p>
           <Button
             onClick={() => window.location.href = '/api/login'}
@@ -133,7 +127,7 @@ export default function Landing() {
             className="bg-gradient-to-r from-primary to-purple hover:from-primary/90 hover:to-purple/90"
             data-testid="button-join-now"
           >
-            {t.landing.joinNow}
+            Join Now
           </Button>
         </div>
       </div>
