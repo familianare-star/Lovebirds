@@ -20,6 +20,15 @@ export const translations = {
       subtitle: "Find the perfect date night activities curated just for you",
       cta: "Get Started",
       signInWith: "Sign in with Replit",
+      feature1Title: "Local Discoveries",
+      feature1Desc: "Explore hidden gems and popular spots in your area, curated just for you.",
+      feature2Title: "Save Your Favorites",
+      feature2Desc: "Create your personal collection of date ideas to revisit anytime.",
+      feature3Title: "Curated Categories",
+      feature3Desc: "Browse activities by mood - from adventurous to sweet and everything in between.",
+      ctaTitle: "Ready to plan your perfect date?",
+      ctaSubtitle: "Join today and start discovering amazing experiences with the one you love.",
+      joinNow: "Join Now",
     },
     
     // Home Page
@@ -42,14 +51,16 @@ export const translations = {
     
     // Price ranges
     price: {
+      all: "All Prices",
       free: "Free",
-      budget: "Budget-Friendly",
+      budget: "Budget",
       moderate: "Moderate",
-      splurge: "Splurge-Worthy",
+      expensive: "Expensive",
     },
     
     // Time of day
     time: {
+      all: "Any Time",
       morning: "Morning",
       afternoon: "Afternoon",
       evening: "Evening",
@@ -58,9 +69,11 @@ export const translations = {
     
     // Duration
     duration: {
-      "1-2h": "1-2 hours",
-      "2-4h": "2-4 hours",
-      "4+h": "4+ hours",
+      all: "Any Duration",
+      quick: "Quick (1-2 hours)",
+      "half-day": "Half Day (3-5 hours)",
+      "full-day": "Full Day (6+ hours)",
+      "multi-day": "Multi-Day",
     },
     
     // Activity Detail
@@ -251,6 +264,15 @@ export const translations = {
       subtitle: "Encuentra las actividades perfectas para tu cita, seleccionadas especialmente para ti",
       cta: "Comenzar",
       signInWith: "Iniciar sesión con Replit",
+      feature1Title: "Descubrimientos Locales",
+      feature1Desc: "Explora joyas escondidas y lugares populares en tu área, seleccionados especialmente para ti.",
+      feature2Title: "Guarda tus Favoritos",
+      feature2Desc: "Crea tu colección personal de ideas para citas para volver a visitar en cualquier momento.",
+      feature3Title: "Categorías Seleccionadas",
+      feature3Desc: "Navega actividades por estado de ánimo - desde aventureras hasta románticas y todo lo demás.",
+      ctaTitle: "¿Listo para planear tu cita perfecta?",
+      ctaSubtitle: "Únete hoy y comienza a descubrir experiencias increíbles con la persona que amas.",
+      joinNow: "Únete Ahora",
     },
     
     // Página Principal
@@ -273,14 +295,16 @@ export const translations = {
     
     // Rangos de precio
     price: {
+      all: "Todos los Precios",
       free: "Gratis",
       budget: "Económico",
       moderate: "Moderado",
-      splurge: "Premium",
+      expensive: "Caro",
     },
     
     // Hora del día
     time: {
+      all: "Cualquier Hora",
       morning: "Mañana",
       afternoon: "Tarde",
       evening: "Atardecer",
@@ -289,9 +313,11 @@ export const translations = {
     
     // Duración
     duration: {
-      "1-2h": "1-2 horas",
-      "2-4h": "2-4 horas",
-      "4+h": "4+ horas",
+      all: "Cualquier Duración",
+      quick: "Rápido (1-2 horas)",
+      "half-day": "Medio Día (3-5 horas)",
+      "full-day": "Día Completo (6+ horas)",
+      "multi-day": "Varios Días",
     },
     
     // Detalle de Actividad

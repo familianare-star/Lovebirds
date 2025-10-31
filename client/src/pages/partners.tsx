@@ -13,10 +13,13 @@ import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import type { PartnershipTier } from "@shared/schema";
+import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { useTranslation } from "@/contexts/LanguageContext";
 
 export default function Partners() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+  const { t } = useTranslation();
   const [formData, setFormData] = useState({
     businessName: "",
     contactName: "",
@@ -127,6 +130,7 @@ export default function Partners() {
                 <span className="font-serif text-xl font-semibold">Lovebirds</span>
               </div>
             </div>
+            <LanguageSwitcher />
           </div>
         </div>
       </header>
@@ -136,10 +140,10 @@ export default function Partners() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
           <div className="max-w-3xl">
             <h1 className="font-serif text-4xl md:text-5xl font-semibold mb-6">
-              Partner with Lovebirds
+              {t.partners.title}
             </h1>
             <p className="text-lg text-muted-foreground mb-8">
-              Connect with couples actively searching for date night experiences in your area. Drive foot traffic, increase sales, and build lasting customer relationships.
+              {t.partners.hero}
             </p>
             <div className="flex gap-4">
               <Button 
@@ -147,7 +151,7 @@ export default function Partners() {
                 onClick={() => document.getElementById("partner-form")?.scrollIntoView({ behavior: "smooth" })}
                 data-testid="button-get-started"
               >
-                Get Started
+                {t.landing.cta}
               </Button>
               <Button 
                 size="lg"
@@ -164,9 +168,9 @@ export default function Partners() {
 
       {/* Benefits Section */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
-        <h2 className="font-serif text-3xl font-semibold mb-4 text-center">Why Partner with Us?</h2>
+        <h2 className="font-serif text-3xl font-semibold mb-4 text-center">{t.partners.whyPartner}</h2>
         <p className="text-lg text-muted-foreground mb-12 text-center max-w-2xl mx-auto">
-          Join hundreds of local businesses reaching couples planning their next date night
+          {t.partners.subtitle}
         </p>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
