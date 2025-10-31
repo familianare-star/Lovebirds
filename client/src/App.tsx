@@ -23,6 +23,7 @@ import Quiz from "@/pages/quiz";
 import Card from "@/pages/card";
 import Rewards from "@/pages/rewards";
 import Itineraries from "@/pages/itineraries";
+import { AIChatbot } from "@/components/ai-chatbot";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -64,6 +65,8 @@ function Router() {
 }
 
 function App() {
+  const { isAuthenticated } = useAuth();
+
   useEffect(() => {
     if (import.meta.env.VITE_GA_MEASUREMENT_ID) {
       initGA();
@@ -75,6 +78,7 @@ function App() {
       <TooltipProvider>
         <Toaster />
         <Router />
+        {isAuthenticated && <AIChatbot />}
       </TooltipProvider>
     </QueryClientProvider>
   );

@@ -42,6 +42,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatDistanceToNow } from "date-fns";
 import { ObjectUploader } from "@/components/ObjectUploader";
 import type { UploadResult } from "@uppy/core";
+import { AIInsights, ContentModerator, DescriptionEnhancer } from "@/components/admin-ai-features";
 
 export default function Admin() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
@@ -788,6 +789,9 @@ export default function Admin() {
             <div className="text-sm text-muted-foreground">New This Week</div>
           </Card>
         </div>
+
+        {/* AI Insights Section */}
+        <AIInsights className="mb-8" />
 
         {/* Categories Section */}
         <div className="mb-12">

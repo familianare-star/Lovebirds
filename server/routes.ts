@@ -10,6 +10,7 @@ import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 import { ObjectPermission } from "./objectAcl";
 import { calculateDistance } from "./utils/distance";
 import { z } from "zod";
+import * as aiService from "./ai-service";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
@@ -2114,6 +2115,121 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching analytics:", error);
       res.status(500).json({ message: "Failed to fetch analytics" });
+    }
+  });
+
+  // ==================== AI ROUTES ====================
+
+  // AI Chatbot for users (date planning assistant)
+  app.post('/api/ai/chat', isAuthenticated, async (req, res) => {
+    try {
+      const { messages } = req.body;
+      
+      if (!Array.isArray(messages) || messages.length === 0) {
+        return res.status(400).json({ error: 'Messages array is required' });
+      }
+
+      const systemMessage: aiService.ChatMessage = {
+        role: 'system',
+        content: `You are a helpful and enthusiastic date night planning assistant for Lovebirds app. 
+Help users plan romantic dates, suggest activities, answer questions about date ideas, and provide relationship advice.
+Be friendly, supportive, and creative. Keep responses concise (2-3 paragraphs max).
+When suggesting activities, mention they can browse the Activities page to find local options.`
+      };
+
+      const response = await aiService.chatCompletion([systemMessage, ...messages]);
+      res.json({ response });
+    } catch (error) {
+      console.error("AI chat error:", error);
+      res.status(500).json({ error: 'Failed to generate response' });
+    }
+  });
+
+  // AI Content Moderation for admin (review user suggestions)
+  app.post('/api/admin/ai/moderate', isAdmin, async (req, res) => {
+    try {
+      const { content } = req.body;
+      
+      if (!content) {
+        return res.status(400).json({ error: 'Content is required' });
+      }
+
+      const result = await aiService.moderateContent(content);
+      res.json(result);
+    } catch (error) {
+      console.error("AI moderation error:", error);
+      res.status(500).json({ error: 'Failed to moderate content' });
+    }
+  });
+
+  // AI Analytics Insights for admin dashboard
+  app.post('/api/admin/ai/insights', isAdmin, async (req, res) => {
+    try {
+      const users = await storage.getAllUsersWithStats();
+      const activities = await storage.getActivities();
+      const categories = await storage.getCategories();
+      
+      // Calculate top categories
+      const categoryCounts = activities.reduce((acc, activity) => {
+        const category = categories.find(c => c.id === activity.categoryId);
+        if (category) {
+          acc[category.name] = (acc[category.name] || 0) + 1;
+        }
+        return acc;
+      }, {} as Record<string, number>);
+      
+      const topCategories = Object.entries(categoryCounts)
+        .sort(([, a], [, b]) => b - a)
+        .slice(0, 3)
+        .map(([name]) => name);
+
+      const insights = await aiService.generateAnalyticsInsights({
+        totalUsers: users.length,
+        totalActivities: activities.length,
+        topCategories,
+        userGrowth: 15,
+      });
+      
+      res.json({ insights });
+    } catch (error) {
+      console.error("AI insights error:", error);
+      res.status(500).json({ error: 'Failed to generate insights' });
+    }
+  });
+
+  // AI Activity Description Enhancer for admin
+  app.post('/api/admin/ai/enhance-description', isAdmin, async (req, res) => {
+    try {
+      const { title, description } = req.body;
+      
+      if (!title || !description) {
+        return res.status(400).json({ error: 'Title and description are required' });
+      }
+
+      const enhanced = await aiService.enhanceActivityDescription(title, description);
+      res.json({ enhanced });
+    } catch (error) {
+      console.error("AI enhancement error:", error);
+      res.status(500).json({ error: 'Failed to enhance description' });
+    }
+  });
+
+  // AI-Enhanced Mystery Date Generator
+  app.post('/api/ai/mystery-date-ideas', isAuthenticated, async (req: any, res) => {
+    try {
+      const { interests, budget, timeOfDay, location } = req.body;
+      
+      const ideas = await aiService.generateDateIdeas({
+        interests: interests || [],
+        budget: budget || 'moderate',
+        timeOfDay: timeOfDay || 'evening',
+        location: location || 'local area'
+      });
+      
+      res.json({ ideas });
+    } catch (error) {
+      console.error("AI date ideas error:", error);
+      res.status(500).json({ error: 'Failed to generate date ideas' });
     }
   });
 

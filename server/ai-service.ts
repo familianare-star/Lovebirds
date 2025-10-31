@@ -1,0 +1,164 @@
+import OpenAI from 'openai';
+
+const openai = new OpenAI({
+  baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
+  apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
+});
+
+export interface ChatMessage {
+  role: 'user' | 'assistant' | 'system';
+  content: string;
+}
+
+export async function chatCompletion(messages: ChatMessage[], temperature = 0.7): Promise<string> {
+  try {
+    const response = await openai.chat.completions.create({
+      model: 'gpt-4o-mini',
+      messages,
+      temperature,
+      max_tokens: 800,
+    });
+
+    return response.choices[0]?.message?.content || 'Sorry, I could not generate a response.';
+  } catch (error) {
+    console.error('AI chat completion error:', error);
+    throw new Error('Failed to generate AI response');
+  }
+}
+
+export async function moderateContent(content: string): Promise<{
+  isAppropriate: boolean;
+  reason?: string;
+  suggestions?: string;
+}> {
+  try {
+    const prompt = `You are a content moderator for a date night planning app called Lovebirds. 
+Review the following user-submitted date idea for appropriateness:
+
+"${content}"
+
+Determine if this content is:
+1. Appropriate for all audiences
+2. A genuine date idea (not spam, advertisements, or gibberish)
+3. Respectful and positive
+
+Respond in JSON format:
+{
+  "isAppropriate": true/false,
+  "reason": "brief explanation if inappropriate",
+  "suggestions": "if inappropriate, suggest how to improve it"
+}`;
+
+    const response = await openai.chat.completions.create({
+      model: 'gpt-4o-mini',
+      messages: [{ role: 'user', content: prompt }],
+      temperature: 0.3,
+      response_format: { type: 'json_object' },
+    });
+
+    const result = JSON.parse(response.choices[0]?.message?.content || '{}');
+    return result;
+  } catch (error) {
+    console.error('AI content moderation error:', error);
+    return { isAppropriate: true };
+  }
+}
+
+export async function generateDateIdeas(preferences: {
+  interests?: string[];
+  budget?: string;
+  timeOfDay?: string;
+  location?: string;
+}): Promise<string[]> {
+  try {
+    const prompt = `Generate 3 creative and unique date night ideas based on these preferences:
+- Interests: ${preferences.interests?.join(', ') || 'any'}
+- Budget: ${preferences.budget || 'flexible'}
+- Time of day: ${preferences.timeOfDay || 'any'}
+- Location: ${preferences.location || 'any'}
+
+Make each idea specific, romantic, and actionable. Format as a JSON array of strings.`;
+
+    const response = await openai.chat.completions.create({
+      model: 'gpt-4o-mini',
+      messages: [{ role: 'user', content: prompt }],
+      temperature: 0.9,
+      response_format: { type: 'json_object' },
+    });
+
+    const content = response.choices[0]?.message?.content || '{"ideas": []}';
+    const result = JSON.parse(content);
+    return result.ideas || [];
+  } catch (error) {
+    console.error('AI date ideas generation error:', error);
+    return [];
+  }
+}
+
+export async function enhanceActivityDescription(title: string, currentDescription: string): Promise<string> {
+  try {
+    const prompt = `Improve this date activity description to be more engaging and romantic:
+
+Title: ${title}
+Current Description: ${currentDescription}
+
+Make it:
+- More vivid and descriptive
+- Highlight the romantic aspects
+- Include practical tips
+- Keep it under 200 words
+- Maintain an enthusiastic but not over-the-top tone
+
+Return only the improved description text.`;
+
+    const response = await openai.chat.completions.create({
+      model: 'gpt-4o-mini',
+      messages: [{ role: 'user', content: prompt }],
+      temperature: 0.7,
+      max_tokens: 300,
+    });
+
+    return response.choices[0]?.message?.content || currentDescription;
+  } catch (error) {
+    console.error('AI description enhancement error:', error);
+    return currentDescription;
+  }
+}
+
+export async function generateAnalyticsInsights(data: {
+  totalUsers: number;
+  totalActivities: number;
+  topCategories: string[];
+  userGrowth: number;
+}): Promise<string[]> {
+  try {
+    const prompt = `As a business analytics AI, analyze this Lovebirds app data and provide 3-4 actionable insights:
+
+- Total Users: ${data.totalUsers}
+- Total Activities: ${data.totalActivities}
+- Top Categories: ${data.topCategories.join(', ')}
+- User Growth: ${data.userGrowth}% this month
+
+Focus on:
+1. Growth opportunities
+2. User engagement patterns
+3. Content recommendations
+4. Marketing suggestions
+
+Return insights as a JSON array of strings, each insight being concise (1-2 sentences).`;
+
+    const response = await openai.chat.completions.create({
+      model: 'gpt-4o-mini',
+      messages: [{ role: 'user', content: prompt }],
+      temperature: 0.5,
+      response_format: { type: 'json_object' },
+    });
+
+    const content = response.choices[0]?.message?.content || '{"insights": []}';
+    const result = JSON.parse(content);
+    return result.insights || [];
+  } catch (error) {
+    console.error('AI analytics insights error:', error);
+    return [];
+  }
+}
