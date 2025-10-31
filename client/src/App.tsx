@@ -20,6 +20,7 @@ import Partners from "@/pages/partners";
 import Blog from "@/pages/blog";
 import Profile from "@/pages/profile";
 import Quiz from "@/pages/quiz";
+import Card from "@/pages/card";
 
 function Router() {
   const { isAuthenticated, isLoading } = useAuth();
@@ -28,6 +29,7 @@ function Router() {
   return (
     <Switch>
       {/* Public routes available to everyone */}
+      <Route path="/card" component={Card} />
       <Route path="/partners" component={Partners} />
       <Route path="/partnership" component={Partners} />
       <Route path="/partner" component={Partners} />
