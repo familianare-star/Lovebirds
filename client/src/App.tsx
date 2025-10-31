@@ -64,9 +64,18 @@ function Router() {
   );
 }
 
-function App() {
+function AppContent() {
   const { isAuthenticated } = useAuth();
+  
+  return (
+    <>
+      <Router />
+      {isAuthenticated && <AIChatbot />}
+    </>
+  );
+}
 
+function App() {
   useEffect(() => {
     if (import.meta.env.VITE_GA_MEASUREMENT_ID) {
       initGA();
@@ -77,8 +86,7 @@ function App() {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <Toaster />
-        <Router />
-        {isAuthenticated && <AIChatbot />}
+        <AppContent />
       </TooltipProvider>
     </QueryClientProvider>
   );
