@@ -15,9 +15,15 @@ The frontend uses React with TypeScript, Vite, and shadcn/ui components built on
 
 ### Technical Implementations
 - **Frontend**: Client-side routing with `wouter`, state management via TanStack Query for server state and local React state for UI. Features include activity browsing with advanced filtering (price, time, duration), location-based sorting, activity detail pages with reviews and social sharing, favorites, premium packages, user suggestions, a personalized quiz, and a digital business card. PWA support is implemented for installability.
-- **Backend**: Express.js with TypeScript and Node.js. It provides RESTful APIs for authentication, categories, activities, favorites, reviews, packages, payments (Stripe), and user suggestions. Admin-only endpoints manage content and user suggestions.
+- **Backend**: Express.js with TypeScript and Node.js. It provides RESTful APIs for authentication, categories, activities, favorites, reviews, packages, payments (Stripe), user suggestions, and AI-powered features. Admin-only endpoints manage content and user suggestions.
 - **Authentication & Authorization**: Replit Auth using OpenID Connect, Passport.js for session-based authentication with a PostgreSQL store, and role-based access control for admin routes.
 - **Middleware**: Includes JSON/URL-encoded parsing, request logging, and authentication/authorization checks.
+- **AI Features**: Comprehensive AI integration using Replit AI Integrations (OpenAI GPT-4o-mini):
+  * **AI Chatbot**: User-facing date planning assistant accessible via floating button for authenticated users
+  * **AI Content Moderation**: Admin tool for reviewing user suggestions with fail-closed security (errors require manual review)
+  * **AI Analytics Insights**: Admin dashboard feature generating business insights from app analytics
+  * **AI Description Enhancer**: Admin tool for improving activity descriptions during content creation
+  * All AI features include proper error handling, loading states, and user-friendly toast notifications
 - **Gamification & Engagement**: Implemented features include a points system, weekly streaks, challenges, achievement badges, and a rewards dashboard.
 - **Itinerary Builder**: Users can create multi-stop date itineraries with custom notes and scheduling.
 - **Premium Subscription**: A Stripe-powered subscription tier ($9.99/month) unlocks premium features like mystery dates and exclusive challenges.
@@ -25,7 +31,7 @@ The frontend uses React with TypeScript, Vite, and shadcn/ui components built on
 - **Mystery Date Generator**: A premium feature that uses AI to generate surprise date experiences based on user preferences.
 - **Push Notifications**: System for challenge reminders, streak notifications, badge unlocks, and mystery date reveals.
 - **SEO & Analytics**: Comprehensive SEO with dynamic meta tags, Open Graph tags, Schema.org structured data, and Google Analytics 4 integration.
-- **Admin Features**: Admin dashboard includes CRUD operations for categories and activities, filter metadata management, user suggestion moderation, a members CRM, and database seeding.
+- **Admin Features**: Admin dashboard includes CRUD operations for categories and activities, filter metadata management, user suggestion moderation with AI assistance, a members CRM, and database seeding.
 
 ### Feature Specifications
 - **Activities**: Include title, description, location (with latitude/longitude for proximity sorting), multiple images, category, price range, time of day, and duration.
@@ -46,9 +52,21 @@ The frontend uses React with TypeScript, Vite, and shadcn/ui components built on
 -   **Database Service**: Neon Serverless PostgreSQL
 -   **ORM**: Drizzle ORM
 -   **Payment Service**: Stripe (for secure payment processing and subscription management)
+-   **AI Service**: Replit AI Integrations (OpenAI GPT-4o-mini for chatbot, content moderation, insights, and description enhancement)
 -   **Analytics Service**: Google Analytics 4
 -   **UI Component Libraries**: Radix UI, Tailwind CSS, Lucide React, React Icons
 -   **Date Utilities**: Date-fns
 -   **Payment UI**: Stripe Elements (@stripe/react-stripe-js, @stripe/stripe-js)
 -   **Development Tools**: Vite, esbuild, TypeScript, Drizzle Kit
 -   **Object Storage**: Replit Object Storage (for multi-image uploads)
+
+## Recent Updates
+
+### November 2024 - AI Integration Enhancement
+- Implemented comprehensive AI features using Replit AI Integrations (OpenAI GPT-4o-mini)
+- Added AI chatbot for user assistance with date planning (floating button, conversational interface)
+- Created AI content moderation system for admin review of user suggestions (fail-closed security)
+- Built AI analytics insights generator for admin dashboard (business intelligence)
+- Developed AI description enhancer for admin activity content creation
+- Fixed critical React hook error (useAuth now properly scoped within QueryClientProvider)
+- All AI features include robust error handling and user-friendly notifications
