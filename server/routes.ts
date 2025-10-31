@@ -1,5 +1,6 @@
 // From javascript_log_in_with_replit blueprint and javascript_stripe blueprint and javascript_object_storage blueprint
 import type { Express } from "express";
+import express from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated, isAdmin } from "./replitAuth";
@@ -1128,6 +1129,202 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error seeding database:", error);
       res.status(500).json({ error: "Failed to seed database", details: error instanceof Error ? error.message : "Unknown error" });
+    }
+  });
+
+  // POS Integration - Partner Promo Codes (Admin only)
+  app.get('/api/admin/promo-codes', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { businessEntityId } = req.query;
+      
+      if (businessEntityId) {
+        const codes = await storage.getPromoCodesByBusinessId(businessEntityId as string);
+        res.json(codes);
+      } else {
+        res.status(400).json({ error: "businessEntityId is required" });
+      }
+    } catch (error) {
+      console.error("Error fetching promo codes:", error);
+      res.status(500).json({ error: "Failed to fetch promo codes" });
+    }
+  });
+
+  app.post('/api/admin/promo-codes', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { businessEntityId, revenueSharePercent, customCode } = req.body;
+      
+      if (!businessEntityId || !revenueSharePercent) {
+        return res.status(400).json({ error: "businessEntityId and revenueSharePercent are required" });
+      }
+
+      const business = await storage.getBusinessEntity(businessEntityId);
+      if (!business) {
+        return res.status(404).json({ error: "Business entity not found" });
+      }
+
+      const { generatePromoCode } = await import('./utils/promoCodeGenerator');
+      const code = customCode || generatePromoCode(business.businessName);
+      
+      const existingCode = await storage.getPromoCodeByCode(code);
+      if (existingCode) {
+        return res.status(400).json({ error: "Promo code already exists" });
+      }
+
+      const promoCode = await storage.createPromoCode({
+        businessEntityId,
+        code,
+        revenueSharePercent,
+        isActive: true,
+      });
+
+      res.json(promoCode);
+    } catch (error) {
+      console.error("Error creating promo code:", error);
+      res.status(500).json({ error: "Failed to create promo code" });
+    }
+  });
+
+  app.patch('/api/admin/promo-codes/:id/deactivate', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const updated = await storage.deactivatePromoCode(id);
+      
+      if (!updated) {
+        return res.status(404).json({ error: "Promo code not found" });
+      }
+
+      res.json(updated);
+    } catch (error) {
+      console.error("Error deactivating promo code:", error);
+      res.status(500).json({ error: "Failed to deactivate promo code" });
+    }
+  });
+
+  // POS Integration - Partner Transactions (Admin only)
+  app.get('/api/admin/transactions', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { businessEntityId } = req.query;
+      
+      if (businessEntityId) {
+        const transactions = await storage.getTransactionsByBusinessId(businessEntityId as string);
+        res.json(transactions);
+      } else {
+        const allTransactions = await storage.getAllTransactions();
+        res.json(allTransactions);
+      }
+    } catch (error) {
+      console.error("Error fetching transactions:", error);
+      res.status(500).json({ error: "Failed to fetch transactions" });
+    }
+  });
+
+  app.get('/api/admin/business-revenue/:id', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { id } = req.params;
+      const stats = await storage.getBusinessRevenueStats(id);
+      
+      if (!stats) {
+        return res.status(404).json({ error: "Business entity not found" });
+      }
+
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching business revenue stats:", error);
+      res.status(500).json({ error: "Failed to fetch business revenue stats" });
+    }
+  });
+
+  // Square Webhook Endpoint (Public - requires signature verification)
+  app.post('/api/webhooks/square', express.raw({ type: 'application/json' }), async (req, res) => {
+    try {
+      const signature = req.headers['x-square-hmacsha256-signature'] as string;
+      const webhookUrl = req.headers['x-square-notification-url'] as string;
+      
+      if (!signature) {
+        console.error("Missing Square signature header");
+        return res.status(401).json({ error: "Missing signature" });
+      }
+
+      const rawBody = req.body.toString('utf8');
+      const event = JSON.parse(rawBody);
+      
+      const eventId = event.event_id;
+      const eventType = event.type;
+
+      const alreadyProcessed = await storage.isWebhookEventProcessed(eventId);
+      if (alreadyProcessed) {
+        console.log(`Webhook event ${eventId} already processed, skipping`);
+        return res.json({ received: true, message: "Event already processed" });
+      }
+
+      await storage.createWebhookEvent({
+        eventId,
+        eventType,
+        posSystem: 'square',
+        payload: event,
+        processed: false,
+      });
+
+      if (eventType === 'payment.updated' && event.data?.object?.payment) {
+        const payment = event.data.object.payment;
+        const orderId = payment.order_id;
+        const paymentId = payment.id;
+        const amount = payment.amount_money?.amount || 0;
+        const currency = payment.amount_money?.currency || 'USD';
+        const status = payment.status;
+
+        const note = payment.note || '';
+        const promoCodeMatch = note.match(/LB-[A-Z0-9]+-[A-Z0-9]+/);
+        
+        if (promoCodeMatch && status === 'COMPLETED') {
+          const promoCodeString = promoCodeMatch[0];
+          const promoCode = await storage.getPromoCodeByCode(promoCodeString);
+          
+          if (promoCode && promoCode.isActive) {
+            const { calculateRevenueShare } = await import('./utils/promoCodeGenerator');
+            const revenueShareAmount = calculateRevenueShare(amount, promoCode.revenueSharePercent);
+            
+            await storage.createTransaction({
+              businessEntityId: promoCode.businessEntityId,
+              promoCodeId: promoCode.id,
+              externalTransactionId: paymentId,
+              externalOrderId: orderId,
+              amount,
+              currency,
+              revenueShareAmount,
+              paymentStatus: 'completed',
+              posSystem: 'square',
+              metadata: { payment },
+              transactionDate: new Date(payment.created_at),
+            });
+
+            await storage.markWebhookEventProcessed(eventId, true);
+            
+            console.log(`Processed Square payment ${paymentId} for promo code ${promoCodeString}`);
+          } else {
+            console.log(`Promo code ${promoCodeString} not found or inactive`);
+          }
+        }
+      }
+
+      res.json({ received: true });
+    } catch (error) {
+      console.error("Error processing Square webhook:", error);
+      
+      if (req.body) {
+        try {
+          const rawBody = req.body.toString('utf8');
+          const event = JSON.parse(rawBody);
+          await storage.markWebhookEventProcessed(
+            event.event_id, 
+            false, 
+            error instanceof Error ? error.message : 'Unknown error'
+          );
+        } catch (e) {
+        }
+      }
+      
+      res.status(500).json({ error: "Failed to process webhook" });
     }
   });
 
