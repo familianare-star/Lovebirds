@@ -982,7 +982,7 @@ export default function Admin() {
                       </div>
                     </div>
                     
-                    <div className="flex flex-col gap-2">
+                    <div className="flex flex-col gap-2 shrink-0">
                       {contact.status === 'pending' && (
                         <>
                           <Button
@@ -990,7 +990,7 @@ export default function Admin() {
                             onClick={() => approvePartnerMutation.mutate(contact.id)}
                             disabled={approvePartnerMutation.isPending}
                             data-testid={`button-approve-partner-${contact.id}`}
-                            className="bg-teal hover:bg-teal/90"
+                            className="bg-teal hover:bg-teal/90 whitespace-nowrap"
                           >
                             <Check className="w-4 h-4 mr-1" />
                             Approve
@@ -1001,6 +1001,7 @@ export default function Admin() {
                             onClick={() => rejectPartnerMutation.mutate(contact.id)}
                             disabled={rejectPartnerMutation.isPending}
                             data-testid={`button-reject-partner-${contact.id}`}
+                            className="whitespace-nowrap"
                           >
                             <X className="w-4 h-4 mr-1" />
                             Reject
