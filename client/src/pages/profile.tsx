@@ -223,7 +223,11 @@ export default function Profile() {
           <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 mb-8">
             <div className="relative">
               <Avatar className="w-24 h-24">
-                <AvatarImage src={user.profileImageUrl || undefined} alt={`${user.firstName} ${user.lastName}`} />
+                <AvatarImage 
+                  src={user.profileImageUrl || undefined} 
+                  alt={`${user.firstName} ${user.lastName}`}
+                  className="object-cover"
+                />
                 <AvatarFallback className="text-2xl">{initials}</AvatarFallback>
               </Avatar>
               <Button
