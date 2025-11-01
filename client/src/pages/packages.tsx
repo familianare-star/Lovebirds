@@ -1,19 +1,29 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Package as PackageIcon, ShoppingCart, Heart, Star, Sparkles } from "lucide-react";
-import type { Package } from "@shared/schema";
+import type { Package, Wishlist } from "@shared/schema";
 import { SocialFooter } from "@/components/social-footer";
 import { SEO } from "@/components/SEO";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/useAuth";
 
 export default function Packages() {
   const [, setLocation] = useLocation();
+  const { toast } = useToast();
+  const { isAuthenticated } = useAuth();
 
   const { data: packages, isLoading } = useQuery<Package[]>({
     queryKey: ['/api/packages'],
+  });
+
+  const { data: wishlistData } = useQuery<{ activities: any[], packages: Array<Wishlist & { package: Package }> }>({
+    queryKey: ['/api/wishlist'],
+    enabled: isAuthenticated,
   });
 
   const formatPrice = (priceInCents: number) => {
@@ -42,6 +52,36 @@ export default function Packages() {
     const variants = ['default', 'secondary', 'outline'] as const;
     return variants[index % variants.length];
   };
+
+  const toggleWishlistMutation = useMutation({
+    mutationFn: async (packageId: string) => {
+      const packageWishlist = wishlistData?.packages || [];
+      const isInWishlist = packageWishlist.some(w => w.packageId === packageId);
+      
+      if (isInWishlist) {
+        const wishlistItem = packageWishlist.find(w => w.packageId === packageId);
+        if (wishlistItem) {
+          await apiRequest("DELETE", `/api/wishlist/${wishlistItem.id}`);
+        }
+      } else {
+        await apiRequest("POST", "/api/wishlist", { packageId });
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/wishlist'] });
+      toast({
+        title: "Success",
+        description: "Wishlist updated",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to update wishlist",
+        variant: "destructive",
+      });
+    },
+  });
 
   return (
     <div className="min-h-screen bg-background">
@@ -131,7 +171,20 @@ export default function Packages() {
                     <CardTitle className="font-serif text-xl flex-1" data-testid={`text-package-name-${pkg.id}`}>
                       {pkg.name}
                     </CardTitle>
-                    <Heart className="w-5 h-5 text-muted-foreground hover:text-primary hover:fill-primary cursor-pointer transition-colors" />
+                    {isAuthenticated && (
+                      <Heart 
+                        className={`w-5 h-5 cursor-pointer transition-colors ${
+                          wishlistData?.packages.some(w => w.packageId === pkg.id)
+                            ? 'text-primary fill-primary' 
+                            : 'text-muted-foreground hover:text-primary'
+                        }`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          toggleWishlistMutation.mutate(pkg.id);
+                        }}
+                        data-testid={`button-wishlist-package-${pkg.id}`}
+                      />
+                    )}
                   </div>
                   <CardDescription className="text-2xl font-bold bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent" data-testid={`text-package-price-${pkg.id}`}>
                     {formatPrice(pkg.price)}
