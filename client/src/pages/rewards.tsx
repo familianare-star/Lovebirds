@@ -4,14 +4,17 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Trophy, Flame, Star, Target, Clock, CheckCircle2, Award } from "lucide-react";
+import { Trophy, Flame, Star, Target, Clock, CheckCircle2, Award, Lock } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
 import { useState } from "react";
+import { useAuth } from "@/hooks/useAuth";
+import { Link } from "wouter";
 
 export default function RewardsPage() {
   const { toast } = useToast();
+  const { isAuthenticated, isLoading: authLoading } = useAuth();
 
   const { data: points } = useQuery<any>({
     queryKey: ['/api/points'],
@@ -60,6 +63,37 @@ export default function RewardsPage() {
 
   const earnedBadgeIds = new Set(userBadges.map((ub: any) => ub.badgeId));
   const availableChallengeIds = new Set(userChallenges.map((uc: any) => uc.challengeId));
+
+  // Show login prompt if not authenticated
+  if (!authLoading && !isAuthenticated) {
+    return (
+      <div className="container mx-auto p-6 max-w-3xl">
+        <Card className="mt-12">
+          <CardHeader className="text-center">
+            <div className="flex justify-center mb-4">
+              <div className="bg-primary/10 p-4 rounded-full">
+                <Lock className="h-12 w-12 text-primary" />
+              </div>
+            </div>
+            <CardTitle className="text-2xl">Log In to View Rewards</CardTitle>
+            <CardDescription className="text-base mt-2">
+              Track your achievements, earn badges, and complete challenges by logging in to your account.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-4 items-center pb-8">
+            <p className="text-sm text-muted-foreground text-center max-w-md">
+              Join Lovebirds to unlock the full experience: gamification, personalized recommendations, and exclusive rewards for completing dates!
+            </p>
+            <Link href="/">
+              <Button size="lg" data-testid="button-go-home">
+                Go to Home & Log In
+              </Button>
+            </Link>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="container mx-auto p-6 max-w-7xl">
