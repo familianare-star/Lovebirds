@@ -18,30 +18,37 @@ export default function RewardsPage() {
 
   const { data: points } = useQuery<any>({
     queryKey: ['/api/points'],
+    enabled: isAuthenticated,
   });
 
   const { data: streak } = useQuery<any>({
     queryKey: ['/api/streaks'],
+    enabled: isAuthenticated,
   });
 
   const { data: userBadges = [] } = useQuery<any[]>({
     queryKey: ['/api/badges/user'],
+    enabled: isAuthenticated,
   });
 
   const { data: allBadges = [] } = useQuery<any[]>({
     queryKey: ['/api/badges'],
+    enabled: isAuthenticated,
   });
 
   const { data: challenges = [] } = useQuery<any[]>({
     queryKey: ['/api/challenges'],
+    enabled: isAuthenticated,
   });
 
   const { data: userChallenges = [] } = useQuery<any[]>({
     queryKey: ['/api/challenges/user'],
+    enabled: isAuthenticated,
   });
 
   const { data: transactions = [] } = useQuery<any[]>({
     queryKey: ['/api/points/transactions'],
+    enabled: isAuthenticated,
   });
 
   const joinChallenge = async (challengeId: string) => {
