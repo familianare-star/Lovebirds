@@ -273,8 +273,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/wishlist', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
-      const wishlist = await storage.getWishlistWithActivities(userId);
-      res.json(wishlist);
+      const [activityWishlist, packageWishlist] = await Promise.all([
+        storage.getWishlistWithActivities(userId),
+        storage.getWishlistWithPackages(userId),
+      ]);
+      res.json({ activities: activityWishlist, packages: packageWishlist });
     } catch (error) {
       console.error("Error fetching wishlist:", error);
       res.status(500).json({ message: "Failed to fetch wishlist" });
@@ -287,8 +290,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (!user) {
         return res.status(404).json({ message: "Wishlist not found" });
       }
-      const wishlist = await storage.getWishlistWithActivities(user.id);
-      res.json(wishlist);
+      const [activityWishlist, packageWishlist] = await Promise.all([
+        storage.getWishlistWithActivities(user.id),
+        storage.getWishlistWithPackages(user.id),
+      ]);
+      res.json({ activities: activityWishlist, packages: packageWishlist });
     } catch (error) {
       console.error("Error fetching public wishlist:", error);
       res.status(500).json({ message: "Failed to fetch wishlist" });
@@ -305,9 +311,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Check for duplicates before adding
       const existingWishlist = await storage.getWishlistsByUserId(userId);
-      const isDuplicate = existingWishlist.some(item => item.activityId === data.activityId);
+      const isDuplicate = existingWishlist.some(item => 
+        (data.activityId && item.activityId === data.activityId) ||
+        (data.packageId && item.packageId === data.packageId)
+      );
       if (isDuplicate) {
-        return res.status(409).json({ message: "Activity already in wishlist" });
+        const itemType = data.activityId ? "Activity" : "Package";
+        return res.status(409).json({ message: `${itemType} already in wishlist` });
       }
       
       const wishlistItem = await storage.createWishlist(data);
