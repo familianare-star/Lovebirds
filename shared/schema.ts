@@ -91,6 +91,8 @@ export const activities = pgTable("activities", {
   timeOfDay: varchar("time_of_day", { length: 20 }),
   duration: varchar("duration", { length: 20 }),
   featured: boolean("featured").default(false).notNull(),
+  isPaid: boolean("is_paid").default(false).notNull(), // Whether activity requires payment
+  price: integer("price"), // Price in cents (null if free/isPaid=false)
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -258,6 +260,7 @@ export const packages = pgTable("packages", {
   description: text("description").notNull(),
   price: integer("price").notNull(), // Price in cents
   imageUrl: varchar("image_url", { length: 500 }),
+  imageUrls: text("image_urls").array(), // Array of up to 7 image URLs
   activityIds: text("activity_ids").array().notNull(), // Array of activity IDs included in the package
   isActive: boolean("is_active").default(true).notNull(),
   createdAt: timestamp("created_at").defaultNow(),
