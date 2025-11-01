@@ -39,6 +39,7 @@ The frontend uses React with TypeScript, Vite, and shadcn/ui components built on
 - **Packages**: Premium activity packages with name, description, price, and included activities.
 - **Suggestions**: User-submitted date ideas that can be moderated by admins.
 - **Quiz**: A 5-question personalized recommendation system dynamically scores activities based on user preferences.
+- **Wishlists**: Users can save activities to a personal wishlist with optional notes and share their wishlist publicly via a unique unguessable share token. Includes duplicate prevention and ownership verification.
 - **PWA**: Manifest.json, service worker for offline caching, app shortcuts, and network-first caching.
 
 ### System Design Choices
@@ -70,3 +71,14 @@ The frontend uses React with TypeScript, Vite, and shadcn/ui components built on
 - Developed AI description enhancer for admin activity content creation
 - Fixed critical React hook error (useAuth now properly scoped within QueryClientProvider)
 - All AI features include robust error handling and user-friendly notifications
+
+### November 2024 - Shareable Wishlist Feature
+- Implemented shareable wishlist feature allowing users to save and share favorite activities
+- Database schema: Added wishlists table with userId, activityId, notes fields and unique index on (userId, activityId)
+- Security: Added wishlistShareToken (UUID) to users table for public sharing via unguessable URLs
+- API: Created wishlist endpoints with ownership verification on mutations (add, update, delete)
+- Public sharing: Share token route `/api/wishlist/share/:shareToken` for public access
+- Frontend: WishlistManager component on profile page with share functionality
+- Frontend: Public SharedWishlist page at `/wishlist/:shareToken` for viewing shared wishlists
+- UI: Added wishlist toggle button on activity detail pages
+- Duplicate prevention: Database index and pre-insert checks prevent duplicate entries
