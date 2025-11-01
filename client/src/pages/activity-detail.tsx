@@ -7,8 +7,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Textarea } from "@/components/ui/textarea";
-import { ArrowLeft, MapPin, Heart, Star } from "lucide-react";
-import type { ActivityWithCategory, Favorite, ReviewWithUser, User } from "@shared/schema";
+import { ArrowLeft, MapPin, Heart, Star, ListPlus } from "lucide-react";
+import type { ActivityWithCategory, Favorite, Wishlist, ReviewWithUser, User } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
@@ -58,6 +58,10 @@ export default function ActivityDetail() {
     queryKey: ["/api/favorites"],
   });
 
+  const { data: wishlist = [] } = useQuery<Wishlist[]>({
+    queryKey: ["/api/wishlist"],
+  });
+
   const { data: reviews = [], isLoading: reviewsLoading } = useQuery<ReviewWithUser[]>({
     queryKey: [`/api/activities/${activityId}/reviews`],
     enabled: !!activityId,
@@ -69,6 +73,7 @@ export default function ActivityDetail() {
   });
 
   const isFavorited = favorites.some(f => f.activityId === activityId);
+  const isInWishlist = wishlist.some(w => w.activityId === activityId);
   const userReview = reviews?.find(r => r.userId === user?.id);
 
   const toggleFavoriteMutation = useMutation({
@@ -100,6 +105,46 @@ export default function ActivityDetail() {
       toast({
         title: "Error",
         description: "Failed to update favorites. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const toggleWishlistMutation = useMutation({
+    mutationFn: async () => {
+      if (isInWishlist) {
+        const wishlistItem = wishlist.find(w => w.activityId === activityId);
+        if (wishlistItem) {
+          await apiRequest("DELETE", `/api/wishlist/${wishlistItem.id}`);
+        }
+      } else {
+        await apiRequest("POST", "/api/wishlist", { activityId });
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/wishlist"] });
+      toast({
+        title: isInWishlist ? "Removed from wishlist" : "Added to wishlist",
+        description: isInWishlist 
+          ? "Activity removed from your wishlist" 
+          : "Activity added to your shareable wishlist",
+      });
+    },
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: "Failed to update wishlist. Please try again.",
         variant: "destructive",
       });
     },
@@ -252,18 +297,33 @@ export default function ActivityDetail() {
                 <ArrowLeft className="w-4 h-4" />
               </Button>
 
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => toggleFavoriteMutation.mutate()}
-                disabled={toggleFavoriteMutation.isPending}
-                className={`bg-background/80 backdrop-blur-sm hover:bg-background/90 ${
-                  isFavorited ? 'text-primary' : ''
-                }`}
-                data-testid="button-favorite-detail"
-              >
-                <Heart className={`w-4 h-4 ${isFavorited ? 'fill-current' : ''}`} />
-              </Button>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => toggleWishlistMutation.mutate()}
+                  disabled={toggleWishlistMutation.isPending}
+                  className={`bg-background/80 backdrop-blur-sm hover:bg-background/90 ${
+                    isInWishlist ? 'text-primary' : ''
+                  }`}
+                  data-testid="button-wishlist-detail"
+                >
+                  <ListPlus className={`w-4 h-4 ${isInWishlist ? 'fill-current' : ''}`} />
+                </Button>
+
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => toggleFavoriteMutation.mutate()}
+                  disabled={toggleFavoriteMutation.isPending}
+                  className={`bg-background/80 backdrop-blur-sm hover:bg-background/90 ${
+                    isFavorited ? 'text-primary' : ''
+                  }`}
+                  data-testid="button-favorite-detail"
+                >
+                  <Heart className={`w-4 h-4 ${isFavorited ? 'fill-current' : ''}`} />
+                </Button>
+              </div>
             </div>
           </div>
         </div>

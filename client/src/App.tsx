@@ -22,6 +22,7 @@ import Profile from "@/pages/profile";
 import Quiz from "@/pages/quiz";
 import Card from "@/pages/card";
 import Rewards from "@/pages/rewards";
+import SharedWishlist from "@/pages/shared-wishlist";
 import { AIChatbot } from "@/components/ai-chatbot";
 
 function Router() {
@@ -36,6 +37,7 @@ function Router() {
       <Route path="/partnership" component={Partners} />
       <Route path="/partner" component={Partners} />
       <Route path="/blog" component={Blog} />
+      <Route path="/wishlist/:shareToken" component={SharedWishlist} />
       
       {/* Show landing page when loading or not authenticated */}
       {isLoading || !isAuthenticated ? (

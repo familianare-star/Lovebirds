@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ArrowLeft, Pencil, Save, X, Camera, Upload } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { isUnauthorizedError } from "@/lib/authUtils";
+import { WishlistManager } from "@/components/wishlist-manager";
 import type { UpdateUserProfile } from "@shared/schema";
 
 export default function Profile() {
@@ -362,6 +363,13 @@ export default function Profile() {
             </div>
           )}
         </Card>
+
+        {/* Wishlist Section */}
+        {!isEditing && (
+          <Card className="p-8 mt-6">
+            <WishlistManager />
+          </Card>
+        )}
       </main>
     </div>
   );

@@ -37,6 +37,7 @@ export const users = pgTable("users", {
   profileImageUrl: varchar("profile_image_url"),
   isAdmin: boolean("is_admin").default(false).notNull(),
   isBusiness: boolean("is_business").default(false).notNull(),
+  wishlistShareToken: varchar("wishlist_share_token").unique().default(sql`gen_random_uuid()`),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -118,6 +119,25 @@ export const insertFavoriteSchema = createInsertSchema(favorites).omit({
 export type InsertFavorite = z.infer<typeof insertFavoriteSchema>;
 export type Favorite = typeof favorites.$inferSelect;
 
+// Wishlists table for shareable user wishlists
+export const wishlists = pgTable("wishlists", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  activityId: varchar("activity_id").notNull().references(() => activities.id, { onDelete: 'cascade' }),
+  notes: text("notes"),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => ({
+  uniqueUserActivity: index("wishlists_user_activity_unique").on(table.userId, table.activityId),
+}));
+
+export const insertWishlistSchema = createInsertSchema(wishlists).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertWishlist = z.infer<typeof insertWishlistSchema>;
+export type Wishlist = typeof wishlists.$inferSelect;
+
 // Relations for Drizzle ORM
 export const categoriesRelations = relations(categories, ({ many }) => ({
   activities: many(activities),
@@ -130,6 +150,7 @@ export const activitiesRelations = relations(activities, ({ one, many }) => ({
   }),
   favorites: many(favorites),
   reviews: many(reviews),
+  wishlists: many(wishlists),
 }));
 
 export const favoritesRelations = relations(favorites, ({ one }) => ({
@@ -139,6 +160,17 @@ export const favoritesRelations = relations(favorites, ({ one }) => ({
   }),
   activity: one(activities, {
     fields: [favorites.activityId],
+    references: [activities.id],
+  }),
+}));
+
+export const wishlistsRelations = relations(wishlists, ({ one }) => ({
+  user: one(users, {
+    fields: [wishlists.userId],
+    references: [users.id],
+  }),
+  activity: one(activities, {
+    fields: [wishlists.activityId],
     references: [activities.id],
   }),
 }));
@@ -180,6 +212,7 @@ export const reviewsRelations = relations(reviews, ({ one }) => ({
 export const usersRelations = relations(users, ({ many }) => ({
   favorites: many(favorites),
   reviews: many(reviews),
+  wishlists: many(wishlists),
 }));
 
 // Extended type for activity with category information

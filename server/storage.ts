@@ -4,6 +4,7 @@ import {
   categories,
   activities,
   favorites,
+  wishlists,
   reviews,
   packages,
   purchases,
@@ -38,6 +39,8 @@ import {
   type ActivityWithCategory,
   type Favorite,
   type InsertFavorite,
+  type Wishlist,
+  type InsertWishlist,
   type Review,
   type InsertReview,
   type ReviewWithUser,
@@ -101,6 +104,7 @@ import { eq, and, or, like, sql } from "drizzle-orm";
 export interface IStorage {
   // User operations (IMPORTANT: mandatory for Replit Auth)
   getUser(id: string): Promise<User | undefined>;
+  getUserByShareToken(shareToken: string): Promise<User | undefined>;
   upsertUser(user: UpsertUser): Promise<User>;
   updateUser(id: string, data: Partial<UpsertUser>): Promise<User | undefined>;
   getAllUsersWithStats(): Promise<UserWithStats[]>;
@@ -129,6 +133,13 @@ export interface IStorage {
   getFavoritesByUserId(userId: string): Promise<Favorite[]>;
   createFavorite(favorite: InsertFavorite): Promise<Favorite>;
   deleteFavorite(id: string): Promise<void>;
+  
+  // Wishlist operations
+  getWishlistsByUserId(userId: string): Promise<Wishlist[]>;
+  getWishlistWithActivities(userId: string): Promise<Array<Wishlist & { activity: ActivityWithCategory }>>;
+  createWishlist(wishlist: InsertWishlist): Promise<Wishlist>;
+  deleteWishlist(id: string): Promise<void>;
+  updateWishlistNotes(id: string, notes: string): Promise<Wishlist | undefined>;
   
   // Review operations
   getReviewsByActivityId(activityId: string): Promise<ReviewWithUser[]>;
@@ -288,6 +299,11 @@ export class DatabaseStorage implements IStorage {
   // User operations (IMPORTANT: mandatory for Replit Auth)
   async getUser(id: string): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
+  }
+
+  async getUserByShareToken(shareToken: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.wishlistShareToken, shareToken));
     return user;
   }
 
@@ -516,6 +532,74 @@ export class DatabaseStorage implements IStorage {
 
   async deleteFavorite(id: string): Promise<void> {
     await db.delete(favorites).where(eq(favorites.id, id));
+  }
+
+  // Wishlist operations
+  async getWishlistsByUserId(userId: string): Promise<Wishlist[]> {
+    return await db.select().from(wishlists).where(eq(wishlists.userId, userId));
+  }
+
+  async getWishlistWithActivities(userId: string): Promise<Array<Wishlist & { activity: ActivityWithCategory }>> {
+    const results = await db
+      .select({
+        id: wishlists.id,
+        userId: wishlists.userId,
+        activityId: wishlists.activityId,
+        notes: wishlists.notes,
+        createdAt: wishlists.createdAt,
+        activity: {
+          id: activities.id,
+          title: activities.title,
+          description: activities.description,
+          categoryId: activities.categoryId,
+          location: activities.location,
+          latitude: activities.latitude,
+          longitude: activities.longitude,
+          imageUrl: activities.imageUrl,
+          imageUrls: activities.imageUrls,
+          priceRange: activities.priceRange,
+          timeOfDay: activities.timeOfDay,
+          duration: activities.duration,
+          createdAt: activities.createdAt,
+          updatedAt: activities.updatedAt,
+        },
+        category: categories,
+      })
+      .from(wishlists)
+      .innerJoin(activities, eq(wishlists.activityId, activities.id))
+      .innerJoin(categories, eq(activities.categoryId, categories.id))
+      .where(eq(wishlists.userId, userId))
+      .orderBy(wishlists.createdAt);
+
+    return results.map(row => ({
+      id: row.id,
+      userId: row.userId,
+      activityId: row.activityId,
+      notes: row.notes,
+      createdAt: row.createdAt,
+      activity: {
+        ...row.activity,
+        category: row.category,
+      },
+    }));
+  }
+
+  async createWishlist(wishlist: InsertWishlist): Promise<Wishlist> {
+    const [newWishlist] = await db.insert(wishlists).values(wishlist).returning();
+    return newWishlist;
+  }
+
+  async deleteWishlist(id: string): Promise<void> {
+    await db.delete(wishlists).where(eq(wishlists.id, id));
+  }
+
+  async updateWishlistNotes(id: string, notes: string): Promise<Wishlist | undefined> {
+    const [updated] = await db
+      .update(wishlists)
+      .set({ notes })
+      .where(eq(wishlists.id, id))
+      .returning();
+    return updated;
   }
 
   // Review operations

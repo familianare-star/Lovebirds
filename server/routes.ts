@@ -4,7 +4,7 @@ import express from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated, isAdmin } from "./replitAuth";
-import { insertCategorySchema, insertActivitySchema, insertFavoriteSchema, insertReviewSchema, insertPackageSchema, insertSuggestionSchema, insertPartnerContactSchema, insertPartnershipTierSchema, updateUserProfileSchema, type Category } from "@shared/schema";
+import { insertCategorySchema, insertActivitySchema, insertFavoriteSchema, insertWishlistSchema, insertReviewSchema, insertPackageSchema, insertSuggestionSchema, insertPartnerContactSchema, insertPartnershipTierSchema, updateUserProfileSchema, type Category } from "@shared/schema";
 import Stripe from "stripe";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 import { ObjectPermission } from "./objectAcl";
@@ -225,6 +225,100 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting favorite:", error);
       res.status(500).json({ message: "Failed to delete favorite" });
+    }
+  });
+
+  // Wishlist routes
+  app.get('/api/wishlist', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const wishlist = await storage.getWishlistWithActivities(userId);
+      res.json(wishlist);
+    } catch (error) {
+      console.error("Error fetching wishlist:", error);
+      res.status(500).json({ message: "Failed to fetch wishlist" });
+    }
+  });
+
+  app.get('/api/wishlist/share/:shareToken', async (req, res) => {
+    try {
+      const user = await storage.getUserByShareToken(req.params.shareToken);
+      if (!user) {
+        return res.status(404).json({ message: "Wishlist not found" });
+      }
+      const wishlist = await storage.getWishlistWithActivities(user.id);
+      res.json(wishlist);
+    } catch (error) {
+      console.error("Error fetching public wishlist:", error);
+      res.status(500).json({ message: "Failed to fetch wishlist" });
+    }
+  });
+
+  app.post('/api/wishlist', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const data = insertWishlistSchema.parse({
+        ...req.body,
+        userId,
+      });
+      
+      // Check for duplicates before adding
+      const existingWishlist = await storage.getWishlistsByUserId(userId);
+      const isDuplicate = existingWishlist.some(item => item.activityId === data.activityId);
+      if (isDuplicate) {
+        return res.status(409).json({ message: "Activity already in wishlist" });
+      }
+      
+      const wishlistItem = await storage.createWishlist(data);
+      res.status(201).json(wishlistItem);
+    } catch (error) {
+      console.error("Error adding to wishlist:", error);
+      if (error instanceof Error && error.message.includes('validation')) {
+        return res.status(400).json({ message: "Invalid wishlist data" });
+      }
+      res.status(500).json({ message: "Failed to add to wishlist" });
+    }
+  });
+
+  app.patch('/api/wishlist/:id/notes', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { notes } = req.body;
+      
+      // Verify ownership
+      const userWishlist = await storage.getWishlistsByUserId(userId);
+      const item = userWishlist.find(w => w.id === req.params.id);
+      if (!item) {
+        return res.status(404).json({ message: "Wishlist item not found or unauthorized" });
+      }
+      
+      const updated = await storage.updateWishlistNotes(req.params.id, notes || '');
+      if (!updated) {
+        return res.status(404).json({ message: "Wishlist item not found" });
+      }
+      res.json(updated);
+    } catch (error) {
+      console.error("Error updating wishlist notes:", error);
+      res.status(500).json({ message: "Failed to update notes" });
+    }
+  });
+
+  app.delete('/api/wishlist/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      
+      // Verify ownership
+      const userWishlist = await storage.getWishlistsByUserId(userId);
+      const item = userWishlist.find(w => w.id === req.params.id);
+      if (!item) {
+        return res.status(404).json({ message: "Wishlist item not found or unauthorized" });
+      }
+      
+      await storage.deleteWishlist(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error removing from wishlist:", error);
+      res.status(500).json({ message: "Failed to remove from wishlist" });
     }
   });
 
