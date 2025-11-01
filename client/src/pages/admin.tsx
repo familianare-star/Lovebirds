@@ -271,8 +271,10 @@ export default function Admin() {
       await apiRequest("POST", `/api/admin/activities/${id}/toggle-featured`, {});
     },
     onSuccess: async () => {
-      await queryClient.refetchQueries({ queryKey: ["/api/activities"] });
-      await queryClient.refetchQueries({ queryKey: ["/api/activities/featured"] });
+      await queryClient.invalidateQueries({ 
+        predicate: ({ queryKey }) => 
+          typeof queryKey[0] === 'string' && queryKey[0].startsWith('/api/activities')
+      });
       toast({ title: "Success", description: "Featured status updated successfully" });
     },
     onError: (error: Error) => {
