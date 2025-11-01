@@ -58,9 +58,12 @@ export default function ActivityDetail() {
     queryKey: ["/api/favorites"],
   });
 
-  const { data: wishlist = [] } = useQuery<Wishlist[]>({
+  const { data: wishlistData } = useQuery<{ activities: any[], packages: any[] }>({
     queryKey: ["/api/wishlist"],
+    enabled: isAuthenticated,
   });
+  
+  const wishlist = wishlistData?.activities || [];
 
   const { data: reviews = [], isLoading: reviewsLoading } = useQuery<ReviewWithUser[]>({
     queryKey: [`/api/activities/${activityId}/reviews`],
