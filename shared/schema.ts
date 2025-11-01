@@ -119,6 +119,22 @@ export const insertFavoriteSchema = createInsertSchema(favorites).omit({
 export type InsertFavorite = z.infer<typeof insertFavoriteSchema>;
 export type Favorite = typeof favorites.$inferSelect;
 
+// Package Favorites table for user-saved packages
+export const packageFavorites = pgTable("package_favorites", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  packageId: varchar("package_id").notNull().references(() => packages.id, { onDelete: 'cascade' }),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertPackageFavoriteSchema = createInsertSchema(packageFavorites).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertPackageFavorite = z.infer<typeof insertPackageFavoriteSchema>;
+export type PackageFavorite = typeof packageFavorites.$inferSelect;
+
 // Wishlists table for shareable user wishlists
 export const wishlists = pgTable("wishlists", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -271,6 +287,7 @@ export type Purchase = typeof purchases.$inferSelect;
 // Relations
 export const packagesRelations = relations(packages, ({ many }) => ({
   purchases: many(purchases),
+  packageFavorites: many(packageFavorites),
 }));
 
 export const purchasesRelations = relations(purchases, ({ one }) => ({
@@ -284,10 +301,22 @@ export const purchasesRelations = relations(purchases, ({ one }) => ({
   }),
 }));
 
+export const packageFavoritesRelations = relations(packageFavorites, ({ one }) => ({
+  user: one(users, {
+    fields: [packageFavorites.userId],
+    references: [users.id],
+  }),
+  package: one(packages, {
+    fields: [packageFavorites.packageId],
+    references: [packages.id],
+  }),
+}));
+
 export const usersRelationsExtended = relations(users, ({ many }) => ({
   favorites: many(favorites),
   reviews: many(reviews),
   purchases: many(purchases),
+  packageFavorites: many(packageFavorites),
 }));
 
 // Extended type for purchase with package information

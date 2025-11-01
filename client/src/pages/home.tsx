@@ -10,7 +10,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useGeolocation } from "@/hooks/useGeolocation";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLocation } from "wouter";
-import type { Category, ActivityWithCategory, Favorite, Package } from "@shared/schema";
+import type { Category, ActivityWithCategory, Favorite, Package, PackageFavorite } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
@@ -85,6 +85,13 @@ export default function Home() {
     queryKey: ['/api/packages'],
   });
 
+  // Fetch package favorites
+  const { data: packageFavorites = [] } = useQuery<PackageFavorite[]>({
+    queryKey: ["/api/package-favorites"],
+  });
+
+  const favoritePackageIds = new Set(packageFavorites.map(f => f.packageId));
+
   const isPackagesView = selectedCategoryId === "packages";
 
   // Toggle favorite mutation with optimistic updates
@@ -155,6 +162,70 @@ export default function Home() {
 
   const handleFavoriteToggle = (activityId: string) => {
     toggleFavoriteMutation.mutate(activityId);
+  };
+
+  // Toggle package favorite mutation with optimistic updates
+  const togglePackageFavoriteMutation = useMutation({
+    mutationFn: async (packageId: string) => {
+      const isFavorited = favoritePackageIds.has(packageId);
+      if (isFavorited) {
+        const favorite = packageFavorites.find(f => f.packageId === packageId);
+        if (favorite) {
+          await apiRequest("DELETE", `/api/package-favorites/${favorite.id}`);
+        }
+      } else {
+        await apiRequest("POST", "/api/package-favorites", { packageId });
+      }
+    },
+    onMutate: async (packageId: string) => {
+      await queryClient.cancelQueries({ queryKey: ["/api/package-favorites"] });
+      
+      const previousPackageFavorites = queryClient.getQueryData<PackageFavorite[]>(["/api/package-favorites"]);
+      
+      const isFavorited = favoritePackageIds.has(packageId);
+      if (isFavorited) {
+        queryClient.setQueryData<PackageFavorite[]>(
+          ["/api/package-favorites"],
+          (old = []) => old.filter(f => f.packageId !== packageId)
+        );
+      } else {
+        queryClient.setQueryData<PackageFavorite[]>(
+          ["/api/package-favorites"],
+          (old = []) => [...old, { id: `temp-${Date.now()}`, packageId, userId: user?.id || '', createdAt: null }]
+        );
+      }
+      
+      return { previousPackageFavorites };
+    },
+    onError: (error: Error, _packageId, context) => {
+      if (context?.previousPackageFavorites) {
+        queryClient.setQueryData(["/api/package-favorites"], context.previousPackageFavorites);
+      }
+      
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "Please sign in to save favorites",
+          variant: "destructive",
+        });
+        setTimeout(() => {
+          window.location.href = "/api/login";
+        }, 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: "Could not update package favorites",
+        variant: "destructive",
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/package-favorites"] });
+    },
+  });
+
+  const handlePackageFavoriteToggle = (packageId: string) => {
+    togglePackageFavoriteMutation.mutate(packageId);
   };
 
   const handleCardClick = (activityId: string) => {
@@ -428,6 +499,22 @@ export default function Home() {
                         <CardTitle className="font-serif text-xl flex-1">
                           {pkg.name}
                         </CardTitle>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handlePackageFavoriteToggle(pkg.id);
+                          }}
+                          className="flex-shrink-0"
+                          data-testid={`button-favorite-package-${pkg.id}`}
+                        >
+                          <HeartIcon
+                            className={`w-6 h-6 transition-all ${
+                              favoritePackageIds.has(pkg.id)
+                                ? "fill-primary text-primary"
+                                : "text-muted-foreground hover:text-primary"
+                            }`}
+                          />
+                        </button>
                       </div>
                       <CardDescription className="text-2xl font-bold bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
                         ${(pkg.price / 100).toFixed(2)}

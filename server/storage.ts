@@ -4,6 +4,7 @@ import {
   categories,
   activities,
   favorites,
+  packageFavorites,
   wishlists,
   reviews,
   packages,
@@ -39,6 +40,8 @@ import {
   type ActivityWithCategory,
   type Favorite,
   type InsertFavorite,
+  type PackageFavorite,
+  type InsertPackageFavorite,
   type Wishlist,
   type InsertWishlist,
   type Review,
@@ -133,6 +136,11 @@ export interface IStorage {
   getFavoritesByUserId(userId: string): Promise<Favorite[]>;
   createFavorite(favorite: InsertFavorite): Promise<Favorite>;
   deleteFavorite(id: string): Promise<void>;
+  
+  // Package Favorite operations
+  getPackageFavoritesByUserId(userId: string): Promise<PackageFavorite[]>;
+  createPackageFavorite(favorite: InsertPackageFavorite): Promise<PackageFavorite>;
+  deletePackageFavorite(id: string): Promise<void>;
   
   // Wishlist operations
   getWishlistsByUserId(userId: string): Promise<Wishlist[]>;
@@ -547,6 +555,20 @@ export class DatabaseStorage implements IStorage {
 
   async deleteFavorite(id: string): Promise<void> {
     await db.delete(favorites).where(eq(favorites.id, id));
+  }
+
+  // Package Favorite operations
+  async getPackageFavoritesByUserId(userId: string): Promise<PackageFavorite[]> {
+    return await db.select().from(packageFavorites).where(eq(packageFavorites.userId, userId));
+  }
+
+  async createPackageFavorite(favorite: InsertPackageFavorite): Promise<PackageFavorite> {
+    const [newFavorite] = await db.insert(packageFavorites).values(favorite).returning();
+    return newFavorite;
+  }
+
+  async deletePackageFavorite(id: string): Promise<void> {
+    await db.delete(packageFavorites).where(eq(packageFavorites.id, id));
   }
 
   // Wishlist operations

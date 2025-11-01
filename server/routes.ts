@@ -4,7 +4,7 @@ import express from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, isAuthenticated, isAdmin } from "./replitAuth";
-import { insertCategorySchema, insertActivitySchema, insertFavoriteSchema, insertWishlistSchema, insertReviewSchema, insertPackageSchema, insertSuggestionSchema, insertPartnerContactSchema, insertPartnershipTierSchema, updateUserProfileSchema, type Category } from "@shared/schema";
+import { insertCategorySchema, insertActivitySchema, insertFavoriteSchema, insertPackageFavoriteSchema, insertWishlistSchema, insertReviewSchema, insertPackageSchema, insertSuggestionSchema, insertPartnerContactSchema, insertPartnershipTierSchema, updateUserProfileSchema, type Category } from "@shared/schema";
 import Stripe from "stripe";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 import { ObjectPermission } from "./objectAcl";
@@ -225,6 +225,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting favorite:", error);
       res.status(500).json({ message: "Failed to delete favorite" });
+    }
+  });
+
+  // Package Favorite routes (protected)
+  app.get('/api/package-favorites', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const packageFavorites = await storage.getPackageFavoritesByUserId(userId);
+      res.json(packageFavorites);
+    } catch (error) {
+      console.error("Error fetching package favorites:", error);
+      res.status(500).json({ message: "Failed to fetch package favorites" });
+    }
+  });
+
+  app.post('/api/package-favorites', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const data = insertPackageFavoriteSchema.parse({
+        ...req.body,
+        userId,
+      });
+      
+      const packageFavorite = await storage.createPackageFavorite(data);
+      res.status(201).json(packageFavorite);
+    } catch (error) {
+      console.error("Error creating package favorite:", error);
+      if (error instanceof Error && error.message.includes('validation')) {
+        return res.status(400).json({ message: "Invalid package favorite data" });
+      }
+      res.status(500).json({ message: "Failed to create package favorite" });
+    }
+  });
+
+  app.delete('/api/package-favorites/:id', isAuthenticated, async (req, res) => {
+    try {
+      await storage.deletePackageFavorite(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting package favorite:", error);
+      res.status(500).json({ message: "Failed to delete package favorite" });
     }
   });
 
