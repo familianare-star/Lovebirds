@@ -2,8 +2,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Package as PackageIcon, ShoppingCart } from "lucide-react";
+import { Package as PackageIcon, ShoppingCart, Heart, Star, Sparkles } from "lucide-react";
 import type { Package } from "@shared/schema";
 import { SocialFooter } from "@/components/social-footer";
 import { SEO } from "@/components/SEO";
@@ -23,23 +24,54 @@ export default function Packages() {
     setLocation(`/checkout?packageId=${packageId}`);
   };
 
+  const getPackageColor = (index: number) => {
+    const colors = [
+      'from-rose-500/20 to-pink-500/20',
+      'from-purple-500/20 to-indigo-500/20',
+      'from-blue-500/20 to-cyan-500/20',
+      'from-emerald-500/20 to-teal-500/20',
+      'from-amber-500/20 to-orange-500/20',
+      'from-red-500/20 to-rose-500/20',
+      'from-violet-500/20 to-purple-500/20',
+      'from-fuchsia-500/20 to-pink-500/20',
+    ];
+    return colors[index % colors.length];
+  };
+
+  const getBadgeVariant = (index: number) => {
+    const variants = ['default', 'secondary', 'outline'] as const;
+    return variants[index % variants.length];
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <SEO
         title="Premium Date Night Packages"
         description="Get exclusive access to curated date night experiences with our premium packages. Special bundles and deals for unforgettable dates."
       />
-      <main className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-8">
-        {/* Header */}
-        <div className="mb-8">
-          <h1 className="font-serif text-3xl sm:text-4xl font-semibold text-foreground mb-2">
-            Premium Packages
-          </h1>
-          <p className="text-muted-foreground">
-            Get exclusive access to curated date night experiences with our premium packages
-          </p>
-        </div>
+      
+      {/* Colorful Header Section */}
+      <div className="bg-gradient-to-r from-primary/10 via-accent/10 to-primary/10 border-b">
+        <main className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-8 sm:py-12">
+          <div className="text-center">
+            <div className="flex items-center justify-center gap-2 mb-3">
+              <Sparkles className="w-6 h-6 text-primary" />
+              <Badge variant="secondary" className="text-sm">
+                Premium Experiences
+              </Badge>
+              <Sparkles className="w-6 h-6 text-primary" />
+            </div>
+            <h1 className="font-serif text-4xl sm:text-5xl font-semibold text-foreground mb-3">
+              Premium Packages
+            </h1>
+            <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
+              Curated date night experiences designed to create unforgettable memories
+            </p>
+          </div>
+        </main>
+      </div>
 
+      <main className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-8 sm:py-12">
         {/* Packages Grid */}
         {isLoading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -69,44 +101,63 @@ export default function Packages() {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {packages.map(pkg => (
-              <Card key={pkg.id} className="flex flex-col" data-testid={`card-package-${pkg.id}`}>
+            {packages.map((pkg, index) => (
+              <Card 
+                key={pkg.id} 
+                className="flex flex-col overflow-hidden hover-elevate transition-all" 
+                data-testid={`card-package-${pkg.id}`}
+              >
+                {/* Colorful top accent */}
+                <div className={`h-2 bg-gradient-to-r ${getPackageColor(index)}`} />
+                
                 <CardHeader>
                   {pkg.imageUrl && (
-                    <div className="aspect-video rounded-md overflow-hidden mb-4">
+                    <div className="aspect-video rounded-md overflow-hidden mb-4 relative group">
                       <img
                         src={pkg.imageUrl}
                         alt={pkg.name}
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-cover transition-transform group-hover:scale-105"
                         data-testid={`img-package-${pkg.id}`}
                       />
+                      <div className="absolute top-2 right-2">
+                        <Badge variant={getBadgeVariant(index)} className="backdrop-blur-sm bg-background/80">
+                          <Star className="w-3 h-3 mr-1 fill-primary text-primary" />
+                          Premium
+                        </Badge>
+                      </div>
                     </div>
                   )}
-                  <CardTitle className="font-serif text-xl" data-testid={`text-package-name-${pkg.id}`}>
-                    {pkg.name}
-                  </CardTitle>
-                  <CardDescription className="text-2xl font-semibold text-primary" data-testid={`text-package-price-${pkg.id}`}>
+                  <div className="flex items-start justify-between gap-2">
+                    <CardTitle className="font-serif text-xl flex-1" data-testid={`text-package-name-${pkg.id}`}>
+                      {pkg.name}
+                    </CardTitle>
+                    <Heart className="w-5 h-5 text-muted-foreground hover:text-primary hover:fill-primary cursor-pointer transition-colors" />
+                  </div>
+                  <CardDescription className="text-2xl font-bold bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent" data-testid={`text-package-price-${pkg.id}`}>
                     {formatPrice(pkg.price)}
                   </CardDescription>
                 </CardHeader>
                 <CardContent className="flex-1">
-                  <p className="text-muted-foreground" data-testid={`text-package-description-${pkg.id}`}>
+                  <p className="text-muted-foreground leading-relaxed" data-testid={`text-package-description-${pkg.id}`}>
                     {pkg.description}
                   </p>
-                  <div className="mt-4">
-                    <p className="text-sm text-muted-foreground">
-                      Includes {pkg.activityIds.length} exclusive {pkg.activityIds.length === 1 ? 'activity' : 'activities'}
-                    </p>
+                  <div className="mt-4 pt-4 border-t">
+                    <div className="flex items-center gap-2">
+                      <Badge variant="outline" className="text-xs">
+                        <PackageIcon className="w-3 h-3 mr-1" />
+                        {pkg.activityIds.length} {pkg.activityIds.length === 1 ? 'Activity' : 'Activities'}
+                      </Badge>
+                    </div>
                   </div>
                 </CardContent>
-                <CardFooter>
+                <CardFooter className="flex gap-2">
                   <Button
                     onClick={() => handleBuyPackage(pkg.id)}
-                    className="w-full"
+                    className="flex-1"
                     data-testid={`button-buy-package-${pkg.id}`}
                   >
                     <ShoppingCart className="w-4 h-4 mr-2" />
-                    Purchase Package
+                    Purchase
                   </Button>
                 </CardFooter>
               </Card>
