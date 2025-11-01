@@ -190,9 +190,9 @@ export default function Profile() {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
-      <header className="border-b border-border bg-background sticky top-0 z-50">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+      {/* Colorful Header */}
+      <div className="bg-gradient-to-r from-primary/10 via-accent/10 to-primary/10 border-b">
+        <header className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center gap-4">
               <Button
@@ -213,12 +213,14 @@ export default function Profile() {
               Sign Out
             </Button>
           </div>
-        </div>
-      </header>
+        </header>
+      </div>
 
       {/* Main Content */}
       <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <Card className="p-8">
+        <Card className="p-8 overflow-hidden">
+          {/* Colorful top accent */}
+          <div className="h-2 bg-gradient-to-r from-rose-500/20 via-purple-500/20 to-blue-500/20 -mx-8 -mt-8 mb-8" />
           {/* Profile Header */}
           <div className="flex flex-col sm:flex-row items-center sm:items-start gap-6 mb-8">
             <div className="relative">
@@ -345,7 +347,7 @@ export default function Profile() {
             <div className="border-t border-border pt-8 mt-8">
               <h2 className="font-serif text-xl font-semibold mb-6">Account Information</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
+                <div className="p-4 rounded-lg bg-gradient-to-br from-blue-500/10 to-cyan-500/10">
                   <p className="text-sm text-muted-foreground mb-1">Member Since</p>
                   <p className="font-medium">
                     {user.createdAt ? new Date(user.createdAt).toLocaleDateString('en-US', { 
@@ -355,9 +357,9 @@ export default function Profile() {
                     }) : 'N/A'}
                   </p>
                 </div>
-                <div>
+                <div className="p-4 rounded-lg bg-gradient-to-br from-purple-500/10 to-pink-500/10">
                   <p className="text-sm text-muted-foreground mb-1">Account Type</p>
-                  <p className="font-medium">{user.isAdmin ? 'Administrator' : 'Member'}</p>
+                  <p className="font-medium">{user.isAdmin ? '⭐ Administrator' : '✨ Member'}</p>
                 </div>
               </div>
             </div>
