@@ -223,8 +223,22 @@ export default function Quiz() {
                       <div className="flex items-start justify-between mb-2">
                         <div>
                           <div className="flex items-center gap-2 mb-1">
-                            {index === 0 && <Badge variant="default">Top Match</Badge>}
-                            <Badge variant="outline">{match.score}% Match</Badge>
+                            {index === 0 && (
+                              <Badge 
+                                variant="default" 
+                                className="bg-gradient-to-r from-yellow-500 to-amber-500 text-white border-0 shadow-md"
+                              >
+                                <Star className="w-3 h-3 mr-1 fill-white" />
+                                Top Match
+                              </Badge>
+                            )}
+                            <Badge 
+                              variant="outline"
+                              className="bg-gradient-to-r from-rose-500/10 via-purple-500/10 to-blue-500/10 border-2 border-primary/30 font-bold text-primary shadow-sm"
+                            >
+                              <Heart className="w-3 h-3 mr-1 fill-primary" />
+                              {match.score}% Compatible
+                            </Badge>
                           </div>
                           <h3 className="font-serif text-xl font-semibold mb-1">
                             {match.activity.title}
