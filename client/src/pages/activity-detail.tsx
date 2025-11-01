@@ -429,6 +429,40 @@ export default function ActivityDetail() {
           </p>
         </div>
 
+        {/* Purchase Section for Paid Activities */}
+        {activity.isPaid && activity.price && (
+          <Card className="mb-12 bg-primary/5 border-primary/20">
+            <CardContent className="pt-6">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div>
+                  <h3 className="font-semibold text-lg mb-2">Purchase this Experience</h3>
+                  <p className="text-muted-foreground text-sm">
+                    Get instant access to this exclusive activity
+                  </p>
+                  <div className="mt-3">
+                    <span className="text-3xl font-bold text-primary" data-testid="text-activity-price">
+                      ${(activity.price / 100).toFixed(2)}
+                    </span>
+                  </div>
+                </div>
+                <Button 
+                  size="lg"
+                  className="w-full sm:w-auto"
+                  data-testid="button-purchase-activity"
+                  onClick={() => {
+                    toast({
+                      title: "Coming Soon",
+                      description: "Activity purchases will be available soon! For now, enjoy browsing our collection.",
+                    });
+                  }}
+                >
+                  Purchase Now
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
         {/* Ratings & Reviews Section */}
         <div className="border-t pt-8">
           <div className="flex items-center gap-4 mb-8">
