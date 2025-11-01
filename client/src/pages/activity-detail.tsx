@@ -87,10 +87,36 @@ export default function ActivityDetail() {
         await apiRequest("POST", "/api/favorites", { activityId });
       }
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/favorites"] });
+    onMutate: async () => {
+      // Cancel outgoing refetches
+      await queryClient.cancelQueries({ queryKey: ["/api/favorites"] });
+      
+      // Snapshot the previous value
+      const previousFavorites = queryClient.getQueryData(["/api/favorites"]);
+      
+      // Optimistically update the cache
+      if (isFavorited) {
+        // Remove from favorites
+        queryClient.setQueryData(
+          ["/api/favorites"],
+          (old: any = []) => old.filter((f: any) => f.activityId !== activityId)
+        );
+      } else {
+        // Add to favorites (use temporary ID)
+        queryClient.setQueryData(
+          ["/api/favorites"],
+          (old: any = []) => [...old, { id: `temp-${Date.now()}`, activityId, userId: user?.id || '', createdAt: null }]
+        );
+      }
+      
+      return { previousFavorites };
     },
-    onError: (error: Error) => {
+    onError: (error: Error, _variables, context: any) => {
+      // Rollback on error
+      if (context?.previousFavorites) {
+        queryClient.setQueryData(["/api/favorites"], context.previousFavorites);
+      }
+      
       if (isUnauthorizedError(error)) {
         toast({
           title: "Unauthorized",
@@ -107,6 +133,9 @@ export default function ActivityDetail() {
         description: "Failed to update favorites. Please try again.",
         variant: "destructive",
       });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/favorites"] });
     },
   });
 

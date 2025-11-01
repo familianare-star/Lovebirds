@@ -78,7 +78,7 @@ export default function Home() {
 
   const favoriteActivityIds = new Set(favorites.map(f => f.activityId));
 
-  // Toggle favorite mutation
+  // Toggle favorite mutation with optimistic updates
   const toggleFavoriteMutation = useMutation({
     mutationFn: async (activityId: string) => {
       const isFavorited = favoriteActivityIds.has(activityId);
@@ -91,10 +91,37 @@ export default function Home() {
         await apiRequest("POST", "/api/favorites", { activityId });
       }
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/favorites"] });
+    onMutate: async (activityId: string) => {
+      // Cancel outgoing refetches
+      await queryClient.cancelQueries({ queryKey: ["/api/favorites"] });
+      
+      // Snapshot the previous value
+      const previousFavorites = queryClient.getQueryData<Favorite[]>(["/api/favorites"]);
+      
+      // Optimistically update the cache
+      const isFavorited = favoriteActivityIds.has(activityId);
+      if (isFavorited) {
+        // Remove from favorites
+        queryClient.setQueryData<Favorite[]>(
+          ["/api/favorites"],
+          (old = []) => old.filter(f => f.activityId !== activityId)
+        );
+      } else {
+        // Add to favorites (use temporary ID)
+        queryClient.setQueryData<Favorite[]>(
+          ["/api/favorites"],
+          (old = []) => [...old, { id: `temp-${Date.now()}`, activityId, userId: user?.id || '', createdAt: null }]
+        );
+      }
+      
+      return { previousFavorites };
     },
-    onError: (error: Error) => {
+    onError: (error: Error, _activityId, context) => {
+      // Rollback on error
+      if (context?.previousFavorites) {
+        queryClient.setQueryData(["/api/favorites"], context.previousFavorites);
+      }
+      
       if (isUnauthorizedError(error)) {
         toast({
           title: "Unauthorized",
@@ -111,6 +138,9 @@ export default function Home() {
         description: "Could not update favorites",
         variant: "destructive",
       });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/favorites"] });
     },
   });
 
