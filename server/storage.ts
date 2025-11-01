@@ -145,6 +145,7 @@ export interface IStorage {
   // Wishlist operations
   getWishlistsByUserId(userId: string): Promise<Wishlist[]>;
   getWishlistWithActivities(userId: string): Promise<Array<Wishlist & { activity: ActivityWithCategory }>>;
+  getWishlistWithPackages(userId: string): Promise<Array<Wishlist & { package: Package }>>;
   createWishlist(wishlist: InsertWishlist): Promise<Wishlist>;
   deleteWishlist(id: string): Promise<void>;
   updateWishlistNotes(id: string, notes: string): Promise<Wishlist | undefined>;
@@ -582,6 +583,7 @@ export class DatabaseStorage implements IStorage {
         id: wishlists.id,
         userId: wishlists.userId,
         activityId: wishlists.activityId,
+        packageId: wishlists.packageId,
         notes: wishlists.notes,
         createdAt: wishlists.createdAt,
         activity: {
@@ -612,12 +614,40 @@ export class DatabaseStorage implements IStorage {
       id: row.id,
       userId: row.userId,
       activityId: row.activityId,
+      packageId: row.packageId,
       notes: row.notes,
       createdAt: row.createdAt,
       activity: {
         ...row.activity,
         category: row.category,
       },
+    }));
+  }
+
+  async getWishlistWithPackages(userId: string): Promise<Array<Wishlist & { package: Package }>> {
+    const results = await db
+      .select({
+        id: wishlists.id,
+        userId: wishlists.userId,
+        activityId: wishlists.activityId,
+        packageId: wishlists.packageId,
+        notes: wishlists.notes,
+        createdAt: wishlists.createdAt,
+        package: packages,
+      })
+      .from(wishlists)
+      .innerJoin(packages, eq(wishlists.packageId, packages.id))
+      .where(eq(wishlists.userId, userId))
+      .orderBy(wishlists.createdAt);
+
+    return results.map(row => ({
+      id: row.id,
+      userId: row.userId,
+      activityId: row.activityId,
+      packageId: row.packageId,
+      notes: row.notes,
+      createdAt: row.createdAt,
+      package: row.package,
     }));
   }
 

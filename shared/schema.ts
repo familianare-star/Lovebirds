@@ -135,21 +135,26 @@ export const insertPackageFavoriteSchema = createInsertSchema(packageFavorites).
 export type InsertPackageFavorite = z.infer<typeof insertPackageFavoriteSchema>;
 export type PackageFavorite = typeof packageFavorites.$inferSelect;
 
-// Wishlists table for shareable user wishlists
+// Wishlists table for shareable user wishlists (supports both activities and packages)
 export const wishlists = pgTable("wishlists", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
-  activityId: varchar("activity_id").notNull().references(() => activities.id, { onDelete: 'cascade' }),
+  activityId: varchar("activity_id").references(() => activities.id, { onDelete: 'cascade' }),
+  packageId: varchar("package_id").references(() => packages.id, { onDelete: 'cascade' }),
   notes: text("notes"),
   createdAt: timestamp("created_at").defaultNow(),
 }, (table) => ({
   uniqueUserActivity: index("wishlists_user_activity_unique").on(table.userId, table.activityId),
+  uniqueUserPackage: index("wishlists_user_package_unique").on(table.userId, table.packageId),
 }));
 
 export const insertWishlistSchema = createInsertSchema(wishlists).omit({
   id: true,
   createdAt: true,
-});
+}).refine(
+  (data) => (data.activityId && !data.packageId) || (!data.activityId && data.packageId),
+  { message: "Either activityId or packageId must be provided, but not both" }
+);
 
 export type InsertWishlist = z.infer<typeof insertWishlistSchema>;
 export type Wishlist = typeof wishlists.$inferSelect;
@@ -188,6 +193,10 @@ export const wishlistsRelations = relations(wishlists, ({ one }) => ({
   activity: one(activities, {
     fields: [wishlists.activityId],
     references: [activities.id],
+  }),
+  package: one(packages, {
+    fields: [wishlists.packageId],
+    references: [packages.id],
   }),
 }));
 
