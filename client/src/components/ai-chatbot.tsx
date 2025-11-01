@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { ScrollArea } from '@/components/ui/scroll-area';
 import { Sparkles, Send, X, MessageCircle } from 'lucide-react';
 import { apiRequest } from '@/lib/queryClient';
 import { useToast } from '@/hooks/use-toast';
@@ -83,7 +84,7 @@ export function AIChatbot() {
         </Button>
       </CardHeader>
       <CardContent className="flex-1 flex flex-col p-3 sm:p-4 gap-3 sm:gap-4 min-h-0">
-        <div className="flex-1 overflow-y-auto pr-2 sm:pr-4">
+        <ScrollArea className="flex-1 pr-2 sm:pr-4">
           <div className="space-y-3 sm:space-y-4">
             {messages.map((msg, idx) => (
               <div
@@ -111,7 +112,7 @@ export function AIChatbot() {
             )}
             <div ref={messagesEndRef} />
           </div>
-        </div>
+        </ScrollArea>
         <div className="flex gap-2 shrink-0">
           <Input
             value={input}
