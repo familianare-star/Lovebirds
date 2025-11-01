@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
-import { Search, Heart as HeartIcon, Package as PackageIcon, Lightbulb, User, Sparkles, Trophy } from "lucide-react";
+import { Search, Heart as HeartIcon, Package as PackageIcon, Lightbulb, User, Sparkles, Trophy, Menu, LogOut, Shield } from "lucide-react";
 import logoUrl from "@assets/generated_images/Lovebirds_heart_logo_transparent_3f490442.png";
 import { CategoryPills } from "@/components/category-pills";
 import { ActivityCard } from "@/components/activity-card";
@@ -22,6 +22,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { SocialFooter } from "@/components/social-footer";
 import { SEO } from "@/components/SEO";
 
@@ -142,86 +149,48 @@ export default function Home() {
               <span className="font-serif text-lg sm:text-xl font-semibold">Lovebirds</span>
             </div>
             
-            <div className="flex items-center gap-1 sm:gap-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setLocation("/rewards")}
-                data-testid="button-nav-rewards"
-                className="px-2 sm:px-3"
-              >
-                <Trophy className="w-4 h-4" />
-                <span className="hidden sm:inline ml-2">{"Rewards"}</span>
-              </Button>
-              
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setLocation("/favorites")}
-                data-testid="button-nav-favorites"
-                className="px-2 sm:px-3"
-              >
-                <HeartIcon className="w-4 h-4" />
-                <span className="hidden sm:inline ml-2">{"Favorites"}</span>
-              </Button>
-              
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setLocation("/packages")}
-                data-testid="button-nav-packages"
-                className="px-2 sm:px-3"
-              >
-                <PackageIcon className="w-4 h-4" />
-                <span className="hidden sm:inline ml-2">{"Packages"}</span>
-              </Button>
-              
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setLocation("/suggest")}
-                data-testid="button-nav-suggest"
-                className="px-2 sm:px-3"
-              >
-                <Lightbulb className="w-4 h-4" />
-                <span className="hidden sm:inline ml-2">{"Suggest"}</span>
-              </Button>
-              
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setLocation("/profile")}
-                data-testid="button-nav-profile"
-                className="px-2 sm:px-3"
-              >
-                <User className="w-4 h-4" />
-                <span className="hidden sm:inline ml-2">{"Profile"}</span>
-              </Button>
-              
-              {user?.isAdmin && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setLocation("/admin")}
-                  data-testid="button-nav-admin"
-                  className="px-2 sm:px-3"
-                >
-                  <span className="hidden sm:inline">{"Admin"}</span>
-                  <span className="sm:hidden">{"Admin"}</span>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="ghost" size="sm" data-testid="button-nav-menu">
+                  <Menu className="w-5 h-5" />
+                  <span className="ml-2 hidden sm:inline">Menu</span>
                 </Button>
-              )}
-              
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => window.location.href = '/api/logout'}
-                data-testid="button-logout"
-                className="px-2 sm:px-3"
-              >
-                <span className="hidden sm:inline">{"Sign Out"}</span>
-                <span className="sm:hidden">{"Sign Out"}</span>
-              </Button>
-            </div>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuItem onClick={() => setLocation("/rewards")} data-testid="menu-item-rewards">
+                  <Trophy className="w-4 h-4 mr-2" />
+                  Rewards
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setLocation("/favorites")} data-testid="menu-item-favorites">
+                  <HeartIcon className="w-4 h-4 mr-2" />
+                  Favorites
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setLocation("/packages")} data-testid="menu-item-packages">
+                  <PackageIcon className="w-4 h-4 mr-2" />
+                  Packages
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setLocation("/suggest")} data-testid="menu-item-suggest">
+                  <Lightbulb className="w-4 h-4 mr-2" />
+                  Suggest
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => setLocation("/profile")} data-testid="menu-item-profile">
+                  <User className="w-4 h-4 mr-2" />
+                  Profile
+                </DropdownMenuItem>
+                {user?.isAdmin && (
+                  <DropdownMenuItem onClick={() => setLocation("/admin")} data-testid="menu-item-admin">
+                    <Shield className="w-4 h-4 mr-2" />
+                    Admin
+                  </DropdownMenuItem>
+                )}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => window.location.href = '/api/logout'} data-testid="menu-item-logout">
+                  <LogOut className="w-4 h-4 mr-2" />
+                  Sign Out
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
       </header>
