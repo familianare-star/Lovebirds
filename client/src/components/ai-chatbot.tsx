@@ -1,8 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { Sparkles, Send, X, MessageCircle } from 'lucide-react';
 import { apiRequest } from '@/lib/queryClient';
 import { useToast } from '@/hooks/use-toast';
@@ -23,6 +22,12 @@ export function AIChatbot() {
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  // Auto-scroll to bottom when messages change
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, isLoading]);
 
   const handleSend = async () => {
     if (!input.trim() || isLoading) return;
@@ -78,7 +83,7 @@ export function AIChatbot() {
         </Button>
       </CardHeader>
       <CardContent className="flex-1 flex flex-col p-3 sm:p-4 gap-3 sm:gap-4 min-h-0">
-        <ScrollArea className="flex-1 pr-2 sm:pr-4">
+        <div className="flex-1 overflow-y-auto pr-2 sm:pr-4">
           <div className="space-y-3 sm:space-y-4">
             {messages.map((msg, idx) => (
               <div
@@ -104,8 +109,9 @@ export function AIChatbot() {
                 </div>
               </div>
             )}
+            <div ref={messagesEndRef} />
           </div>
-        </ScrollArea>
+        </div>
         <div className="flex gap-2 shrink-0">
           <Input
             value={input}
