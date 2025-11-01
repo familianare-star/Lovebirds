@@ -5,9 +5,17 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Heart, Share2, Trash2, MapPin, Copy, Check, Package as PackageIcon } from "lucide-react";
+import { Heart, Share2, Trash2, MapPin, Copy, Check, Package as PackageIcon, Mail, MessageSquare } from "lucide-react";
+import { SiFacebook, SiX } from "react-icons/si";
 import { useAuth } from "@/hooks/useAuth";
 import type { Activity, Category, Wishlist, Package } from "@shared/schema";
 
@@ -56,10 +64,19 @@ export function WishlistManager({ showShareButton = true }: WishlistManagerProps
     },
   });
 
-  const handleShare = async () => {
-    if (!user || !user.wishlistShareToken) return;
-    
-    const shareUrl = `${window.location.origin}/wishlist/${user.wishlistShareToken}`;
+  const getShareUrl = () => {
+    if (!user || !user.wishlistShareToken) return '';
+    return `${window.location.origin}/wishlist/${user.wishlistShareToken}`;
+  };
+
+  const getShareText = () => {
+    const itemCount = totalItems;
+    return `Check out my Lovebirds wishlist with ${itemCount} amazing date ${itemCount === 1 ? 'idea' : 'ideas'}!`;
+  };
+
+  const handleCopyLink = async () => {
+    const shareUrl = getShareUrl();
+    if (!shareUrl) return;
     
     try {
       await navigator.clipboard.writeText(shareUrl);
@@ -76,6 +93,61 @@ export function WishlistManager({ showShareButton = true }: WishlistManagerProps
         variant: "destructive",
       });
     }
+  };
+
+  const handleNativeShare = async () => {
+    const shareUrl = getShareUrl();
+    const shareText = getShareText();
+    
+    if (!shareUrl) return;
+    
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: 'My Lovebirds Wishlist',
+          text: shareText,
+          url: shareUrl,
+        });
+        toast({
+          title: "Shared!",
+          description: "Thanks for sharing your wishlist",
+        });
+      } catch (error) {
+        // User cancelled or share failed
+        if ((error as Error).name !== 'AbortError') {
+          handleCopyLink();
+        }
+      }
+    } else {
+      handleCopyLink();
+    }
+  };
+
+  const handleShareFacebook = () => {
+    const shareUrl = getShareUrl();
+    if (!shareUrl) return;
+    window.open(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`, '_blank');
+  };
+
+  const handleShareTwitter = () => {
+    const shareUrl = getShareUrl();
+    const shareText = getShareText();
+    if (!shareUrl) return;
+    window.open(`https://twitter.com/intent/tweet?url=${encodeURIComponent(shareUrl)}&text=${encodeURIComponent(shareText)}`, '_blank');
+  };
+
+  const handleShareEmail = () => {
+    const shareUrl = getShareUrl();
+    const shareText = getShareText();
+    if (!shareUrl) return;
+    window.location.href = `mailto:?subject=${encodeURIComponent('Check out my Lovebirds wishlist!')}&body=${encodeURIComponent(`${shareText}\n\n${shareUrl}`)}`;
+  };
+
+  const handleShareSMS = () => {
+    const shareUrl = getShareUrl();
+    const shareText = getShareText();
+    if (!shareUrl) return;
+    window.location.href = `sms:?&body=${encodeURIComponent(`${shareText} ${shareUrl}`)}`;
   };
 
   if (isLoading) {
@@ -98,23 +170,54 @@ export function WishlistManager({ showShareButton = true }: WishlistManagerProps
           </Badge>
         </div>
         {showShareButton && totalItems > 0 && (
-          <Button
-            variant="outline"
-            onClick={handleShare}
-            data-testid="button-share-wishlist"
-          >
-            {copied ? (
-              <>
-                <Check className="w-4 h-4 mr-2" />
-                Copied!
-              </>
-            ) : (
-              <>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="outline"
+                data-testid="button-share-wishlist"
+              >
                 <Share2 className="w-4 h-4 mr-2" />
                 Share Wishlist
-              </>
-            )}
-          </Button>
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuItem onClick={handleNativeShare} data-testid="menu-item-share-native">
+                <Share2 className="w-4 h-4 mr-2" />
+                Share...
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={handleShareFacebook} data-testid="menu-item-share-facebook">
+                <SiFacebook className="w-4 h-4 mr-2" />
+                Share on Facebook
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={handleShareTwitter} data-testid="menu-item-share-twitter">
+                <SiX className="w-4 h-4 mr-2" />
+                Share on X (Twitter)
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={handleShareEmail} data-testid="menu-item-share-email">
+                <Mail className="w-4 h-4 mr-2" />
+                Share via Email
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={handleShareSMS} data-testid="menu-item-share-sms">
+                <MessageSquare className="w-4 h-4 mr-2" />
+                Share via Text
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={handleCopyLink} data-testid="menu-item-copy-link">
+                {copied ? (
+                  <>
+                    <Check className="w-4 h-4 mr-2" />
+                    Copied!
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-4 h-4 mr-2" />
+                    Copy Link
+                  </>
+                )}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         )}
       </div>
 
