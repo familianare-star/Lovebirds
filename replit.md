@@ -34,9 +34,9 @@ The frontend uses React with TypeScript, Vite, and shadcn/ui components built on
 - **Admin Features**: Admin dashboard includes CRUD operations for categories and activities, filter metadata management, user suggestion moderation with AI assistance, a members CRM, and database seeding.
 
 ### Feature Specifications
-- **Activities**: Include title, description, location (with latitude/longitude for proximity sorting), multiple images, category, price range, time of day, and duration.
+- **Activities**: Include title, description, location (with latitude/longitude for proximity sorting), multiple images (up to 7), category, price range, time of day, and duration. Activities can be free or paid (Groupon-style) with `isPaid` boolean flag and `price` in cents for individual purchases.
 - **Reviews**: User reviews with star ratings and optional comments.
-- **Packages**: Premium activity packages with name, description, price, and included activities.
+- **Packages**: Premium activity packages with name, description, price, and included activities. Support multiple images (up to 7) with image gallery navigation on detail pages.
 - **Suggestions**: User-submitted date ideas that can be moderated by admins.
 - **Quiz**: A 5-question personalized recommendation system dynamically scores activities based on user preferences.
 - **Wishlists**: Users can save activities to a personal wishlist with optional notes and share their wishlist publicly via a unique unguessable share token. Includes duplicate prevention and ownership verification.
@@ -62,6 +62,14 @@ The frontend uses React with TypeScript, Vite, and shadcn/ui components built on
 -   **Object Storage**: Replit Object Storage (for multi-image uploads)
 
 ## Recent Updates
+
+### November 2024 - Package Detail Pages & Paid Activities
+- **Package Detail Pages**: Created comprehensive package detail view at `/package/:id` with image gallery navigation (up to 7 images), included activities list, wishlist integration, and social sharing
+- **Multi-Image Support**: Added `imageUrls` array column to packages table supporting up to 7 images per package
+- **Paid Activities (Groupon-style)**: Activities now support individual purchases with `isPaid` boolean and `price` integer (in cents) fields
+- **Admin UI Enhancements**: Added payment controls to activity form (isPaid checkbox and price input) with clear UI for managing paid/free activities
+- **Package Navigation**: Made package cards clickable to navigate to detail pages
+- **Social Sharing**: Enhanced package and wishlist sharing with Facebook, Twitter, Email, SMS, Web Share API, and copy link functionality
 
 ### November 2024 - AI Integration Enhancement
 - Implemented comprehensive AI features using Replit AI Integrations (OpenAI GPT-4o-mini)
