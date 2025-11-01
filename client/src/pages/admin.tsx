@@ -118,6 +118,8 @@ export default function Admin() {
     priceRange: "",
     timeOfDay: "",
     duration: "",
+    isPaid: false,
+    price: undefined as number | undefined,
   });
 
   // Category form state
@@ -159,6 +161,8 @@ export default function Admin() {
       priceRange: "",
       timeOfDay: "",
       duration: "",
+      isPaid: false,
+      price: undefined,
     });
     setEditingActivity(null);
   };
@@ -625,6 +629,8 @@ export default function Admin() {
       priceRange: activity.priceRange || "",
       timeOfDay: activity.timeOfDay || "",
       duration: activity.duration || "",
+      isPaid: activity.isPaid || false,
+      price: activity.price ?? undefined,
     });
     setActivityDialogOpen(true);
   };
@@ -1797,9 +1803,57 @@ export default function Admin() {
                       )}
                     </div>
                   </div>
+                  
+                  {/* Payment Fields */}
+                  <div className="space-y-4 p-4 rounded-md bg-muted/30 border">
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-0.5">
+                        <Label htmlFor="activity-is-paid" className="text-base font-semibold">Paid Activity (Groupon-style)</Label>
+                        <p className="text-sm text-muted-foreground">
+                          Enable if this activity requires payment to purchase
+                        </p>
+                      </div>
+                      <input
+                        type="checkbox"
+                        id="activity-is-paid"
+                        checked={activityForm.isPaid}
+                        onChange={(e) => setActivityForm({ 
+                          ...activityForm, 
+                          isPaid: e.target.checked,
+                          price: e.target.checked ? activityForm.price : undefined
+                        })}
+                        className="h-4 w-4"
+                        data-testid="checkbox-activity-is-paid"
+                      />
+                    </div>
+                    {activityForm.isPaid && (
+                      <div>
+                        <Label htmlFor="activity-actual-price">Price (in dollars)</Label>
+                        <Input
+                          id="activity-actual-price"
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          value={activityForm.price ? (activityForm.price / 100).toFixed(2) : ""}
+                          onChange={(e) => {
+                            const dollars = parseFloat(e.target.value) || 0;
+                            const cents = Math.round(dollars * 100);
+                            setActivityForm({ ...activityForm, price: cents });
+                          }}
+                          placeholder="e.g., 29.99"
+                          data-testid="input-activity-price"
+                          required={activityForm.isPaid}
+                        />
+                        <p className="text-xs text-muted-foreground mt-1">
+                          Enter the purchase price for this activity
+                        </p>
+                      </div>
+                    )}
+                  </div>
+
                   <div className="grid grid-cols-3 gap-4">
                     <div>
-                      <Label htmlFor="activity-price">Price Range</Label>
+                      <Label htmlFor="activity-price">Price Range (Display Only)</Label>
                       <Select
                         value={activityForm.priceRange}
                         onValueChange={(value) => setActivityForm({ ...activityForm, priceRange: value })}
