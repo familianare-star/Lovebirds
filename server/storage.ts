@@ -128,8 +128,10 @@ export interface IStorage {
     duration?: string;
   }): Promise<ActivityWithCategory[]>;
   getActivity(id: string): Promise<ActivityWithCategory | undefined>;
+  getFeaturedActivity(): Promise<ActivityWithCategory | undefined>;
   createActivity(activity: InsertActivity): Promise<Activity>;
   updateActivity(id: string, activity: InsertActivity): Promise<Activity | undefined>;
+  toggleActivityFeatured(id: string): Promise<Activity | undefined>;
   deleteActivity(id: string): Promise<void>;
   
   // Favorite operations
@@ -537,6 +539,42 @@ export class DatabaseStorage implements IStorage {
       .set({ ...activityData, updatedAt: new Date() })
       .where(eq(activities.id, id))
       .returning();
+    return updated;
+  }
+
+  async getFeaturedActivity(): Promise<ActivityWithCategory | undefined> {
+    const [result] = await db
+      .select({
+        activity: activities,
+        category: categories,
+      })
+      .from(activities)
+      .leftJoin(categories, eq(activities.categoryId, categories.id))
+      .where(eq(activities.featured, true))
+      .limit(1);
+
+    if (!result) return undefined;
+
+    return {
+      ...result.activity,
+      category: result.category!,
+    };
+  }
+
+  async toggleActivityFeatured(id: string): Promise<Activity | undefined> {
+    // First, unfeature any currently featured activity
+    await db
+      .update(activities)
+      .set({ featured: false })
+      .where(eq(activities.featured, true));
+
+    // Then feature the selected activity
+    const [updated] = await db
+      .update(activities)
+      .set({ featured: true, updatedAt: new Date() })
+      .where(eq(activities.id, id))
+      .returning();
+    
     return updated;
   }
 

@@ -90,6 +90,7 @@ export const activities = pgTable("activities", {
   priceRange: varchar("price_range", { length: 20 }),
   timeOfDay: varchar("time_of_day", { length: 20 }),
   duration: varchar("duration", { length: 20 }),
+  featured: boolean("featured").default(false).notNull(),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

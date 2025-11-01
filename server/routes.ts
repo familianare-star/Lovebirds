@@ -174,6 +174,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get featured activity
+  app.get('/api/activities/featured', async (req, res) => {
+    try {
+      const featured = await storage.getFeaturedActivity();
+      res.json(featured || null);
+    } catch (error) {
+      console.error("Error fetching featured activity:", error);
+      res.status(500).json({ message: "Failed to fetch featured activity" });
+    }
+  });
+
   app.get('/api/activities/:id', async (req, res) => {
     try {
       const activity = await storage.getActivity(req.params.id);
@@ -530,6 +541,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Invalid activity data" });
       }
       res.status(500).json({ message: "Failed to update activity" });
+    }
+  });
+
+  // Toggle featured status for activity
+  app.post('/api/admin/activities/:id/toggle-featured', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const activity = await storage.toggleActivityFeatured(req.params.id);
+      if (!activity) {
+        return res.status(404).json({ message: "Activity not found" });
+      }
+      res.json(activity);
+    } catch (error) {
+      console.error("Error toggling featured status:", error);
+      res.status(500).json({ message: "Failed to toggle featured status" });
     }
   });
 
