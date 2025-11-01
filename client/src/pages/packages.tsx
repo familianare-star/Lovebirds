@@ -144,7 +144,8 @@ export default function Packages() {
             {packages.map((pkg, index) => (
               <Card 
                 key={pkg.id} 
-                className="flex flex-col overflow-hidden hover-elevate transition-all" 
+                className="flex flex-col overflow-hidden hover-elevate transition-all cursor-pointer" 
+                onClick={() => setLocation(`/package/${pkg.id}`)}
                 data-testid={`card-package-${pkg.id}`}
               >
                 {/* Colorful top accent */}
@@ -205,7 +206,10 @@ export default function Packages() {
                 </CardContent>
                 <CardFooter className="flex gap-2">
                   <Button
-                    onClick={() => handleBuyPackage(pkg.id)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleBuyPackage(pkg.id);
+                    }}
                     className="flex-1"
                     data-testid={`button-buy-package-${pkg.id}`}
                   >

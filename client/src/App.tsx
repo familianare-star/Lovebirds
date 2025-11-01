@@ -14,6 +14,7 @@ import ActivityDetail from "@/pages/activity-detail";
 import Favorites from "@/pages/favorites";
 import Admin from "@/pages/admin";
 import Packages from "@/pages/packages";
+import PackageDetail from "@/pages/package-detail";
 import Checkout from "@/pages/checkout";
 import Suggest from "@/pages/suggest";
 import Partners from "@/pages/partners";
@@ -51,6 +52,7 @@ function Router() {
           <Route path="/favorites" component={Favorites} />
           <Route path="/rewards" component={Rewards} />
           <Route path="/packages" component={Packages} />
+          <Route path="/package/:id" component={PackageDetail} />
           <Route path="/checkout" component={Checkout} />
           <Route path="/suggest" component={Suggest} />
           <Route path="/profile" component={Profile} />
