@@ -22,7 +22,6 @@ import Profile from "@/pages/profile";
 import Quiz from "@/pages/quiz";
 import Card from "@/pages/card";
 import Rewards from "@/pages/rewards";
-import Itineraries from "@/pages/itineraries";
 import { AIChatbot } from "@/components/ai-chatbot";
 
 function Router() {
@@ -49,7 +48,6 @@ function Router() {
           <Route path="/activity/:id" component={ActivityDetail} />
           <Route path="/favorites" component={Favorites} />
           <Route path="/rewards" component={Rewards} />
-          <Route path="/itineraries" component={Itineraries} />
           <Route path="/packages" component={Packages} />
           <Route path="/checkout" component={Checkout} />
           <Route path="/suggest" component={Suggest} />
