@@ -1,11 +1,13 @@
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
+import { Package as PackageIcon } from "lucide-react";
 import type { Category } from "@shared/schema";
 
 interface CategoryPillsProps {
   categories: Category[];
   selectedCategoryId: string | null;
   onCategorySelect: (categoryId: string | null) => void;
+  showPackages?: boolean;
 }
 
 const getCategoryColor = (categoryName: string, isSelected: boolean) => {
@@ -34,7 +36,9 @@ const getCategoryColor = (categoryName: string, isSelected: boolean) => {
   return "bg-primary text-primary-foreground";
 };
 
-export function CategoryPills({ categories, selectedCategoryId, onCategorySelect }: CategoryPillsProps) {
+export function CategoryPills({ categories, selectedCategoryId, onCategorySelect, showPackages = false }: CategoryPillsProps) {
+  const isPackagesSelected = selectedCategoryId === "packages";
+  
   return (
     <ScrollArea className="w-full whitespace-nowrap">
       <div className="flex gap-2 pb-2">
@@ -62,6 +66,21 @@ export function CategoryPills({ categories, selectedCategoryId, onCategorySelect
             </Badge>
           );
         })}
+        {showPackages && (
+          <Badge
+            variant="secondary"
+            className={`cursor-pointer px-4 py-2 hover-elevate active-elevate-2 ${
+              isPackagesSelected 
+                ? "bg-gradient-to-r from-amber-500 to-orange-500 text-white border-0" 
+                : "bg-secondary text-secondary-foreground"
+            }`}
+            onClick={() => onCategorySelect("packages")}
+            data-testid="badge-category-packages"
+          >
+            <PackageIcon className="w-3 h-3 mr-1" />
+            Packages
+          </Badge>
+        )}
       </div>
       <ScrollBar orientation="horizontal" />
     </ScrollArea>

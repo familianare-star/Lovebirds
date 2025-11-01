@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
-import { Search, Heart as HeartIcon, Package as PackageIcon, Lightbulb, User, Sparkles, Trophy, Menu, LogOut, Shield } from "lucide-react";
+import { Search, Heart as HeartIcon, Package as PackageIcon, Lightbulb, User, Sparkles, Trophy, Menu, LogOut, Shield, ShoppingCart, Star } from "lucide-react";
 import logoUrl from "@assets/generated_images/Lovebirds_heart_logo_transparent_3f490442.png";
 import { CategoryPills } from "@/components/category-pills";
 import { ActivityCard } from "@/components/activity-card";
@@ -10,11 +10,13 @@ import { useAuth } from "@/hooks/useAuth";
 import { useGeolocation } from "@/hooks/useGeolocation";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLocation } from "wouter";
-import type { Category, ActivityWithCategory, Favorite } from "@shared/schema";
+import type { Category, ActivityWithCategory, Favorite, Package } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useMutation } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { isUnauthorizedError } from "@/lib/authUtils";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import {
   Select,
   SelectContent,
@@ -77,6 +79,13 @@ export default function Home() {
   });
 
   const favoriteActivityIds = new Set(favorites.map(f => f.activityId));
+
+  // Fetch packages
+  const { data: packages = [], isLoading: packagesLoading } = useQuery<Package[]>({
+    queryKey: ['/api/packages'],
+  });
+
+  const isPackagesView = selectedCategoryId === "packages";
 
   // Toggle favorite mutation with optimistic updates
   const toggleFavoriteMutation = useMutation({
@@ -280,10 +289,12 @@ export default function Home() {
               categories={categories}
               selectedCategoryId={selectedCategoryId}
               onCategorySelect={setSelectedCategoryId}
+              showPackages={true}
             />
           )}
 
-          {/* Filter Dropdowns */}
+          {/* Filter Dropdowns - Hidden when viewing packages */}
+          {!isPackagesView && (
           <div className="flex flex-wrap gap-2 sm:gap-3 mt-4">
             <div className="w-full sm:w-40">
               <Select value={priceRange} onValueChange={setPriceRange}>
@@ -345,10 +356,111 @@ export default function Home() {
               </Button>
             )}
           </div>
+          )}
         </div>
 
-        {/* Activities Grid */}
-        {activitiesLoading ? (
+        {/* Packages Grid */}
+        {isPackagesView ? (
+          packagesLoading ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {[1, 2, 3].map(i => (
+                <Card key={i}>
+                  <CardHeader>
+                    <Skeleton className="h-48 w-full mb-4" />
+                    <Skeleton className="h-6 w-3/4 mb-2" />
+                    <Skeleton className="h-4 w-1/2" />
+                  </CardHeader>
+                  <CardContent>
+                    <Skeleton className="h-20 w-full" />
+                  </CardContent>
+                  <CardFooter>
+                    <Skeleton className="h-10 w-full" />
+                  </CardFooter>
+                </Card>
+              ))}
+            </div>
+          ) : packages.length === 0 ? (
+            <div className="text-center py-16">
+              <PackageIcon className="w-16 h-16 mx-auto mb-4 text-muted-foreground/30" />
+              <h3 className="font-serif text-xl font-medium mb-2">No packages available</h3>
+              <p className="text-muted-foreground">
+                Check back soon for exciting date night packages
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {packages.map((pkg, index) => {
+                const getPackageColor = (idx: number) => {
+                  const colors = [
+                    'from-rose-500/20 to-pink-500/20',
+                    'from-purple-500/20 to-indigo-500/20',
+                    'from-blue-500/20 to-cyan-500/20',
+                    'from-emerald-500/20 to-teal-500/20',
+                  ];
+                  return colors[idx % colors.length];
+                };
+
+                return (
+                  <Card 
+                    key={pkg.id} 
+                    className="flex flex-col overflow-hidden hover-elevate transition-all" 
+                    data-testid={`card-package-${pkg.id}`}
+                  >
+                    <div className={`h-2 bg-gradient-to-r ${getPackageColor(index)}`} />
+                    
+                    <CardHeader>
+                      {pkg.imageUrl && (
+                        <div className="aspect-video rounded-md overflow-hidden mb-4 relative group">
+                          <img
+                            src={pkg.imageUrl}
+                            alt={pkg.name}
+                            className="w-full h-full object-cover transition-transform group-hover:scale-105"
+                          />
+                          <div className="absolute top-2 right-2">
+                            <Badge variant="secondary" className="backdrop-blur-sm bg-background/80">
+                              <Star className="w-3 h-3 mr-1 fill-primary text-primary" />
+                              Premium
+                            </Badge>
+                          </div>
+                        </div>
+                      )}
+                      <div className="flex items-start justify-between gap-2">
+                        <CardTitle className="font-serif text-xl flex-1">
+                          {pkg.name}
+                        </CardTitle>
+                      </div>
+                      <CardDescription className="text-2xl font-bold bg-gradient-to-r from-primary to-primary/70 bg-clip-text text-transparent">
+                        ${(pkg.price / 100).toFixed(2)}
+                      </CardDescription>
+                    </CardHeader>
+                    <CardContent className="flex-1">
+                      <p className="text-muted-foreground leading-relaxed">
+                        {pkg.description}
+                      </p>
+                      <div className="mt-4 pt-4 border-t">
+                        <Badge variant="outline" className="text-xs">
+                          <PackageIcon className="w-3 h-3 mr-1" />
+                          {pkg.activityIds.length} {pkg.activityIds.length === 1 ? 'Activity' : 'Activities'}
+                        </Badge>
+                      </div>
+                    </CardContent>
+                    <CardFooter className="flex gap-2">
+                      <Button
+                        onClick={() => setLocation(`/checkout?packageId=${pkg.id}`)}
+                        className="flex-1"
+                        data-testid={`button-buy-package-${pkg.id}`}
+                      >
+                        <ShoppingCart className="w-4 h-4 mr-2" />
+                        Purchase
+                      </Button>
+                    </CardFooter>
+                  </Card>
+                );
+              })}
+            </div>
+          )
+        ) : (
+        activitiesLoading ? (
           <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-6">
             {[1, 2, 3, 4, 5, 6].map(i => (
               <div key={i} className="space-y-4">
@@ -378,7 +490,8 @@ export default function Home() {
               />
             ))}
           </div>
-        )}
+        ))
+        }
       </main>
       
       <SocialFooter />
