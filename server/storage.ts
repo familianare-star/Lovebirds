@@ -637,6 +637,7 @@ export class DatabaseStorage implements IStorage {
           priceRange: activities.priceRange,
           timeOfDay: activities.timeOfDay,
           duration: activities.duration,
+          featured: activities.featured,
           createdAt: activities.createdAt,
           updatedAt: activities.updatedAt,
         },

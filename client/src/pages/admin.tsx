@@ -34,7 +34,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Pencil, Trash2, ArrowLeft, MapPin, Lightbulb, User, Building2, Check, X, ArrowUp, ArrowDown, Package, DollarSign, CreditCard, TrendingUp, Copy } from "lucide-react";
+import { Plus, Pencil, Trash2, ArrowLeft, MapPin, Lightbulb, User, Building2, Check, X, ArrowUp, ArrowDown, Package, DollarSign, CreditCard, TrendingUp, Copy, Star } from "lucide-react";
 import type { Category, ActivityWithCategory, InsertActivity, InsertCategory, SuggestionWithUser, UserWithStats, PartnerContactWithUser, PartnershipTier, InsertPartnershipTier, BusinessEntity } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { isUnauthorizedError } from "@/lib/authUtils";
@@ -263,6 +263,29 @@ export default function Admin() {
         return;
       }
       toast({ title: "Error", description: "Failed to delete activity", variant: "destructive" });
+    },
+  });
+
+  const toggleFeaturedMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest("POST", `/api/admin/activities/${id}/toggle-featured`, {});
+    },
+    onSuccess: async () => {
+      await queryClient.refetchQueries({ queryKey: ["/api/activities"] });
+      await queryClient.refetchQueries({ queryKey: ["/api/activities/featured"] });
+      toast({ title: "Success", description: "Featured status updated successfully" });
+    },
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => window.location.href = "/api/login", 500);
+        return;
+      }
+      toast({ title: "Error", description: "Failed to update featured status", variant: "destructive" });
     },
   });
 
@@ -1870,7 +1893,15 @@ export default function Admin() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-4 mb-2">
                       <div className="flex-1 min-w-0">
-                        <h3 className="font-serif text-lg font-medium mb-1 truncate">{activity.title}</h3>
+                        <div className="flex items-center gap-2 mb-1">
+                          <h3 className="font-serif text-lg font-medium truncate">{activity.title}</h3>
+                          {activity.featured && (
+                            <Badge className="bg-primary text-primary-foreground flex-shrink-0" data-testid={`badge-featured-${activity.id}`}>
+                              <Star className="w-3 h-3 mr-1 fill-current" />
+                              Featured
+                            </Badge>
+                          )}
+                        </div>
                         <div className="flex items-center gap-2 mb-2">
                           <Badge variant="secondary">{activity.category.name}</Badge>
                           <span className="text-sm text-muted-foreground flex items-center gap-1">
@@ -1880,6 +1911,16 @@ export default function Admin() {
                         </div>
                       </div>
                       <div className="flex gap-1 flex-shrink-0">
+                        <Button
+                          size="icon"
+                          variant={activity.featured ? "default" : "ghost"}
+                          onClick={() => toggleFeaturedMutation.mutate(activity.id)}
+                          disabled={toggleFeaturedMutation.isPending}
+                          title={activity.featured ? "Remove from featured" : "Mark as featured"}
+                          data-testid={`button-toggle-featured-${activity.id}`}
+                        >
+                          <Star className={activity.featured ? "w-4 h-4 fill-current" : "w-4 h-4"} />
+                        </Button>
                         <Button
                           size="icon"
                           variant="ghost"
