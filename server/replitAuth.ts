@@ -176,3 +176,18 @@ export const isAdmin: RequestHandler = async (req, res, next) => {
 
   return next();
 };
+
+export const isBusiness: RequestHandler = async (req, res, next) => {
+  const user = req.user as any;
+
+  if (!req.isAuthenticated() || !user.claims?.sub) {
+    return res.status(401).json({ message: "Unauthorized" });
+  }
+
+  const dbUser = await storage.getUser(user.claims.sub);
+  if (!dbUser || !dbUser.isBusiness) {
+    return res.status(403).json({ message: "Forbidden: Business access required" });
+  }
+
+  return next();
+};

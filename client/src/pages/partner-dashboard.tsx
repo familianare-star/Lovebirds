@@ -1,0 +1,468 @@
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { useAuth } from "@/hooks/useAuth";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { Building2, TrendingUp, Tag, DollarSign, Users, BarChart3, Edit, Save, X } from "lucide-react";
+import { useState, useEffect } from "react";
+import type { BusinessEntity, PartnerPromoCode, PartnerTransaction } from "@shared/schema";
+
+export default function PartnerDashboard() {
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const [isEditing, setIsEditing] = useState(false);
+  const [formData, setFormData] = useState({
+    businessName: "",
+    businessType: "",
+    location: "",
+    website: "",
+    description: "",
+    contactEmail: "",
+    contactPhone: "",
+  });
+
+  // Fetch business entity
+  const { data: business, isLoading: businessLoading } = useQuery<BusinessEntity>({
+    queryKey: ["/api/partner/business"],
+    enabled: !!user?.isBusiness,
+  });
+
+  // Fetch promo codes
+  const { data: promoCodes = [], isLoading: promoCodesLoading } = useQuery<PartnerPromoCode[]>({
+    queryKey: ["/api/partner/promo-codes"],
+    enabled: !!user?.isBusiness && !!business,
+  });
+
+  // Fetch transactions
+  const { data: transactions = [], isLoading: transactionsLoading } = useQuery<PartnerTransaction[]>({
+    queryKey: ["/api/partner/transactions"],
+    enabled: !!user?.isBusiness && !!business,
+  });
+
+  // Fetch revenue stats
+  const { data: revenueStats } = useQuery<{
+    totalRevenue: number;
+    revenueShare: number;
+    transactionCount: number;
+  }>({
+    queryKey: ["/api/partner/revenue-stats"],
+    enabled: !!user?.isBusiness && !!business,
+  });
+
+  // Update business mutation
+  const updateBusinessMutation = useMutation({
+    mutationFn: async (data: Partial<BusinessEntity>) => {
+      return await apiRequest("PATCH", "/api/partner/business", data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/partner/business"] });
+      toast({
+        title: "Success",
+        description: "Business profile updated successfully",
+      });
+      setIsEditing(false);
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to update business profile",
+        variant: "destructive",
+      });
+    },
+  });
+
+  // Initialize form data when business loads (useEffect to prevent render loop)
+  useEffect(() => {
+    if (business) {
+      setFormData({
+        businessName: business.businessName || "",
+        businessType: business.businessType || "",
+        location: business.location || "",
+        website: business.website || "",
+        description: business.description || "",
+        contactEmail: business.contactEmail || "",
+        contactPhone: business.contactPhone || "",
+      });
+    }
+  }, [business]);
+
+  const handleSave = () => {
+    updateBusinessMutation.mutate(formData);
+  };
+
+  const handleCancel = () => {
+    if (business) {
+      setFormData({
+        businessName: business.businessName || "",
+        businessType: business.businessType || "",
+        location: business.location || "",
+        website: business.website || "",
+        description: business.description || "",
+        contactEmail: business.contactEmail || "",
+        contactPhone: business.contactPhone || "",
+      });
+    }
+    setIsEditing(false);
+  };
+
+  if (!user?.isBusiness) {
+    return (
+      <div className="container mx-auto px-4 py-16 text-center">
+        <h1 className="font-serif text-3xl font-semibold mb-4">Access Denied</h1>
+        <p className="text-muted-foreground">This page is only accessible to business partners.</p>
+      </div>
+    );
+  }
+
+  if (businessLoading) {
+    return (
+      <div className="container mx-auto px-4 py-16 text-center">
+        <p className="text-muted-foreground">Loading dashboard...</p>
+      </div>
+    );
+  }
+
+  if (!business) {
+    return (
+      <div className="container mx-auto px-4 py-16 text-center">
+        <h1 className="font-serif text-3xl font-semibold mb-4">No Business Found</h1>
+        <p className="text-muted-foreground">Your business entity hasn't been set up yet. Please contact support.</p>
+      </div>
+    );
+  }
+
+  const activePromoCodes = promoCodes.filter(code => code.isActive);
+  const totalUsage = transactions.length;
+  const displayRevenue = revenueStats?.totalRevenue || 0;
+  const displayRevenueShare = revenueStats?.revenueShare || 0;
+
+  return (
+    <div className="min-h-screen bg-background">
+      {/* Header */}
+      <div className="bg-gradient-to-r from-primary/10 to-primary/5 border-b">
+        <div className="container mx-auto px-4 py-8">
+          <div className="flex items-center justify-between flex-wrap gap-4">
+            <div>
+              <h1 className="font-serif text-3xl font-semibold mb-2" data-testid="text-business-name">
+                {business.businessName}
+              </h1>
+              <p className="text-muted-foreground">Partner Dashboard</p>
+            </div>
+            <Badge variant="default" className="text-sm">
+              Active Partner
+            </Badge>
+          </div>
+        </div>
+      </div>
+
+      {/* Stats Overview */}
+      <div className="container mx-auto px-4 py-8">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+          <Card data-testid="card-total-revenue">
+            <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Total Revenue</CardTitle>
+              <DollarSign className="w-4 h-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold" data-testid="text-revenue">
+                ${(displayRevenue / 100).toFixed(2)}
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">
+                Generated through bookings
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card data-testid="card-revenue-share">
+            <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Your Earnings</CardTitle>
+              <TrendingUp className="w-4 h-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold" data-testid="text-earnings">
+                ${(displayRevenueShare / 100).toFixed(2)}
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">
+                Revenue share earned
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card data-testid="card-promo-codes">
+            <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Active Promo Codes</CardTitle>
+              <Tag className="w-4 h-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold" data-testid="text-promo-count">
+                {activePromoCodes.length}
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">
+                Available for customers
+              </p>
+            </CardContent>
+          </Card>
+
+          <Card data-testid="card-total-bookings">
+            <CardHeader className="flex flex-row items-center justify-between gap-2 space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Total Bookings</CardTitle>
+              <Users className="w-4 h-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold" data-testid="text-bookings">
+                {totalUsage}
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">
+                Via promo codes
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Tabs for different sections */}
+        <Tabs defaultValue="overview" className="w-full">
+          <TabsList className="grid w-full grid-cols-3">
+            <TabsTrigger value="overview" data-testid="tab-overview">
+              <Building2 className="w-4 h-4 mr-2" />
+              Business Profile
+            </TabsTrigger>
+            <TabsTrigger value="promo-codes" data-testid="tab-promo-codes">
+              <Tag className="w-4 h-4 mr-2" />
+              Promo Codes
+            </TabsTrigger>
+            <TabsTrigger value="transactions" data-testid="tab-transactions">
+              <BarChart3 className="w-4 h-4 mr-2" />
+              Transactions
+            </TabsTrigger>
+          </TabsList>
+
+          {/* Business Profile Tab */}
+          <TabsContent value="overview" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <div className="flex items-center justify-between flex-wrap gap-4">
+                  <div>
+                    <CardTitle>Business Information</CardTitle>
+                    <CardDescription>Manage your business profile and contact details</CardDescription>
+                  </div>
+                  {!isEditing ? (
+                    <Button onClick={() => setIsEditing(true)} data-testid="button-edit-profile">
+                      <Edit className="w-4 h-4 mr-2" />
+                      Edit Profile
+                    </Button>
+                  ) : (
+                    <div className="flex gap-2">
+                      <Button onClick={handleSave} disabled={updateBusinessMutation.isPending} data-testid="button-save-profile">
+                        <Save className="w-4 h-4 mr-2" />
+                        Save
+                      </Button>
+                      <Button variant="outline" onClick={handleCancel} data-testid="button-cancel-edit">
+                        <X className="w-4 h-4 mr-2" />
+                        Cancel
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="businessName">Business Name</Label>
+                    <Input
+                      id="businessName"
+                      value={formData.businessName}
+                      onChange={(e) => setFormData({ ...formData, businessName: e.target.value })}
+                      disabled={!isEditing}
+                      data-testid="input-business-name"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="businessType">Business Type</Label>
+                    <Input
+                      id="businessType"
+                      value={formData.businessType}
+                      onChange={(e) => setFormData({ ...formData, businessType: e.target.value })}
+                      disabled={!isEditing}
+                      data-testid="input-business-type"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="location">Location</Label>
+                    <Input
+                      id="location"
+                      value={formData.location}
+                      onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+                      disabled={!isEditing}
+                      data-testid="input-location"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="website">Website</Label>
+                    <Input
+                      id="website"
+                      type="url"
+                      value={formData.website}
+                      onChange={(e) => setFormData({ ...formData, website: e.target.value })}
+                      disabled={!isEditing}
+                      data-testid="input-website"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="contactEmail">Contact Email</Label>
+                    <Input
+                      id="contactEmail"
+                      type="email"
+                      value={formData.contactEmail}
+                      onChange={(e) => setFormData({ ...formData, contactEmail: e.target.value })}
+                      disabled={!isEditing}
+                      data-testid="input-contact-email"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="contactPhone">Contact Phone</Label>
+                    <Input
+                      id="contactPhone"
+                      type="tel"
+                      value={formData.contactPhone}
+                      onChange={(e) => setFormData({ ...formData, contactPhone: e.target.value })}
+                      disabled={!isEditing}
+                      data-testid="input-contact-phone"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <Label htmlFor="description">Business Description</Label>
+                  <Textarea
+                    id="description"
+                    value={formData.description}
+                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                    disabled={!isEditing}
+                    rows={4}
+                    data-testid="input-description"
+                  />
+                </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Promo Codes Tab */}
+          <TabsContent value="promo-codes" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Your Promo Codes</CardTitle>
+                <CardDescription>
+                  Share these codes with customers to track bookings and earn revenue share
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {promoCodesLoading ? (
+                  <p className="text-muted-foreground">Loading promo codes...</p>
+                ) : promoCodes.length === 0 ? (
+                  <div className="text-center py-8">
+                    <Tag className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
+                    <p className="text-muted-foreground">No promo codes available yet.</p>
+                    <p className="text-sm text-muted-foreground mt-2">
+                      Contact support to request promo codes for your business.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {promoCodes.map((code) => (
+                      <Card key={code.id} className="p-4" data-testid={`card-promo-${code.code}`}>
+                        <div className="flex items-center justify-between flex-wrap gap-4">
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2 mb-1">
+                              <code className="text-lg font-mono font-bold" data-testid={`text-code-${code.code}`}>
+                                {code.code}
+                              </code>
+                              {code.isActive ? (
+                                <Badge variant="default">Active</Badge>
+                              ) : (
+                                <Badge variant="secondary">Inactive</Badge>
+                              )}
+                            </div>
+                            <p className="text-sm text-muted-foreground">
+                              Revenue Share: {code.revenueSharePercent}%
+                            </p>
+                          </div>
+                          <div className="text-right">
+                            <p className="text-sm text-muted-foreground">
+                              Created {new Date(code.createdAt!).toLocaleDateString()}
+                            </p>
+                          </div>
+                        </div>
+                      </Card>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Transactions Tab */}
+          <TabsContent value="transactions" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Transaction History</CardTitle>
+                <CardDescription>View all bookings made with your promo codes</CardDescription>
+              </CardHeader>
+              <CardContent>
+                {transactionsLoading ? (
+                  <p className="text-muted-foreground">Loading transactions...</p>
+                ) : transactions.length === 0 ? (
+                  <div className="text-center py-8">
+                    <BarChart3 className="w-12 h-12 mx-auto mb-4 text-muted-foreground" />
+                    <p className="text-muted-foreground">No transactions yet.</p>
+                    <p className="text-sm text-muted-foreground mt-2">
+                      Transactions will appear here when customers use your promo codes.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {transactions.map((transaction) => (
+                      <Card key={transaction.id} className="p-4" data-testid={`card-transaction-${transaction.id}`}>
+                        <div className="flex items-center justify-between flex-wrap gap-4">
+                          <div className="flex-1">
+                            <p className="font-medium mb-1" data-testid={`text-transaction-id-${transaction.id}`}>
+                              Transaction #{transaction.externalTransactionId || transaction.id}
+                            </p>
+                            <p className="text-sm text-muted-foreground">
+                              {new Date(transaction.transactionDate!).toLocaleString()}
+                            </p>
+                          </div>
+                          <div className="text-right">
+                            <p className="font-bold text-lg">
+                              ${(transaction.amount / 100).toFixed(2)}
+                            </p>
+                            {transaction.revenueShareAmount && (
+                              <p className="text-sm text-muted-foreground">
+                                Your share: ${(transaction.revenueShareAmount / 100).toFixed(2)}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                      </Card>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
+      </div>
+    </div>
+  );
+}

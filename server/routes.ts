@@ -3,7 +3,7 @@ import type { Express } from "express";
 import express from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { setupAuth, isAuthenticated, isAdmin } from "./replitAuth";
+import { setupAuth, isAuthenticated, isAdmin, isBusiness } from "./replitAuth";
 import { insertCategorySchema, insertActivitySchema, insertFavoriteSchema, insertPackageFavoriteSchema, insertWishlistSchema, insertReviewSchema, insertPackageSchema, insertSuggestionSchema, insertPartnerContactSchema, insertPartnershipTierSchema, updateUserProfileSchema, type Category } from "@shared/schema";
 import Stripe from "stripe";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
@@ -2403,6 +2403,107 @@ When suggesting activities, mention they can browse the Activities page to find 
     } catch (error) {
       console.error("AI date ideas error:", error);
       res.status(500).json({ error: 'Failed to generate date ideas' });
+    }
+  });
+
+  // ===== PARTNER DASHBOARD ROUTES =====
+  // Get partner's business entity
+  app.get('/api/partner/business', isAuthenticated, isBusiness, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const business = await storage.getBusinessEntityByUserId(userId);
+      
+      if (!business) {
+        return res.status(404).json({ message: "Business entity not found" });
+      }
+      
+      res.json(business);
+    } catch (error) {
+      console.error("Error fetching business entity:", error);
+      res.status(500).json({ message: "Failed to fetch business entity" });
+    }
+  });
+
+  // Get partner's promo codes
+  app.get('/api/partner/promo-codes', isAuthenticated, isBusiness, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const business = await storage.getBusinessEntityByUserId(userId);
+      
+      if (!business) {
+        return res.status(404).json({ message: "Business entity not found" });
+      }
+      
+      const promoCodes = await storage.getPromoCodesByBusinessId(business.id);
+      res.json(promoCodes);
+    } catch (error) {
+      console.error("Error fetching promo codes:", error);
+      res.status(500).json({ message: "Failed to fetch promo codes" });
+    }
+  });
+
+  // Get partner's transactions
+  app.get('/api/partner/transactions', isAuthenticated, isBusiness, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const business = await storage.getBusinessEntityByUserId(userId);
+      
+      if (!business) {
+        return res.status(404).json({ message: "Business entity not found" });
+      }
+      
+      const transactions = await storage.getTransactionsByBusinessId(business.id);
+      res.json(transactions);
+    } catch (error) {
+      console.error("Error fetching transactions:", error);
+      res.status(500).json({ message: "Failed to fetch transactions" });
+    }
+  });
+
+  // Get partner's revenue stats
+  app.get('/api/partner/revenue-stats', isAuthenticated, isBusiness, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const business = await storage.getBusinessEntityByUserId(userId);
+      
+      if (!business) {
+        return res.status(404).json({ message: "Business entity not found" });
+      }
+      
+      const stats = await storage.getBusinessRevenueStats(business.id);
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching revenue stats:", error);
+      res.status(500).json({ message: "Failed to fetch revenue stats" });
+    }
+  });
+
+  // Update partner's business profile
+  app.patch('/api/partner/business', isAuthenticated, isBusiness, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const business = await storage.getBusinessEntityByUserId(userId);
+      
+      if (!business) {
+        return res.status(404).json({ message: "Business entity not found" });
+      }
+      
+      const { businessName, businessType, location, website, description, contactEmail, contactPhone } = req.body;
+      
+      const updated = await storage.updateBusinessEntity(business.id, {
+        businessName,
+        businessType,
+        location,
+        website,
+        description,
+        contactEmail,
+        contactPhone,
+      });
+      
+      res.json(updated);
+    } catch (error) {
+      console.error("Error updating business entity:", error);
+      res.status(500).json({ message: "Failed to update business entity" });
     }
   });
 

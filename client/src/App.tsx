@@ -24,6 +24,7 @@ import Quiz from "@/pages/quiz";
 import Card from "@/pages/card";
 import Rewards from "@/pages/rewards";
 import SharedWishlist from "@/pages/shared-wishlist";
+import PartnerDashboard from "@/pages/partner-dashboard";
 import { AIChatbot } from "@/components/ai-chatbot";
 
 function Router() {
@@ -56,6 +57,7 @@ function Router() {
           <Route path="/checkout" component={Checkout} />
           <Route path="/suggest" component={Suggest} />
           <Route path="/profile" component={Profile} />
+          <Route path="/partner-dashboard" component={PartnerDashboard} />
           <Route path="/admin" component={Admin} />
         </>
       )}

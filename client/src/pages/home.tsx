@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
-import { Search, Heart as HeartIcon, Package as PackageIcon, Lightbulb, User, Sparkles, Trophy, Menu, LogOut, Shield, ShoppingCart, Star, MapPin, Bookmark } from "lucide-react";
+import { Search, Heart as HeartIcon, Package as PackageIcon, Lightbulb, User, Sparkles, Trophy, Menu, LogOut, Shield, ShoppingCart, Star, MapPin, Bookmark, Building2 } from "lucide-react";
 import logoUrl from "@assets/generated_images/Lovebirds_heart_logo_transparent_3f490442.png";
 import { CategoryPills } from "@/components/category-pills";
 import { ActivityCard } from "@/components/activity-card";
@@ -293,6 +293,12 @@ export default function Home() {
                   <User className="w-4 h-4 mr-2" />
                   Profile
                 </DropdownMenuItem>
+                {user?.isBusiness && (
+                  <DropdownMenuItem onClick={() => setLocation("/partner-dashboard")} data-testid="menu-item-partner-dashboard">
+                    <Building2 className="w-4 h-4 mr-2" />
+                    Partner Dashboard
+                  </DropdownMenuItem>
+                )}
                 {user?.isAdmin && (
                   <DropdownMenuItem onClick={() => setLocation("/admin")} data-testid="menu-item-admin">
                     <Shield className="w-4 h-4 mr-2" />
