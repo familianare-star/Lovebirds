@@ -32,6 +32,7 @@ The frontend uses React with TypeScript, Vite, and shadcn/ui components built on
 - **Push Notifications**: System for challenge reminders, streak notifications, badge unlocks, and mystery date reveals.
 - **SEO & Analytics**: Comprehensive SEO with dynamic meta tags, Open Graph tags, Schema.org structured data, and Google Analytics 4 integration.
 - **Admin Features**: Admin dashboard includes CRUD operations for categories and activities, filter metadata management, user suggestion moderation with AI assistance, a members CRM, and database seeding.
+- **Partner Dashboard**: Business partners have a dedicated dashboard showing revenue analytics, promo code management, transaction history, and editable business profile. Accessible only to users with `isBusiness` flag through protected routes.
 
 ### Feature Specifications
 - **Activities**: Include title, description, location (with latitude/longitude for proximity sorting), multiple images (up to 7), category, price range, time of day, and duration. Activities can be free or paid (Groupon-style) with `isPaid` boolean flag and `price` in cents for individual purchases.
@@ -62,6 +63,21 @@ The frontend uses React with TypeScript, Vite, and shadcn/ui components built on
 -   **Object Storage**: Replit Object Storage (for multi-image uploads)
 
 ## Recent Updates
+
+### November 2, 2024 - Partner Dashboard Launch
+- **Complete Partner Dashboard**: Built comprehensive dashboard for business partners at `/partner-dashboard`
+  - Analytics overview: Total revenue, earnings, active promo codes, total bookings
+  - Tabbed interface: Business Profile (editable), Promo Codes (view all), Transactions (view history)
+  - Security: `isBusiness` middleware protects all partner routes (mirrors `isAdmin` pattern)
+  - Navigation: Menu item conditionally shown for business users
+- **Backend Partner API**: Five new partner-specific endpoints
+  - `GET /api/partner/business` - Get authenticated partner's business entity
+  - `GET /api/partner/promo-codes` - Get partner's promo codes
+  - `GET /api/partner/transactions` - Get partner's transaction history
+  - `GET /api/partner/revenue-stats` - Get revenue statistics
+  - `PATCH /api/partner/business` - Update business profile
+- **Critical Bug Fix**: Fixed infinite render loop in partner dashboard form initialization using `useEffect`
+- **Design**: Professional UI matching admin panel aesthetics with responsive mobile support
 
 ### November 2024 - Package Detail Pages & Paid Activities
 - **Package Detail Pages**: Created comprehensive package detail view at `/package/:id` with image gallery navigation (up to 7 images), included activities list, wishlist integration, and social sharing
