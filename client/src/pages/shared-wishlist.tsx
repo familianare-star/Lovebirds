@@ -134,9 +134,9 @@ export default function SharedWishlist() {
                       data-testid={`card-wishlist-item-${item.id}`}
                     >
                       <div className="flex gap-4">
-                        {item.activity.imageUrl && (
+                        {(item.activity.imageUrl || (item.activity.imageUrls && item.activity.imageUrls.length > 0)) && (
                           <img
-                            src={item.activity.imageUrl}
+                            src={item.activity.imageUrl || item.activity.imageUrls![0]}
                             alt={item.activity.title}
                             className="w-24 h-24 sm:w-32 sm:h-32 object-cover rounded-md shrink-0"
                             data-testid={`img-activity-${item.activityId}`}

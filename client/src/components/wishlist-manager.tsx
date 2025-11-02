@@ -249,9 +249,9 @@ export function WishlistManager({ showShareButton = true }: WishlistManagerProps
               activityWishlist.map((item) => (
                 <Card key={item.id} className="p-4 hover-elevate" data-testid={`card-wishlist-item-${item.id}`}>
                   <div className="flex gap-4">
-                    {item.activity.imageUrl && (
+                    {(item.activity.imageUrl || (item.activity.imageUrls && item.activity.imageUrls.length > 0)) && (
                       <img
-                        src={item.activity.imageUrl}
+                        src={item.activity.imageUrl || item.activity.imageUrls![0]}
                         alt={item.activity.title}
                         className="w-24 h-24 object-cover rounded-md shrink-0"
                         data-testid={`img-activity-${item.activityId}`}
