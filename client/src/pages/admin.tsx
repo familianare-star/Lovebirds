@@ -1097,7 +1097,7 @@ export default function Admin() {
                 <Card key={tier.id} className="p-6" data-testid={`tier-${tier.id}`}>
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex-1">
-                      <div className="flex items-center gap-3 mb-2">
+                      <div className="flex flex-wrap items-center gap-2 mb-3">
                         <h3 className="font-serif text-lg font-medium">{tier.name}</h3>
                         {tier.badgeLabel && (
                           <Badge variant="default">{tier.badgeLabel}</Badge>
