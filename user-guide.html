@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lovebirds App - User Guide</title>
+    <style>
+        @media print {
+            body { margin: 0; padding: 20mm; }
+            .page-break { page-break-before: always; }
+            @page { margin: 20mm; }
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 40px 20px;
+            background: #fff;
+        }
+        
+        h1 {
+            color: #e91e63;
+            border-bottom: 3px solid #e91e63;
+            padding-bottom: 10px;
+            margin-top: 0;
+        }
+        
+        h2 {
+            color: #d81b60;
+            margin-top: 30px;
+            border-left: 4px solid #e91e63;
+            padding-left: 15px;
+        }
+        
+        h3 {
+            color: #c2185b;
+            margin-top: 20px;
+        }
+        
+        .toc {
+            background: #f5f5f5;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 30px 0;
+        }
+        
+        .toc h2 {
+            margin-top: 0;
+            border-left: none;
+        }
+        
+        .toc ul {
+            list-style: none;
+            padding-left: 0;
+        }
+        
+        .toc li {
+            margin: 8px 0;
+        }
+        
+        .toc a {
+            color: #e91e63;
+            text-decoration: none;
+        }
+        
+        .toc a:hover {
+            text-decoration: underline;
+        }
+        
+        .feature-box {
+            background: #fff3e0;
+            border-left: 4px solid #ff9800;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 4px;
+        }
+        
+        .important-box {
+            background: #ffebee;
+            border-left: 4px solid #e91e63;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 4px;
+        }
+        
+        .tip-box {
+            background: #e8f5e9;
+            border-left: 4px solid #4caf50;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 4px;
+        }
+        
+        code {
+            background: #f5f5f5;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+            color: #c7254e;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: left;
+        }
+        
+        th {
+            background: #e91e63;
+            color: white;
+        }
+        
+        tr:nth-child(even) {
+            background: #f9f9f9;
+        }
+        
+        ul, ol {
+            margin: 15px 0;
+        }
+        
+        li {
+            margin: 8px 0;
+        }
+        
+        .footer {
+            margin-top: 50px;
+            padding-top: 20px;
+            border-top: 2px solid #e91e63;
+            text-align: center;
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .header-logo {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .header-logo h1 {
+            font-size: 48px;
+            margin-bottom: 10px;
+            border: none;
+        }
+        
+        .subtitle {
+            color: #666;
+            font-size: 18px;
+            text-align: center;
+            margin-bottom: 40px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header-logo">
+        <h1>❤️ Lovebirds</h1>
+        <p class="subtitle">Complete User Guide</p>
+    </div>
+
+    <div class="toc">
+        <h2>Table of Contents</h2>
+        <ul>
+            <li><a href="#overview">1. Overview</a></li>
+            <li><a href="#getting-started">2. Getting Started</a></li>
+            <li><a href="#user-features">3. User Features</a></li>
+            <li><a href="#premium-features">4. Premium Features ($9.99/month)</a></li>
+            <li><a href="#gamification">5. Gamification & Rewards</a></li>
+            <li><a href="#partner-program">6. Partner Program</a></li>
+            <li><a href="#sales-tracking">7. Sales Tracking & Revenue</a></li>
+            <li><a href="#admin-features">8. Admin Dashboard</a></li>
+            <li><a href="#support">9. Support & Contact</a></li>
+        </ul>
+    </div>
+
+    <h2 id="overview">1. Overview</h2>
+    <p>Lovebirds is a comprehensive date night discovery platform that helps couples find, plan, and enjoy memorable experiences together. The app combines curated activities, personalized recommendations, gamification, and premium features to create an engaging date planning experience.</p>
+
+    <div class="feature-box">
+        <strong>Key Value Propositions:</strong>
+        <ul>
+            <li>Discover curated date night activities across multiple categories</li>
+            <li>Get personalized recommendations through AI-powered quiz</li>
+            <li>Save favorites and create shareable wishlists</li>
+            <li>Earn points, badges, and maintain streaks for regular date nights</li>
+            <li>Access premium mystery dates and exclusive challenges</li>
+            <li>Business partners earn revenue through promo codes and bookings</li>
+        </ul>
+    </div>
+
+    <div class="page-break"></div>
+
+    <h2 id="getting-started">2. Getting Started</h2>
+
+    <h3>2.1 Account Creation</h3>
+    <ol>
+        <li>Visit <strong>lovebirds.agency</strong></li>
+        <li>Click "Sign In" or "Login with Replit"</li>
+        <li>Authenticate using your Replit account (secure OAuth)</li>
+        <li>Your account is automatically created upon first login</li>
+    </ol>
+
+    <h3>2.2 Profile Setup</h3>
+    <ul>
+        <li>Navigate to your profile by clicking the menu icon → "Profile"</li>
+        <li>Your email and name are automatically populated from Replit Auth</li>
+        <li>Earn your first 50 points just for signing up</li>
+    </ul>
+
+    <h3>2.3 Take the Quiz (Recommended)</h3>
+    <p>Get personalized activity recommendations by taking the 5-question quiz:</p>
+    <ol>
+        <li>Click "Take Quiz" from the navigation menu</li>
+        <li>Answer questions about your preferences (adventure level, budget, time, etc.)</li>
+        <li>Activities will be scored based on your answers</li>
+        <li>Browse recommendations tailored to you</li>
+    </ol>
+
+    <div class="page-break"></div>
+
+    <h2 id="user-features">3. User Features</h2>
+
+    <h3>3.1 Browse Activities</h3>
+    <p>Explore date night ideas through multiple discovery methods:</p>
+
+    <h4>Search & Filter</h4>
+    <ul>
+        <li><strong>Search Bar:</strong> Find activities by name or keyword</li>
+        <li><strong>Categories:</strong> Filter by type (Outdoor Adventure, Dining, Arts & Culture, etc.)</li>
+        <li><strong>Price Range:</strong> Free, Budget ($), Moderate ($$), Premium ($$$), Luxury ($$$$)</li>
+        <li><strong>Time of Day:</strong> Morning, Afternoon, Evening, Night</li>
+        <li><strong>Duration:</strong> Quick (<1hr), Short (1-2hrs), Half Day (2-4hrs), Full Day (4+ hrs)</li>
+    </ul>
+
+    <h4>Activity Details</h4>
+    <p>Each activity includes:</p>
+    <ul>
+        <li>Title and description</li>
+        <li>Multiple photos (up to 7 images)</li>
+        <li>Location with map integration</li>
+        <li>Price information (free or paid)</li>
+        <li>User reviews and ratings</li>
+        <li>Category, time of day, and duration tags</li>
+    </ul>
+
+    <h3>3.2 Paid Activities (Groupon-Style)</h3>
+    <p>Some activities can be purchased directly through the app:</p>
+    <ul>
+        <li>Activities marked with a price are available for individual purchase</li>
+        <li>Click "Book Now" or "Add to Cart" on paid activities</li>
+        <li>Secure payment processing through Stripe</li>
+        <li>Receive confirmation and booking details via email</li>
+    </ul>
+
+    <div class="important-box">
+        <strong>Important:</strong> When you purchase a paid activity through a partner's promo code, the partner earns a commission. Always use promo codes when available to support local businesses.
+    </div>
+
+    <h3>3.3 Favorites & Wishlists</h3>
+
+    <h4>Save Favorites</h4>
+    <ol>
+        <li>Click the heart icon on any activity card</li>
+        <li>View all favorites: Menu → "Favorites"</li>
+        <li>Remove from favorites by clicking the heart again</li>
+    </ol>
+
+    <h4>Wishlist Management</h4>
+    <ol>
+        <li>Navigate to Menu → "Wishlist" or "Profile"</li>
+        <li>Add activities to your wishlist from activity detail pages</li>
+        <li>Add optional notes for each wishlist item</li>
+        <li>Share your entire wishlist via unique link</li>
+        <li>View shared wishlists from friends/partners</li>
+    </ol>
+
+    <div class="tip-box">
+        <strong>Tip:</strong> Share your wishlist with your partner so they can see which activities interest you most!
+    </div>
+
+    <h3>3.4 Reviews & Ratings</h3>
+    <ul>
+        <li>Rate activities 1-5 stars after experiencing them</li>
+        <li>Write detailed reviews to help other couples</li>
+        <li>Read reviews from the community before booking</li>
+        <li>Earn 25 points for each review submitted</li>
+    </ul>
+
+    <h3>3.5 AI Chatbot Assistant</h3>
+    <p>Get personalized date planning help from our AI assistant:</p>
+    <ul>
+        <li>Click the floating chat button (bottom right)</li>
+        <li>Ask questions like "What's a romantic dinner spot?" or "Plan a weekend adventure"</li>
+        <li>Receive tailored recommendations based on your preferences</li>
+        <li>Available 24/7 for authenticated users</li>
+    </ul>
+
+    <h3>3.6 Suggest Activities</h3>
+    <p>Contribute to the community by suggesting new date ideas:</p>
+    <ol>
+        <li>Click Menu → "Suggest"</li>
+        <li>Fill in activity details (name, location, description, category)</li>
+        <li>Submit for admin review</li>
+        <li>Receive notification when approved</li>
+        <li>Earn 50 points for approved suggestions</li>
+    </ol>
+
+    <div class="page-break"></div>
+
+    <h2 id="premium-features">4. Premium Features ($9.99/month)</h2>
+
+    <p>Unlock exclusive features with a Premium subscription:</p>
+
+    <h3>4.1 What's Included</h3>
+    <table>
+        <tr>
+            <th>Feature</th>
+            <th>Free</th>
+            <th>Premium</th>
+        </tr>
+        <tr>
+            <td>Browse activities</td>
+            <td>✓</td>
+            <td>✓</td>
+        </tr>
+        <tr>
+            <td>Save favorites</td>
+            <td>✓</td>
+            <td>✓</td>
+        </tr>
+        <tr>
+            <td>Basic challenges</td>
+            <td>✓</td>
+            <td>✓</td>
+        </tr>
+        <tr>
+            <td>Mystery Date Generator</td>
+            <td>✗</td>
+            <td>✓</td>
+        </tr>
+        <tr>
+            <td>Exclusive challenges</td>
+            <td>✗</td>
+            <td>✓</td>
+        </tr>
+        <tr>
+            <td>Advanced AI recommendations</td>
+            <td>✗</td>
+            <td>✓</td>
+        </tr>
+        <tr>
+            <td>Priority support</td>
+            <td>✗</td>
+            <td>✓</td>
+        </tr>
+    </table>
+
+    <h3>4.2 Mystery Date Generator</h3>
+    <p>The signature premium feature creates surprise date experiences:</p>
+    <ol>
+        <li>Navigate to Menu → "Mystery Date" (premium users only)</li>
+        <li>Set your preferences (budget, time available, adventure level)</li>
+        <li>AI generates a complete surprise date itinerary</li>
+        <li>Reveal the mystery when you're ready</li>
+        <li>Get turn-by-turn directions and booking links</li>
+    </ol>
+
+    <h3>4.3 Subscribing</h3>
+    <ol>
+        <li>Click "Upgrade to Premium" anywhere in the app</li>
+        <li>Enter payment details (secure Stripe processing)</li>
+        <li>Charged $9.99/month automatically</li>
+        <li>Cancel anytime from your profile</li>
+    </ol>
+
+    <div class="page-break"></div>
+
+    <h2 id="gamification">5. Gamification & Rewards</h2>
+
+    <h3>5.1 Points System</h3>
+    <p>Earn points for various activities:</p>
+    <table>
+        <tr>
+            <th>Action</th>
+            <th>Points Earned</th>
+        </tr>
+        <tr>
+            <td>Sign up</td>
+            <td>50</td>
+        </tr>
+        <tr>
+            <td>Complete a date night</td>
+            <td>100</td>
+        </tr>
+        <tr>
+            <td>Submit a review</td>
+            <td>25</td>
+        </tr>
+        <tr>
+            <td>Approved suggestion</td>
+            <td>50</td>
+        </tr>
+        <tr>
+            <td>Complete a challenge</td>
+            <td>50-200</td>
+        </tr>
+        <tr>
+            <td>Maintain weekly streak</td>
+            <td>100</td>
+        </tr>
+        <tr>
+            <td>Successful referral</td>
+            <td>250</td>
+        </tr>
+    </table>
+
+    <h3>5.2 Badges & Achievements</h3>
+    <p>Unlock badges for milestones:</p>
+    <ul>
+        <li><strong>First Date:</strong> Complete your first activity</li>
+        <li><strong>Social Butterfly:</strong> Complete 10 activities</li>
+        <li><strong>Date Master:</strong> Complete 50 activities</li>
+        <li><strong>Reviewer:</strong> Submit 5 reviews</li>
+        <li><strong>Explorer:</strong> Try activities in 5 different categories</li>
+        <li><strong>Streak Keeper:</strong> Maintain 4-week streak</li>
+    </ul>
+
+    <h3>5.3 Streaks</h3>
+    <p>Build consistency with weekly streaks:</p>
+    <ul>
+        <li>Complete at least one date activity per week</li>
+        <li>Streak resets if you miss a week</li>
+        <li>Earn bonus points for milestone streaks (4, 8, 12 weeks)</li>
+        <li>View streak history in Rewards dashboard</li>
+    </ul>
+
+    <h3>5.4 Challenges</h3>
+    <p>Complete time-limited challenges for extra rewards:</p>
+    <ul>
+        <li><strong>Weekly Challenges:</strong> Try a new category, visit 3 locations</li>
+        <li><strong>Monthly Challenges:</strong> Complete theme-based date series</li>
+        <li><strong>Premium Challenges:</strong> Exclusive to premium subscribers</li>
+        <li>Earn double points during challenge periods</li>
+    </ul>
+
+    <h3>5.5 Referral Program</h3>
+    <ol>
+        <li>Find your unique referral code in Menu → "Profile"</li>
+        <li>Share with friends and family</li>
+        <li>Earn 250 points when they sign up and complete their first activity</li>
+        <li>Your referral gets 100 bonus points</li>
+        <li>No limit on referrals</li>
+    </ol>
+
+    <div class="page-break"></div>
+
+    <h2 id="partner-program">6. Partner Program</h2>
+
+    <h3>6.1 Partnership Tiers</h3>
+    <p>Lovebirds offers four partnership levels for businesses:</p>
+
+    <table>
+        <tr>
+            <th>Tier</th>
+            <th>Monthly Fee</th>
+            <th>Features</th>
+        </tr>
+        <tr>
+            <td>Starter Partner</td>
+            <td>$99</td>
+            <td>
+                • Basic listing<br>
+                • Standard placement<br>
+                • 1 promo code<br>
+                • Monthly analytics
+            </td>
+        </tr>
+        <tr>
+            <td>Growth Spotlight</td>
+            <td>$249</td>
+            <td>
+                • Enhanced listing with photos<br>
+                • Featured placement<br>
+                • 5 promo codes<br>
+                • Weekly analytics<br>
+                • Social media promotion
+            </td>
+        </tr>
+        <tr>
+            <td>Premium Featured</td>
+            <td>Custom</td>
+            <td>
+                • Priority listing<br>
+                • Homepage featured spot<br>
+                • Unlimited promo codes<br>
+                • Real-time analytics<br>
+                • Dedicated account manager<br>
+                • Custom marketing campaigns
+            </td>
+        </tr>
+        <tr>
+            <td>Revenue Share</td>
+            <td>Performance-based</td>
+            <td>
+                • Commission-only model<br>
+                • No monthly fee<br>
+                • Partner earns % of bookings<br>
+                • Full analytics access<br>
+                • Dedicated promo codes
+            </td>
+        </tr>
+    </table>
+
+    <h3>6.2 Partner Dashboard</h3>
+    <p>Business partners get access to a dedicated dashboard:</p>
+
+    <h4>Accessing the Dashboard</h4>
+    <ol>
+        <li>Log in with your partner account</li>
+        <li>Click Menu → "Partner Dashboard"</li>
+        <li>View your business analytics</li>
+    </ol>
+
+    <h4>Dashboard Features</h4>
+    <ul>
+        <li><strong>Revenue Overview:</strong> Total revenue, monthly earnings, growth trends</li>
+        <li><strong>Promo Code Management:</strong> View all codes, usage stats, active/inactive status</li>
+        <li><strong>Transaction History:</strong> Complete record of all sales and bookings</li>
+        <li><strong>Business Profile:</strong> Edit listing details, photos, contact information</li>
+        <li><strong>Analytics:</strong> Total bookings, active codes, customer demographics</li>
+    </ul>
+
+    <div class="page-break"></div>
+
+    <h2 id="sales-tracking">7. Sales Tracking & Revenue</h2>
+
+    <h3>7.1 How Sales Are Tracked</h3>
+
+    <div class="important-box">
+        <strong>Critical Information:</strong> All sales and revenue tracking happens automatically through promo codes and booking IDs.
+    </div>
+
+    <h4>For Activities</h4>
+    <p>When a user purchases a paid activity:</p>
+    <ol>
+        <li><strong>User browses activities</strong> and finds one they want to book</li>
+        <li><strong>User applies promo code</strong> (if partner-affiliated) during checkout</li>
+        <li><strong>Payment processed</strong> through Stripe with unique transaction ID</li>
+        <li><strong>Transaction recorded</strong> in database with:
+            <ul>
+                <li>Transaction ID</li>
+                <li>Business Entity ID (partner)</li>
+                <li>Promo Code ID</li>
+                <li>Booking amount (in cents)</li>
+                <li>Partner commission amount</li>
+                <li>Timestamp</li>
+                <li>Payment status</li>
+            </ul>
+        </li>
+        <li><strong>Partner dashboard updates</strong> in real-time with new sale</li>
+    </ol>
+
+    <h4>For Packages</h4>
+    <p>Premium activity packages work similarly:</p>
+    <ol>
+        <li>User purchases a package (bundle of activities)</li>
+        <li>Promo code applied if partner-affiliated</li>
+        <li>Single transaction created for entire package</li>
+        <li>Commission calculated based on package price</li>
+        <li>All included activities marked as "booked" in the system</li>
+    </ol>
+
+    <h3>7.2 Promo Code System</h3>
+
+    <h4>How Promo Codes Work</h4>
+    <p>Promo codes are the primary mechanism for tracking partner sales:</p>
+
+    <table>
+        <tr>
+            <th>Field</th>
+            <th>Description</th>
+            <th>Example</th>
+        </tr>
+        <tr>
+            <td>Code</td>
+            <td>Unique identifier</td>
+            <td>LOVEBIRDS-PARTNER-ABC123</td>
+        </tr>
+        <tr>
+            <td>Business Entity</td>
+            <td>Associated partner</td>
+            <td>Sunset Restaurant</td>
+        </tr>
+        <tr>
+            <td>Discount %</td>
+            <td>User discount amount</td>
+            <td>10%, 15%, 20%</td>
+        </tr>
+        <tr>
+            <td>Active Status</td>
+            <td>Currently usable</td>
+            <td>Active/Inactive</td>
+        </tr>
+        <tr>
+            <td>Created Date</td>
+            <td>When code was created</td>
+            <td>2024-11-01</td>
+        </tr>
+    </table>
+
+    <h4>Partner Attribution</h4>
+    <p>When a promo code is used:</p>
+    <ul>
+        <li>System looks up which business entity owns the code</li>
+        <li>Transaction is attributed to that partner</li>
+        <li>Commission is automatically calculated based on partnership tier</li>
+        <li>Partner's revenue totals are updated</li>
+        <li>Transaction appears in partner's dashboard</li>
+    </ul>
+
+    <h3>7.3 Transaction Recording</h3>
+
+    <p>Every transaction contains:</p>
+    <ul>
+        <li><strong>Transaction ID:</strong> Unique UUID for tracking</li>
+        <li><strong>Business Entity ID:</strong> Which partner made the sale</li>
+        <li><strong>Promo Code ID:</strong> Which code was used</li>
+        <li><strong>Booking Amount:</strong> Total purchase price (in cents)</li>
+        <li><strong>Commission Amount:</strong> Partner's earnings (in cents)</li>
+        <li><strong>External Transaction ID:</strong> Stripe payment ID for reconciliation</li>
+        <li><strong>Payment Status:</strong> completed, pending, failed, refunded</li>
+        <li><strong>Customer Email:</strong> Buyer information</li>
+        <li><strong>Timestamp:</strong> When purchase occurred</li>
+    </ul>
+
+    <h3>7.4 Revenue Calculation</h3>
+
+    <h4>Commission Structure</h4>
+    <p>Partner earnings depend on their tier:</p>
+    <ul>
+        <li><strong>Starter Partner:</strong> 10% commission + $99 monthly fee</li>
+        <li><strong>Growth Spotlight:</strong> 15% commission + $249 monthly fee</li>
+        <li><strong>Premium Featured:</strong> 20% commission + custom monthly fee</li>
+        <li><strong>Revenue Share:</strong> 25-30% commission, no monthly fee</li>
+    </ul>
+
+    <div class="feature-box">
+        <strong>Example Calculation:</strong><br>
+        User books a $100 activity using partner promo code "SUNSET10"<br>
+        <ul>
+            <li>Booking amount: $100</li>
+            <li>User pays: $90 (10% discount applied)</li>
+            <li>Partner (Growth Spotlight tier, 15% commission): $15</li>
+            <li>Lovebirds platform: $75</li>
+            <li>Transaction recorded: $100 booking, $15 commission, "SUNSET10" code</li>
+        </ul>
+    </div>
+
+    <h3>7.5 Viewing Revenue Reports</h3>
+
+    <p>Partners can view detailed revenue information in their dashboard:</p>
+
+    <h4>Revenue Stats Tab</h4>
+    <ul>
+        <li>Total revenue (all-time)</li>
+        <li>Total earnings (partner commission)</li>
+        <li>Number of active promo codes</li>
+        <li>Total bookings count</li>
+        <li>Average booking value</li>
+        <li>Monthly trends and growth</li>
+    </ul>
+
+    <h4>Transactions Tab</h4>
+    <p>Complete transaction history with:</p>
+    <ul>
+        <li>Date and time of purchase</li>
+        <li>Promo code used</li>
+        <li>Booking amount</li>
+        <li>Commission earned</li>
+        <li>Payment status</li>
+        <li>Customer email</li>
+        <li>Stripe transaction ID</li>
+    </ul>
+
+    <h4>Promo Codes Tab</h4>
+    <ul>
+        <li>All promo codes assigned to partner</li>
+        <li>Usage statistics per code</li>
+        <li>Active/inactive status</li>
+        <li>Creation dates</li>
+        <li>Performance metrics</li>
+    </ul>
+
+    <h3>7.6 Webhook Integration (Future)</h3>
+
+    <div class="tip-box">
+        <strong>Coming Soon:</strong> Square POS integration will allow automatic transaction recording when customers use promo codes at point-of-sale, enabling brick-and-mortar businesses to participate in the partner program.
+    </div>
+
+    <p>When implemented, the webhook system will:</p>
+    <ol>
+        <li>Receive payment notification from Square POS</li>
+        <li>Check if transaction includes Lovebirds promo code</li>
+        <li>Extract transaction details (amount, code, customer)</li>
+        <li>Create transaction record in database</li>
+        <li>Calculate and attribute commission to partner</li>
+        <li>Update partner dashboard in real-time</li>
+        <li>Send confirmation to partner</li>
+    </ol>
+
+    <div class="page-break"></div>
+
+    <h2 id="admin-features">8. Admin Dashboard</h2>
+
+    <p>Admin users have access to powerful management tools (requires admin privileges):</p>
+
+    <h3>8.1 Content Management</h3>
+    <ul>
+        <li><strong>Activities:</strong> Create, edit, delete activities</li>
+        <li><strong>Categories:</strong> Manage activity categories</li>
+        <li><strong>Packages:</strong> Create and edit activity bundles</li>
+        <li><strong>Filter Metadata:</strong> Manage price ranges, times, durations</li>
+    </ul>
+
+    <h3>8.2 User Management</h3>
+    <ul>
+        <li><strong>Members CRM:</strong> View all users, activity, engagement metrics</li>
+        <li><strong>Permissions:</strong> Grant admin or partner access</li>
+        <li><strong>User Analytics:</strong> Points, streaks, badges per user</li>
+    </ul>
+
+    <h3>8.3 Partner Management</h3>
+    <ul>
+        <li><strong>Business Entities:</strong> Create and manage partner accounts</li>
+        <li><strong>Partnership Tiers:</strong> Assign tier levels</li>
+        <li><strong>Promo Codes:</strong> Generate and manage partner codes</li>
+        <li><strong>Approvals:</strong> Approve/reject partnership applications</li>
+    </ul>
+
+    <h3>8.4 Suggestion Moderation</h3>
+    <ul>
+        <li>Review user-submitted activity suggestions</li>
+        <li>AI-powered content moderation assistance</li>
+        <li>Approve/reject with feedback</li>
+        <li>Edit suggestions before publishing</li>
+    </ul>
+
+    <h3>8.5 AI Tools</h3>
+    <ul>
+        <li><strong>Content Moderation:</strong> Review suggestions with AI assistance</li>
+        <li><strong>Analytics Insights:</strong> Generate business insights from data</li>
+        <li><strong>Description Enhancer:</strong> Improve activity descriptions with AI</li>
+    </ul>
+
+    <h3>8.6 Database Seeding</h3>
+    <ul>
+        <li>Populate database with sample data for testing</li>
+        <li>Reset to default categories and activities</li>
+        <li>Create demo accounts and scenarios</li>
+    </ul>
+
+    <div class="page-break"></div>
+
+    <h2 id="support">9. Support & Contact</h2>
+
+    <h3>9.1 Getting Help</h3>
+    <ul>
+        <li><strong>AI Chatbot:</strong> 24/7 instant help for common questions</li>
+        <li><strong>Email Support:</strong> Contact support@lovebirds.agency</li>
+        <li><strong>Partner Support:</strong> Dedicated support for business partners</li>
+        <li><strong>Premium Support:</strong> Priority response for premium subscribers</li>
+    </ul>
+
+    <h3>9.2 Common Questions</h3>
+
+    <h4>How do I cancel my premium subscription?</h4>
+    <p>Navigate to Menu → Profile → Manage Subscription → Cancel. You'll retain access until the end of your billing period.</p>
+
+    <h4>How do I become a business partner?</h4>
+    <p>Contact our partnerships team at partners@lovebirds.agency to discuss tier options and get set up.</p>
+
+    <h4>Can I get a refund for a booking?</h4>
+    <p>Refund policies vary by activity provider. Contact the business directly or reach out to support@lovebirds.agency for assistance.</p>
+
+    <h4>How do partner promo codes work?</h4>
+    <p>Apply the code at checkout for a discount. The partner earns a commission on your purchase, helping support local businesses.</p>
+
+    <h4>What happens to my points if I don't use them?</h4>
+    <p>Points never expire! Accumulate them for future rewards and perks.</p>
+
+    <h3>9.3 Feedback & Suggestions</h3>
+    <p>We love hearing from our community:</p>
+    <ul>
+        <li>Use the in-app "Suggest" feature for activity ideas</li>
+        <li>Email feedback@lovebirds.agency for general feedback</li>
+        <li>Follow us on social media for updates and community events</li>
+    </ul>
+
+    <div class="footer">
+        <p><strong>Lovebirds</strong></p>
+        <p>Discover. Plan. Experience.</p>
+        <p style="margin-top: 20px; font-size: 12px;">
+            This user guide was generated on November 2, 2024<br>
+            Version 1.0 | © 2024 Lovebirds. All rights reserved.
+        </p>
+        <p style="margin-top: 30px; font-size: 11px; color: #999;">
+            <strong>To save as PDF:</strong> Press Ctrl+P (Windows) or Cmd+P (Mac), then select "Save as PDF"
+        </p>
+    </div>
+</body>
+</html>
