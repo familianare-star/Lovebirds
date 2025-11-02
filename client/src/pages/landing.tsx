@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Heart, MapPin, Calendar, Sparkles, ChevronRight } from "lucide-react";
 import logoUrl from "@assets/generated_images/Lovebirds_heart_logo_transparent_3f490442.png";
 import { SEO } from "@/components/SEO";
+import { SocialFooter } from "@/components/social-footer";
 
 export default function Landing() {
   
@@ -131,6 +132,8 @@ export default function Landing() {
           </Button>
         </div>
       </div>
+      
+      <SocialFooter />
     </div>
   );
 }

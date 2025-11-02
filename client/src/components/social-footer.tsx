@@ -1,5 +1,6 @@
 import { FaFacebook, FaInstagram, FaXTwitter, FaPinterest, FaTiktok } from "react-icons/fa6";
 import { Mail } from "lucide-react";
+import { Link } from "wouter";
 
 export function SocialFooter() {
   // These are placeholder social media links - replace with your actual social media URLs
@@ -67,6 +68,25 @@ export function SocialFooter() {
                 <social.icon className="w-6 h-6" />
               </a>
             ))}
+          </div>
+          
+          {/* Legal Links */}
+          <div className="flex items-center gap-4 text-xs">
+            <Link 
+              href="/terms" 
+              className="text-muted-foreground hover:text-primary transition-colors"
+              data-testid="link-footer-terms"
+            >
+              Terms of Service
+            </Link>
+            <span className="text-muted-foreground">•</span>
+            <Link 
+              href="/privacy" 
+              className="text-muted-foreground hover:text-primary transition-colors"
+              data-testid="link-footer-privacy"
+            >
+              Privacy Policy
+            </Link>
           </div>
           
           {/* Copyright */}

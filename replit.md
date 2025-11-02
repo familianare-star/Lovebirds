@@ -64,6 +64,12 @@ The frontend uses React with TypeScript, Vite, and shadcn/ui components built on
 
 ## Recent Updates
 
+### November 2, 2024 - Legal Documentation
+- **Terms of Service**: Comprehensive legal agreement covering user accounts, payments, subscriptions, partner program, user content, intellectual property, disclaimers, and liability
+- **Privacy Policy**: Complete privacy documentation covering data collection, usage, sharing, retention, security, user rights (GDPR/CCPA compliant), and contact information
+- **Footer Integration**: Added legal document links to all pages via SocialFooter component for easy access
+- **Public Routes**: TOS and Privacy Policy accessible at `/terms` and `/privacy` without authentication
+
 ### November 2, 2024 - Partner Dashboard Launch
 - **Complete Partner Dashboard**: Built comprehensive dashboard for business partners at `/partner-dashboard`
   - Analytics overview: Total revenue, earnings, active promo codes, total bookings
