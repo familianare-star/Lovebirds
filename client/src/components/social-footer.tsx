@@ -71,14 +71,14 @@ export function SocialFooter() {
           </div>
           
           {/* Premium Membership Link */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 bg-primary/20 px-6 py-3 rounded-md">
             <Link 
               href="/checkout" 
-              className="text-sm text-primary hover:text-primary/80 transition-colors flex items-center gap-1.5 font-medium"
+              className="text-base text-primary hover:text-primary/80 transition-colors flex items-center gap-1.5 font-bold"
               data-testid="link-footer-membership"
             >
-              <Crown className="w-4 h-4" />
-              Become a Member
+              <Crown className="w-5 h-5" />
+              ⭐ BECOME A MEMBER ⭐
             </Link>
           </div>
           
