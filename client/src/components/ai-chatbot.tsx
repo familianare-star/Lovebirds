@@ -85,9 +85,8 @@ export function AIChatbot() {
       </CardHeader>
       <CardContent className="flex-1 flex flex-col p-3 sm:p-4 gap-3 sm:gap-4 overflow-hidden">
         <div 
-          className="flex-1 overflow-y-auto pr-2 sm:pr-4"
-          onWheel={(e) => e.stopPropagation()}
-          onTouchMove={(e) => e.stopPropagation()}
+          className="flex-1 overflow-y-auto overscroll-contain pr-2 sm:pr-4"
+          style={{ WebkitOverflowScrolling: 'touch' }}
         >
           <div className="space-y-3 sm:space-y-4">
             {messages.map((msg, idx) => (
