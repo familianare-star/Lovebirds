@@ -1,5 +1,5 @@
 import { FaFacebook, FaInstagram, FaXTwitter, FaPinterest, FaTiktok } from "react-icons/fa6";
-import { Mail } from "lucide-react";
+import { Mail, Crown } from "lucide-react";
 import { Link } from "wouter";
 
 export function SocialFooter() {
@@ -68,6 +68,18 @@ export function SocialFooter() {
                 <social.icon className="w-6 h-6" />
               </a>
             ))}
+          </div>
+          
+          {/* Premium Membership Link */}
+          <div className="flex items-center gap-2">
+            <Link 
+              href="/checkout" 
+              className="text-sm text-primary hover:text-primary/80 transition-colors flex items-center gap-1.5 font-medium"
+              data-testid="link-footer-membership"
+            >
+              <Crown className="w-4 h-4" />
+              Become a Member
+            </Link>
           </div>
           
           {/* Legal Links */}
