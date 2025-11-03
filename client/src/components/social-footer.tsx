@@ -1,8 +1,36 @@
 import { FaFacebook, FaInstagram, FaXTwitter, FaPinterest, FaTiktok } from "react-icons/fa6";
 import { Mail, Crown } from "lucide-react";
 import { Link } from "wouter";
+import { useState } from "react";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 export function SocialFooter() {
+  const [isUpgrading, setIsUpgrading] = useState(false);
+  const { toast } = useToast();
+
+  const handleBecomeAMember = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    setIsUpgrading(true);
+    
+    try {
+      const response = await apiRequest("POST", "/api/subscription/upgrade");
+      const data = await response.json();
+      
+      if (data.url) {
+        window.location.href = data.url;
+      } else {
+        throw new Error("No checkout URL received");
+      }
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Unable to start subscription. Please try again or contact support.",
+        variant: "destructive",
+      });
+      setIsUpgrading(false);
+    }
+  };
   // These are placeholder social media links - replace with your actual social media URLs
   const socialLinks = [
     {
@@ -71,15 +99,16 @@ export function SocialFooter() {
           </div>
           
           {/* Premium Membership Link */}
-          <div className="flex items-center gap-2 bg-primary/20 px-6 py-3 rounded-md">
-            <Link 
-              href="/checkout" 
-              className="text-base text-primary hover:text-primary/80 transition-colors flex items-center gap-1.5 font-bold"
-              data-testid="link-footer-membership"
+          <div className="flex items-center gap-2">
+            <button 
+              onClick={handleBecomeAMember}
+              disabled={isUpgrading}
+              className="text-sm text-primary hover:text-primary/80 transition-colors flex items-center gap-1.5 font-medium disabled:opacity-50"
+              data-testid="button-footer-membership"
             >
-              <Crown className="w-5 h-5" />
-              ⭐ BECOME A MEMBER ⭐
-            </Link>
+              <Crown className="w-4 h-4" />
+              {isUpgrading ? "Loading..." : "Become a Member"}
+            </button>
           </div>
           
           {/* Legal Links */}
