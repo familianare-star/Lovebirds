@@ -1,7 +1,7 @@
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Heart, MapPin } from "lucide-react";
+import { Heart, MapPin, Star } from "lucide-react";
 import type { ActivityWithCategory } from "@shared/schema";
 import { useState } from "react";
 import { formatDistance } from "@/lib/formatDistance";
@@ -53,11 +53,17 @@ export function ActivityCard({ activity, isFavorited = false, onFavoriteToggle, 
           </div>
         )}
         
-        {/* Category Badge */}
-        <div className="absolute top-2 left-2">
+        {/* Badges */}
+        <div className="absolute top-2 left-2 flex gap-1 flex-wrap max-w-[calc(100%-4rem)]">
           <Badge variant="secondary" className="bg-background/80 backdrop-blur-sm" data-testid={`badge-category-${activity.id}`}>
             {activity.category.name}
           </Badge>
+          {activity.featured && (
+            <Badge className="bg-primary text-primary-foreground" data-testid={`badge-featured-${activity.id}`}>
+              <Star className="w-3 h-3 mr-1 fill-current" />
+              Featured
+            </Badge>
+          )}
         </div>
 
         {/* Favorite Button */}

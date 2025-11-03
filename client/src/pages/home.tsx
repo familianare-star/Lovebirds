@@ -54,10 +54,6 @@ export default function Home() {
     queryKey: ["/api/categories"],
   });
 
-  // Fetch featured activity
-  const { data: featuredActivity } = useQuery<ActivityWithCategory | null>({
-    queryKey: ["/api/activities/featured"],
-  });
 
   // Fetch activities with location parameters
   const queryParams = new URLSearchParams();
@@ -318,65 +314,6 @@ export default function Home() {
 
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-8">
-        {/* Featured Activity Hero Section */}
-        {featuredActivity && (
-          <Card 
-            className="mb-8 overflow-hidden hover-elevate cursor-pointer" 
-            onClick={() => setLocation(`/activity/${featuredActivity.id}`)}
-            data-testid="card-featured-activity"
-          >
-            <div className="grid md:grid-cols-2 gap-0">
-              {/* Image Section */}
-              <div className="relative h-64 md:h-auto min-h-[300px]">
-                {featuredActivity.imageUrl && (
-                  <img
-                    src={featuredActivity.imageUrl}
-                    alt={featuredActivity.title}
-                    className="absolute inset-0 w-full h-full object-cover"
-                    data-testid="img-featured-activity"
-                  />
-                )}
-                <div className="absolute top-4 left-4">
-                  <Badge className="bg-primary text-primary-foreground" data-testid="badge-featured">
-                    <Star className="w-3 h-3 mr-1 fill-current" />
-                    Featured
-                  </Badge>
-                </div>
-              </div>
-              
-              {/* Content Section */}
-              <CardContent className="p-6 sm:p-8 flex flex-col justify-center">
-                <Badge variant="secondary" className="w-fit mb-3">
-                  {featuredActivity.category.name}
-                </Badge>
-                <h2 className="font-serif text-2xl sm:text-3xl font-bold mb-3" data-testid="text-featured-title">
-                  {featuredActivity.title}
-                </h2>
-                <p className="text-muted-foreground mb-4 line-clamp-3">
-                  {featuredActivity.description}
-                </p>
-                <div className="flex flex-wrap gap-4 text-sm text-muted-foreground mb-4">
-                  {featuredActivity.location && (
-                    <div className="flex items-center gap-1">
-                      <MapPin className="w-4 h-4" />
-                      <span>{featuredActivity.location}</span>
-                    </div>
-                  )}
-                  {featuredActivity.priceRange && (
-                    <span>{featuredActivity.priceRange}</span>
-                  )}
-                  {featuredActivity.duration && (
-                    <span>{featuredActivity.duration}</span>
-                  )}
-                </div>
-                <Button className="w-fit" data-testid="button-view-featured">
-                  View Details
-                </Button>
-              </CardContent>
-            </div>
-          </Card>
-        )}
-
         {/* Search Section */}
         <div className="mb-6 sm:mb-8">
           <h1 className="font-serif text-2xl sm:text-3xl md:text-4xl font-semibold mb-4 sm:mb-6 break-words bg-gradient-to-r from-primary via-purple to-teal bg-clip-text text-transparent">
