@@ -844,6 +844,7 @@ export default function Admin() {
       ...packageForm,
       activityIds: Array.from(selectedActivities),
       price: packageForm.price ? Math.round(packageForm.price * 100) : 0,
+      featuredUntil: packageForm.featuredUntil ? new Date(packageForm.featuredUntil) : null,
     };
     if (editingPackage) {
       updatePackageMutation.mutate({ id: editingPackage.id, data });
@@ -903,6 +904,8 @@ export default function Admin() {
       deleteSuggestionMutation.mutate(deletingSuggestion);
     } else if (deletingPartnershipTier) {
       deletePartnershipTierMutation.mutate(deletingPartnershipTier);
+    } else if (deletingPackage) {
+      deletePackageMutation.mutate(deletingPackage);
     }
   };
 
@@ -1249,12 +1252,112 @@ export default function Admin() {
           </div>
         </div>
 
-        {/* Partnership Packages Section */}
+        {/* Date Night Packages Section */}
         <div className="mb-12">
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-2">
               <Package className="w-6 h-6" />
-              <h2 className="font-serif text-2xl font-semibold">Partnership Packages</h2>
+              <h2 className="font-serif text-2xl font-semibold">Date Night Packages</h2>
+            </div>
+            <Button
+              onClick={() => {
+                resetPackageForm();
+                setPackageDialogOpen(true);
+              }}
+              data-testid="button-add-package"
+            >
+              <Plus className="w-4 h-4 mr-2" />
+              Add Package
+            </Button>
+          </div>
+
+          <div className="space-y-4">
+            {packagesLoading ? (
+              <div className="space-y-4">
+                {[1, 2, 3].map((i) => (
+                  <Card key={i} className="p-6">
+                    <Skeleton className="h-6 w-1/3 mb-4" />
+                    <Skeleton className="h-4 w-full mb-2" />
+                    <Skeleton className="h-4 w-2/3" />
+                  </Card>
+                ))}
+              </div>
+            ) : datePackages.length === 0 ? (
+              <Card className="p-8">
+                <div className="text-center text-muted-foreground">
+                  <Package className="w-12 h-12 mx-auto mb-2 opacity-30" />
+                  <p>No packages yet. Create one to get started.</p>
+                </div>
+              </Card>
+            ) : (
+              datePackages.map((pkg) => (
+                <Card key={pkg.id} className="p-6" data-testid={`package-${pkg.id}`}>
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex-1">
+                      <div className="flex flex-wrap items-center gap-2 mb-3">
+                        <h3 className="font-serif text-lg font-medium">{pkg.name}</h3>
+                        {pkg.featured && (
+                          <Badge className="bg-primary/10 text-primary">
+                            <Star className="w-3 h-3 mr-1" />
+                            Featured
+                          </Badge>
+                        )}
+                        {!pkg.isActive && (
+                          <Badge variant="outline">Inactive</Badge>
+                        )}
+                      </div>
+                      
+                      <p className="text-sm text-muted-foreground mb-3">{pkg.description}</p>
+                      
+                      <div className="flex flex-wrap gap-4 text-sm">
+                        <div>
+                          <span className="font-medium">Price:</span> ${(pkg.price / 100).toFixed(2)}
+                        </div>
+                        <div>
+                          <span className="font-medium">Activities:</span> {pkg.activityIds.length}
+                        </div>
+                        {pkg.imageUrls && pkg.imageUrls.length > 0 && (
+                          <div>
+                            <span className="font-medium">Images:</span> {pkg.imageUrls.length}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                    
+                    <div className="flex gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => handleEditPackage(pkg)}
+                        data-testid={`button-edit-package-${pkg.id}`}
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => {
+                          setDeletingPackage(pkg.id);
+                          setDeleteDialogOpen(true);
+                        }}
+                        data-testid={`button-delete-package-${pkg.id}`}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+                </Card>
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* Partnership Packages Section */}
+        <div className="mb-12">
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center gap-2">
+              <Building2 className="w-6 h-6" />
+              <h2 className="font-serif text-2xl font-semibold">Partnership Tiers</h2>
             </div>
             <Button
               onClick={() => {
@@ -2534,6 +2637,181 @@ export default function Admin() {
         </DialogContent>
       </Dialog>
 
+      {/* Package Dialog */}
+      <Dialog open={packageDialogOpen} onOpenChange={(open) => {
+        setPackageDialogOpen(open);
+        if (!open) {
+          resetPackageForm();
+        }
+      }}>
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>{editingPackage ? "Edit Package" : "Create Package"}</DialogTitle>
+          <DialogDescription>
+            Create curated date night packages with multiple activities.
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handlePackageSubmit} className="space-y-4">
+          <div>
+            <Label htmlFor="package-name">Package Name *</Label>
+            <Input
+              id="package-name"
+              required
+              value={packageForm.name}
+              onChange={(e) => setPackageForm({ ...packageForm, name: e.target.value })}
+              placeholder="Romantic Evening Package"
+              data-testid="input-package-name"
+            />
+          </div>
+
+          <div>
+            <Label htmlFor="package-description">Description *</Label>
+            <Textarea
+              id="package-description"
+              required
+              value={packageForm.description}
+              onChange={(e) => setPackageForm({ ...packageForm, description: e.target.value })}
+              placeholder="A perfect evening including dinner, dessert, and a romantic activity..."
+              rows={4}
+              data-testid="input-package-description"
+            />
+          </div>
+
+          <div>
+            <Label htmlFor="package-price">Price (USD) *</Label>
+            <Input
+              id="package-price"
+              type="number"
+              required
+              min="0"
+              step="0.01"
+              value={packageForm.price || ''}
+              onChange={(e) => setPackageForm({ ...packageForm, price: e.target.value ? parseFloat(e.target.value) : undefined })}
+              placeholder="99.99"
+              data-testid="input-package-price"
+            />
+          </div>
+
+          <div>
+            <Label htmlFor="package-image">Main Image URL (optional)</Label>
+            <Input
+              id="package-image"
+              type="url"
+              value={packageForm.imageUrl}
+              onChange={(e) => setPackageForm({ ...packageForm, imageUrl: e.target.value })}
+              placeholder="https://..."
+              data-testid="input-package-image"
+            />
+          </div>
+
+          <div>
+            <Label>Additional Images (up to 7 total)</Label>
+            <ObjectUploader
+              maxFiles={7}
+              onUploadComplete={(results: UploadResult[]) => {
+                const urls = results.map(r => r.uploadURL || '').filter(Boolean);
+                setPackageForm({ ...packageForm, imageUrls: urls });
+              }}
+            />
+            {packageForm.imageUrls.length > 0 && (
+              <div className="mt-2 text-sm text-muted-foreground">
+                {packageForm.imageUrls.length} image(s) uploaded
+              </div>
+            )}
+          </div>
+
+          <div>
+            <Label>Select Activities to Include *</Label>
+            <div className="mt-2 max-h-60 overflow-y-auto border rounded-md p-4 space-y-2">
+              {activities.map((activity) => (
+                <div key={activity.id} className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    id={`activity-${activity.id}`}
+                    checked={selectedActivities.has(activity.id)}
+                    onChange={(e) => {
+                      const newSelected = new Set(selectedActivities);
+                      if (e.target.checked) {
+                        newSelected.add(activity.id);
+                      } else {
+                        newSelected.delete(activity.id);
+                      }
+                      setSelectedActivities(newSelected);
+                    }}
+                    className="w-4 h-4"
+                    data-testid={`checkbox-activity-${activity.id}`}
+                  />
+                  <label htmlFor={`activity-${activity.id}`} className="text-sm cursor-pointer">
+                    {activity.title}
+                  </label>
+                </div>
+              ))}
+            </div>
+            {selectedActivities.size === 0 && (
+              <p className="text-sm text-destructive mt-1">Please select at least one activity</p>
+            )}
+          </div>
+
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                id="package-featured"
+                checked={packageForm.featured}
+                onChange={(e) => setPackageForm({ ...packageForm, featured: e.target.checked })}
+                className="w-4 h-4"
+                data-testid="checkbox-package-featured"
+              />
+              <Label htmlFor="package-featured" className="cursor-pointer">Featured Package</Label>
+            </div>
+            
+            <div className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                id="package-active"
+                checked={packageForm.isActive}
+                onChange={(e) => setPackageForm({ ...packageForm, isActive: e.target.checked })}
+                className="w-4 h-4"
+                data-testid="checkbox-package-active"
+              />
+              <Label htmlFor="package-active" className="cursor-pointer">Active</Label>
+            </div>
+          </div>
+
+          {packageForm.featured && (
+            <div>
+              <Label htmlFor="package-featured-until">Featured Until (optional)</Label>
+              <Input
+                id="package-featured-until"
+                type="datetime-local"
+                value={packageForm.featuredUntil || ''}
+                onChange={(e) => setPackageForm({ ...packageForm, featuredUntil: e.target.value })}
+                data-testid="input-package-featured-until"
+              />
+            </div>
+          )}
+
+          <div className="flex gap-2 justify-end pt-4">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setPackageDialogOpen(false)}
+              data-testid="button-cancel-package"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              disabled={createPackageMutation.isPending || updatePackageMutation.isPending || selectedActivities.size === 0}
+              data-testid="button-save-package"
+            >
+              {editingPackage ? "Update" : "Create"}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
         <AlertDialogContent>
@@ -2541,14 +2819,14 @@ export default function Admin() {
             <AlertDialogTitle>Are you sure?</AlertDialogTitle>
             <AlertDialogDescription>
               This action cannot be undone. This will permanently delete this{" "}
-              {deletingActivity ? "activity" : deletingCategory ? "category" : deletingSuggestion ? "suggestion" : "partnership tier"}.
+              {deletingActivity ? "activity" : deletingCategory ? "category" : deletingSuggestion ? "suggestion" : deletingPackage ? "package" : "partnership tier"}.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel data-testid="button-cancel-delete">Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={confirmDelete}
-              disabled={deleteActivityMutation.isPending || deleteCategoryMutation.isPending || deleteSuggestionMutation.isPending || deletePartnershipTierMutation.isPending}
+              disabled={deleteActivityMutation.isPending || deleteCategoryMutation.isPending || deleteSuggestionMutation.isPending || deletePartnershipTierMutation.isPending || deletePackageMutation.isPending}
               data-testid="button-confirm-delete"
             >
               Delete
