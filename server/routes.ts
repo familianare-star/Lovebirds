@@ -150,14 +150,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 activity.longitude !== null && activity.longitude !== undefined) {
               distance = calculateDistance(lat, lon, activity.latitude, activity.longitude);
             }
+            // Check if featured status is still valid
+            const isFeaturedNow = activity.featured && 
+              (!activity.featuredUntil || new Date(activity.featuredUntil) > new Date());
             return {
               ...activity,
               distance,
+              featured: isFeaturedNow, // Update featured status based on expiry
             };
           });
           
-          // Sort by distance (activities without coordinates go to the end)
+          // Sort by featured first, then by distance
           activitiesWithDistance.sort((a, b) => {
+            // Featured activities come first
+            if (a.featured && !b.featured) return -1;
+            if (!a.featured && b.featured) return 1;
+            
+            // Then sort by distance
             if (a.distance === null) return 1;
             if (b.distance === null) return -1;
             return a.distance - b.distance;
@@ -167,7 +176,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
       }
       
-      res.json(activities);
+      // Even without location, sort featured first
+      const activitiesWithFeatured = activities.map(activity => {
+        const isFeaturedNow = activity.featured && 
+          (!activity.featuredUntil || new Date(activity.featuredUntil) > new Date());
+        return {
+          ...activity,
+          featured: isFeaturedNow,
+        };
+      });
+      
+      activitiesWithFeatured.sort((a, b) => {
+        if (a.featured && !b.featured) return -1;
+        if (!a.featured && b.featured) return 1;
+        return 0;
+      });
+      
+      res.json(activitiesWithFeatured);
     } catch (error) {
       console.error("Error fetching activities:", error);
       res.status(500).json({ message: "Failed to fetch activities" });
@@ -572,7 +597,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/packages', async (req, res) => {
     try {
       const packages = await storage.getActivePackages();
-      res.json(packages);
+      
+      // Update featured status based on expiry and sort featured first
+      const packagesWithFeatured = packages.map(pkg => {
+        const isFeaturedNow = pkg.featured && 
+          (!pkg.featuredUntil || new Date(pkg.featuredUntil) > new Date());
+        return {
+          ...pkg,
+          featured: isFeaturedNow,
+        };
+      });
+      
+      packagesWithFeatured.sort((a, b) => {
+        if (a.featured && !b.featured) return -1;
+        if (!a.featured && b.featured) return 1;
+        return 0;
+      });
+      
+      res.json(packagesWithFeatured);
     } catch (error) {
       console.error("Error fetching packages:", error);
       res.status(500).json({ message: "Failed to fetch packages" });
