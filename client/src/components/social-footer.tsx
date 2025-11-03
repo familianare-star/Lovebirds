@@ -15,6 +15,27 @@ export function SocialFooter() {
     
     try {
       const response = await apiRequest("POST", "/api/subscription/upgrade");
+      
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        
+        if (response.status === 503) {
+          toast({
+            title: "Coming Soon!",
+            description: "Premium membership checkout is being set up. Check back in a few days!",
+          });
+        } else if (response.status === 401) {
+          toast({
+            title: "Sign In Required",
+            description: "Please sign in to upgrade to premium membership.",
+          });
+        } else {
+          throw new Error(errorData.message || "Failed to start checkout");
+        }
+        setIsUpgrading(false);
+        return;
+      }
+      
       const data = await response.json();
       
       if (data.url) {
