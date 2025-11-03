@@ -437,31 +437,6 @@ export default function Home() {
           )}
         </div>
 
-        {/* Business Owner Invitation */}
-        <Card className="mb-8 bg-gradient-to-r from-primary/10 via-purple/10 to-orange/10 border-primary/20">
-          <CardContent className="p-6 sm:p-8">
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-              <div className="flex-1 text-center sm:text-left">
-                <h3 className="font-serif text-xl sm:text-2xl font-semibold mb-2">
-                  Own a Business?
-                </h3>
-                <p className="text-muted-foreground">
-                  Partner with Lovebirds to showcase your venue and attract couples looking for memorable date experiences
-                </p>
-              </div>
-              <Button 
-                onClick={() => setLocation("/partners")}
-                size="lg"
-                className="shrink-0"
-                data-testid="button-business-cta"
-              >
-                <Building2 className="w-4 h-4 mr-2" />
-                Become a Partner
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-
         {/* Packages Grid */}
         {isPackagesView ? (
           packagesLoading ? (
