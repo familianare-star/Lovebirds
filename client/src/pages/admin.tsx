@@ -2707,12 +2707,22 @@ export default function Admin() {
           <div>
             <Label>Additional Images (up to 7 total)</Label>
             <ObjectUploader
-              maxFiles={7}
-              onUploadComplete={(results: UploadResult[]) => {
-                const urls = results.map(r => r.uploadURL || '').filter(Boolean);
-                setPackageForm({ ...packageForm, imageUrls: urls });
+              maxNumberOfFiles={7}
+              onGetUploadParameters={async () => {
+                const response = await fetch("/api/object-storage/upload-url");
+                const data = await response.json();
+                return {
+                  method: "PUT" as const,
+                  url: data.uploadURL,
+                };
               }}
-            />
+              onComplete={(result) => {
+                const urls = result.successful?.map(file => file.uploadURL || '').filter(Boolean) || [];
+                setPackageForm({ ...packageForm, imageUrls: [...packageForm.imageUrls, ...urls] });
+              }}
+            >
+              Upload Images
+            </ObjectUploader>
             {packageForm.imageUrls.length > 0 && (
               <div className="mt-2 text-sm text-muted-foreground">
                 {packageForm.imageUrls.length} image(s) uploaded
