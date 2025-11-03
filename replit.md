@@ -64,6 +64,14 @@ The frontend uses React with TypeScript, Vite, and shadcn/ui components built on
 
 ## Recent Updates
 
+### November 3, 2024 - Location-Aware Empty States
+- **Enhanced Empty State Messages**: Improved "no activities found" experience with location-aware messaging
+- **Business Partner CTA**: Added prominent call-to-action for businesses to join as partners when no activities are available in user's area
+- **Contextual Messaging**: Different messages for filtered results vs. no available activities in area
+- **Clear Filters Option**: Added button to quickly clear all filters when no results match
+- **Encouraging Tone**: Positive, exciting messaging that we're expanding to their area soon
+- **AI Chatbot Scroll Fix**: Fixed scrolling issue where chat window was scrolling the main page instead of chat content
+
 ### November 2, 2024 - Legal Documentation
 - **Terms of Service**: Comprehensive legal agreement covering user accounts, payments, subscriptions, partner program, user content, intellectual property, disclaimers, and liability
 - **Privacy Policy**: Complete privacy documentation covering data collection, usage, sharing, retention, security, user rights (GDPR/CCPA compliant), and contact information

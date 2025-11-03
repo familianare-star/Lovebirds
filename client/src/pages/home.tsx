@@ -521,12 +521,31 @@ export default function Home() {
               ))}
             </div>
           ) : packages.length === 0 ? (
-            <div className="text-center py-16">
-              <PackageIcon className="w-16 h-16 mx-auto mb-4 text-muted-foreground/30" />
-              <h3 className="font-serif text-xl font-medium mb-2">No packages available</h3>
-              <p className="text-muted-foreground">
-                Check back soon for exciting date night packages
-              </p>
+            <div className="text-center py-12 px-4">
+              <div className="max-w-md mx-auto">
+                <PackageIcon className="w-16 h-16 mx-auto mb-4 text-primary/40" />
+                <h3 className="font-serif text-2xl font-medium mb-3">
+                  Exciting Packages Coming Soon!
+                </h3>
+                <p className="text-muted-foreground mb-6 text-base">
+                  We're crafting amazing date night packages for your area. Stay tuned for exclusive experiences!
+                </p>
+                
+                <div className="space-y-3">
+                  <Button
+                    onClick={() => setLocation("/partners")}
+                    variant="default"
+                    className="w-full sm:w-auto"
+                    data-testid="button-partner-packages"
+                  >
+                    <Building2 className="w-4 h-4 mr-2" />
+                    Own a Business? Create Packages with Us
+                  </Button>
+                  <p className="text-sm text-muted-foreground">
+                    Partner with us to offer curated date experiences
+                  </p>
+                </div>
+              </div>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -628,12 +647,54 @@ export default function Home() {
             ))}
           </div>
         ) : activities.length === 0 ? (
-          <div className="text-center py-16">
-            <HeartIcon className="w-16 h-16 mx-auto mb-4 text-muted-foreground/30" />
-            <h3 className="font-serif text-xl font-medium mb-2">{"No activities found"}</h3>
-            <p className="text-muted-foreground">
-              {"Try adjusting your filters or search query"}
-            </p>
+          <div className="text-center py-12 px-4">
+            <div className="max-w-md mx-auto">
+              <MapPin className="w-16 h-16 mx-auto mb-4 text-primary/40" />
+              <h3 className="font-serif text-2xl font-medium mb-3">
+                {searchQuery || selectedCategoryId || priceRange || timeOfDay || duration 
+                  ? "No activities match your filters"
+                  : "We're Coming to Your Area Soon!"}
+              </h3>
+              <p className="text-muted-foreground mb-6 text-base">
+                {searchQuery || selectedCategoryId || priceRange || timeOfDay || duration 
+                  ? "Try adjusting your filters or search to see more options"
+                  : "We're working hard to bring amazing date experiences to your neighborhood. Great things are on the way!"}
+              </p>
+              
+              <div className="space-y-3">
+                {!(searchQuery || selectedCategoryId || priceRange || timeOfDay || duration) && (
+                  <>
+                    <Button
+                      onClick={() => setLocation("/partners")}
+                      variant="default"
+                      className="w-full sm:w-auto"
+                      data-testid="button-become-partner"
+                    >
+                      <Building2 className="w-4 h-4 mr-2" />
+                      Own a Business? Join as a Partner
+                    </Button>
+                    <p className="text-sm text-muted-foreground">
+                      Help us bring incredible date experiences to your community
+                    </p>
+                  </>
+                )}
+                {(searchQuery || selectedCategoryId || priceRange || timeOfDay || duration) && (
+                  <Button
+                    onClick={() => {
+                      setSearchQuery("");
+                      setSelectedCategoryId(null);
+                      setPriceRange("");
+                      setTimeOfDay("");
+                      setDuration("");
+                    }}
+                    variant="outline"
+                    data-testid="button-clear-filters"
+                  >
+                    Clear All Filters
+                  </Button>
+                )}
+              </div>
+            </div>
           </div>
         ) : (
           <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-6">
