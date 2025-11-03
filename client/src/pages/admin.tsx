@@ -35,7 +35,7 @@ import {
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Plus, Pencil, Trash2, ArrowLeft, MapPin, Lightbulb, User, Building2, Check, X, ArrowUp, ArrowDown, Package, DollarSign, CreditCard, TrendingUp, Copy, Star } from "lucide-react";
-import type { Category, ActivityWithCategory, InsertActivity, InsertCategory, SuggestionWithUser, UserWithStats, PartnerContactWithUser, PartnershipTier, InsertPartnershipTier, BusinessEntity } from "@shared/schema";
+import type { Category, ActivityWithCategory, InsertActivity, InsertCategory, SuggestionWithUser, UserWithStats, PartnerContactWithUser, PartnershipTier, InsertPartnershipTier, BusinessEntity, Package as DatePackage, InsertPackage } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -60,6 +60,9 @@ export default function Admin() {
   const [partnershipTierDialogOpen, setPartnershipTierDialogOpen] = useState(false);
   const [editingPartnershipTier, setEditingPartnershipTier] = useState<PartnershipTier | null>(null);
   const [deletingPartnershipTier, setDeletingPartnershipTier] = useState<string | null>(null);
+  const [packageDialogOpen, setPackageDialogOpen] = useState(false);
+  const [editingPackage, setEditingPackage] = useState<DatePackage | null>(null);
+  const [deletingPackage, setDeletingPackage] = useState<string | null>(null);
 
   // Redirect if not authenticated or not admin
   useEffect(() => {
@@ -105,6 +108,11 @@ export default function Admin() {
     queryKey: ["/api/admin/business-entities"],
   });
 
+  // Fetch packages
+  const { data: datePackages = [], isLoading: packagesLoading } = useQuery<DatePackage[]>({
+    queryKey: ["/api/admin/packages"],
+  });
+
   // Activity form state
   const [activityForm, setActivityForm] = useState({
     title: "",
@@ -148,6 +156,21 @@ export default function Admin() {
   });
 
   const [newFeature, setNewFeature] = useState("");
+
+  // Package form state
+  const [packageForm, setPackageForm] = useState({
+    name: "",
+    description: "",
+    price: undefined as number | undefined,
+    imageUrl: "",
+    imageUrls: [] as string[],
+    activityIds: [] as string[],
+    isActive: true,
+    featured: false,
+    featuredUntil: undefined as string | undefined,
+  });
+
+  const [selectedActivities, setSelectedActivities] = useState<Set<string>>(new Set());
 
   // Reset activity form
   const resetActivityForm = () => {
@@ -199,6 +222,23 @@ export default function Admin() {
     });
     setEditingPartnershipTier(null);
     setNewFeature("");
+  };
+
+  // Reset package form
+  const resetPackageForm = () => {
+    setPackageForm({
+      name: "",
+      description: "",
+      price: undefined,
+      imageUrl: "",
+      imageUrls: [],
+      activityIds: [],
+      isActive: true,
+      featured: false,
+      featuredUntil: undefined,
+    });
+    setSelectedActivities(new Set());
+    setEditingPackage(null);
   };
 
   // Activity mutations
@@ -562,6 +602,94 @@ export default function Admin() {
     },
   });
 
+  // Package mutations
+  const createPackageMutation = useMutation({
+    mutationFn: async (data: InsertPackage) => {
+      await apiRequest("POST", "/api/admin/packages", data);
+    },
+    onSuccess: async () => {
+      await queryClient.refetchQueries({ queryKey: ["/api/admin/packages"] });
+      await queryClient.refetchQueries({ queryKey: ["/api/packages"] });
+      toast({ title: "Success", description: "Package created successfully" });
+      setPackageDialogOpen(false);
+      resetPackageForm();
+    },
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => window.location.href = "/api/login", 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: error.message || "Failed to create package",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const updatePackageMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: InsertPackage }) => {
+      await apiRequest("PATCH", `/api/admin/packages/${id}`, data);
+    },
+    onSuccess: async () => {
+      await queryClient.refetchQueries({ queryKey: ["/api/admin/packages"] });
+      await queryClient.refetchQueries({ queryKey: ["/api/packages"] });
+      toast({ title: "Success", description: "Package updated successfully" });
+      setPackageDialogOpen(false);
+      resetPackageForm();
+    },
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => window.location.href = "/api/login", 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: error.message || "Failed to update package",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const deletePackageMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest("DELETE", `/api/admin/packages/${id}`);
+    },
+    onSuccess: async () => {
+      await queryClient.refetchQueries({ queryKey: ["/api/admin/packages"] });
+      await queryClient.refetchQueries({ queryKey: ["/api/packages"] });
+      toast({ title: "Success", description: "Package deleted successfully" });
+      setDeleteDialogOpen(false);
+      setDeletingPackage(null);
+    },
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => window.location.href = "/api/login", 500);
+        return;
+      }
+      toast({
+        title: "Error",
+        description: error.message || "Failed to delete package",
+        variant: "destructive",
+      });
+    },
+  });
+
   // Seed database mutation (one-time use for empty production database)
   const seedDatabaseMutation = useMutation({
     mutationFn: async () => {
@@ -707,6 +835,38 @@ export default function Admin() {
       sortOrder: tier.sortOrder,
     });
     setPartnershipTierDialogOpen(true);
+  };
+
+  // Package handlers
+  const handlePackageSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const data = {
+      ...packageForm,
+      activityIds: Array.from(selectedActivities),
+      price: packageForm.price ? Math.round(packageForm.price * 100) : 0,
+    };
+    if (editingPackage) {
+      updatePackageMutation.mutate({ id: editingPackage.id, data });
+    } else {
+      createPackageMutation.mutate(data as InsertPackage);
+    }
+  };
+
+  const handleEditPackage = (pkg: DatePackage) => {
+    setEditingPackage(pkg);
+    setPackageForm({
+      name: pkg.name,
+      description: pkg.description,
+      price: pkg.price / 100,
+      imageUrl: pkg.imageUrl || "",
+      imageUrls: pkg.imageUrls || [],
+      activityIds: pkg.activityIds,
+      isActive: pkg.isActive,
+      featured: pkg.featured,
+      featuredUntil: pkg.featuredUntil ? new Date(pkg.featuredUntil).toISOString().slice(0, 16) : undefined,
+    });
+    setSelectedActivities(new Set(pkg.activityIds));
+    setPackageDialogOpen(true);
   };
 
   const handleDeletePartnershipTier = (id: string) => {
