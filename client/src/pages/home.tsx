@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { SocialFooter } from "@/components/social-footer";
 import { SEO } from "@/components/SEO";
+import { DailyQuote } from "@/components/daily-quote";
 
 type ActivityWithDistance = ActivityWithCategory & { distance?: number | null };
 
@@ -354,6 +355,9 @@ export default function Home() {
               </Button>
             </div>
           </div>
+
+          {/* Daily Relationship Quote */}
+          <DailyQuote />
 
           {/* Category Pills */}
           {categoriesLoading ? (

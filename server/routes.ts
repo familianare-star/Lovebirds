@@ -2448,6 +2448,43 @@ When suggesting activities, mention they can browse the Activities page to find 
     }
   });
 
+  // Daily Relationship Quote - cached daily
+  let dailyQuoteCache: { quote: string; date: string } | null = null;
+  app.get('/api/daily-quote', async (req, res) => {
+    try {
+      const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
+      
+      // Return cached quote if it's from today
+      if (dailyQuoteCache && dailyQuoteCache.date === today) {
+        return res.json({ quote: dailyQuoteCache.quote });
+      }
+      
+      // Generate new quote
+      const systemMessage: aiService.ChatMessage = {
+        role: 'system',
+        content: `You are a relationship wisdom expert. Generate ONE inspiring, meaningful quote about love, relationships, partnership, or relationship goals. 
+        The quote should be 1-2 sentences, uplifting, and relatable. 
+        Focus on themes like: communication, trust, quality time, shared experiences, partnership benefits, emotional connection, or relationship growth.
+        Return ONLY the quote text, no attribution, no quotation marks, no extra commentary.`
+      };
+
+      const userMessage: aiService.ChatMessage = {
+        role: 'user',
+        content: 'Generate a daily relationship quote.'
+      };
+
+      const quote = await aiService.chatCompletion([systemMessage, userMessage]);
+      
+      // Cache the quote
+      dailyQuoteCache = { quote, date: today };
+      
+      res.json({ quote });
+    } catch (error) {
+      console.error("Daily quote error:", error);
+      res.status(500).json({ error: 'Failed to generate quote' });
+    }
+  });
+
   // ===== PARTNER DASHBOARD ROUTES =====
   // Get partner's business entity
   app.get('/api/partner/business', isAuthenticated, isBusiness, async (req: any, res) => {
