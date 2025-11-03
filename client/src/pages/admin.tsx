@@ -120,6 +120,8 @@ export default function Admin() {
     duration: "",
     isPaid: false,
     price: undefined as number | undefined,
+    featured: false,
+    featuredUntil: undefined as string | undefined,
   });
 
   // Category form state
@@ -163,6 +165,8 @@ export default function Admin() {
       duration: "",
       isPaid: false,
       price: undefined,
+      featured: false,
+      featuredUntil: undefined,
     });
     setEditingActivity(null);
   };
@@ -599,10 +603,17 @@ export default function Admin() {
 
   const handleActivitySubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    
+    // Convert featuredUntil string to Date if provided
+    const data = {
+      ...activityForm,
+      featuredUntil: activityForm.featuredUntil ? new Date(activityForm.featuredUntil) : null,
+    };
+    
     if (editingActivity) {
-      updateActivityMutation.mutate({ id: editingActivity.id, data: activityForm });
+      updateActivityMutation.mutate({ id: editingActivity.id, data });
     } else {
-      createActivityMutation.mutate(activityForm);
+      createActivityMutation.mutate(data);
     }
   };
 
@@ -617,6 +628,17 @@ export default function Admin() {
 
   const handleEditActivity = (activity: ActivityWithCategory) => {
     setEditingActivity(activity);
+    
+    // Convert featuredUntil to local datetime-local string without timezone shift
+    let featuredUntilLocal: string | undefined = undefined;
+    if (activity.featuredUntil) {
+      const date = new Date(activity.featuredUntil);
+      // Get local timezone offset and adjust
+      const offset = date.getTimezoneOffset() * 60000; // offset in milliseconds
+      const localDate = new Date(date.getTime() - offset);
+      featuredUntilLocal = localDate.toISOString().slice(0, 16);
+    }
+    
     setActivityForm({
       title: activity.title,
       description: activity.description,
@@ -631,6 +653,8 @@ export default function Admin() {
       duration: activity.duration || "",
       isPaid: activity.isPaid || false,
       price: activity.price ?? undefined,
+      featured: activity.featured || false,
+      featuredUntil: featuredUntilLocal,
     });
     setActivityDialogOpen(true);
   };
@@ -1846,6 +1870,45 @@ export default function Admin() {
                         />
                         <p className="text-xs text-muted-foreground mt-1">
                           Enter the purchase price for this activity
+                        </p>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Featured Fields */}
+                  <div className="space-y-4 p-4 rounded-md bg-primary/5 border border-primary/20">
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-0.5">
+                        <Label htmlFor="activity-featured" className="text-base font-semibold">Feature This Activity</Label>
+                        <p className="text-sm text-muted-foreground">
+                          Featured activities appear first in search results with a special badge
+                        </p>
+                      </div>
+                      <input
+                        type="checkbox"
+                        id="activity-featured"
+                        checked={activityForm.featured}
+                        onChange={(e) => setActivityForm({ 
+                          ...activityForm, 
+                          featured: e.target.checked,
+                          featuredUntil: e.target.checked ? activityForm.featuredUntil : undefined
+                        })}
+                        className="h-4 w-4"
+                        data-testid="checkbox-activity-featured"
+                      />
+                    </div>
+                    {activityForm.featured && (
+                      <div>
+                        <Label htmlFor="activity-featured-until">Featured Until (Optional)</Label>
+                        <Input
+                          id="activity-featured-until"
+                          type="datetime-local"
+                          value={activityForm.featuredUntil || ""}
+                          onChange={(e) => setActivityForm({ ...activityForm, featuredUntil: e.target.value })}
+                          data-testid="input-activity-featured-until"
+                        />
+                        <p className="text-xs text-muted-foreground mt-1">
+                          Leave blank to feature indefinitely
                         </p>
                       </div>
                     )}
