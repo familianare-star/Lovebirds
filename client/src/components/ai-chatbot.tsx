@@ -68,7 +68,7 @@ export function AIChatbot() {
   }
 
   return (
-    <Card className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:w-96 max-h-[calc(100vh-2rem)] sm:max-h-[600px] shadow-2xl z-50 flex flex-col">
+    <Card className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:w-96 h-[calc(100vh-2rem)] sm:h-[600px] shadow-2xl z-50 flex flex-col overflow-hidden">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3 border-b shrink-0">
         <div className="flex items-center gap-2">
           <Sparkles className="w-5 h-5 text-primary" />
@@ -83,8 +83,12 @@ export function AIChatbot() {
           <X className="w-4 h-4" />
         </Button>
       </CardHeader>
-      <CardContent className="flex-1 flex flex-col p-3 sm:p-4 gap-3 sm:gap-4 min-h-0">
-        <ScrollArea className="flex-1 pr-2 sm:pr-4">
+      <CardContent className="flex-1 flex flex-col p-3 sm:p-4 gap-3 sm:gap-4 overflow-hidden">
+        <div 
+          className="flex-1 overflow-y-auto pr-2 sm:pr-4"
+          onWheel={(e) => e.stopPropagation()}
+          onTouchMove={(e) => e.stopPropagation()}
+        >
           <div className="space-y-3 sm:space-y-4">
             {messages.map((msg, idx) => (
               <div
@@ -112,7 +116,7 @@ export function AIChatbot() {
             )}
             <div ref={messagesEndRef} />
           </div>
-        </ScrollArea>
+        </div>
         <div className="flex gap-2 shrink-0">
           <Input
             value={input}
