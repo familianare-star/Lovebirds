@@ -1,15 +1,18 @@
 import { useState, useEffect, useRef } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
-import { Sparkles, Send, X, MessageCircle } from 'lucide-react';
+import { Sparkles, Send, X, MessageCircle, MapPin, DollarSign } from 'lucide-react';
 import { apiRequest } from '@/lib/queryClient';
 import { useToast } from '@/hooks/use-toast';
+import { Link } from 'wouter';
+import type { Activity } from '@shared/schema';
 
 interface Message {
   role: 'user' | 'assistant';
   content: string;
+  activities?: Activity[];
 }
 
 export function AIChatbot() {
@@ -39,9 +42,13 @@ export function AIChatbot() {
     setIsLoading(true);
 
     try {
-      const response = await apiRequest('POST', '/api/ai/chat', { messages: [...messages, userMessage] });
+      const response = await apiRequest('POST', '/api/ai/chat', { message: input });
       const data = await response.json();
-      setMessages(prev => [...prev, { role: 'assistant', content: data.response }]);
+      setMessages(prev => [...prev, { 
+        role: 'assistant', 
+        content: data.response,
+        activities: data.recommendedActivities
+      }]);
     } catch (error) {
       toast({
         title: "Error",
@@ -92,7 +99,7 @@ export function AIChatbot() {
             {messages.map((msg, idx) => (
               <div
                 key={idx}
-                className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'}`}
               >
                 <div
                   className={`rounded-lg px-3 sm:px-4 py-2 max-w-[85%] sm:max-w-[80%] ${
@@ -104,6 +111,41 @@ export function AIChatbot() {
                 >
                   <p className="text-sm whitespace-pre-wrap break-words">{msg.content}</p>
                 </div>
+                
+                {msg.activities && msg.activities.length > 0 && (
+                  <div className="mt-2 space-y-2 w-full max-w-[85%]">
+                    {msg.activities.map((activity) => (
+                      <Link key={activity.id} href={`/activity/${activity.id}`}>
+                        <Card className="hover-elevate cursor-pointer" data-testid={`chat-activity-${activity.id}`}>
+                          <CardHeader className="p-3">
+                            <CardTitle className="text-sm">{activity.title}</CardTitle>
+                            <CardDescription className="text-xs line-clamp-2">
+                              {activity.description}
+                            </CardDescription>
+                          </CardHeader>
+                          {(activity.location || activity.priceRange) && (
+                            <CardContent className="p-3 pt-0">
+                              <div className="flex gap-3 text-xs text-muted-foreground">
+                                {activity.location && (
+                                  <span className="flex items-center gap-1">
+                                    <MapPin className="w-3 h-3" />
+                                    {activity.location}
+                                  </span>
+                                )}
+                                {activity.priceRange && (
+                                  <span className="flex items-center gap-1">
+                                    <DollarSign className="w-3 h-3" />
+                                    {activity.priceRange}
+                                  </span>
+                                )}
+                              </div>
+                            </CardContent>
+                          )}
+                        </Card>
+                      </Link>
+                    ))}
+                  </div>
+                )}
               </div>
             ))}
             {isLoading && (
