@@ -24,6 +24,7 @@ import Quiz from "@/pages/quiz";
 import Card from "@/pages/card";
 import Rewards from "@/pages/rewards";
 import SharedWishlist from "@/pages/shared-wishlist";
+import Wishlist from "@/pages/wishlist";
 import PartnerDashboard from "@/pages/partner-dashboard";
 import TermsOfService from "@/pages/terms-of-service";
 import PrivacyPolicy from "@/pages/privacy-policy";
@@ -60,6 +61,7 @@ function Router() {
           <Route path="/activity/:id" component={ActivityDetail} />
           <Route path="/purchases" component={Purchases} />
           <Route path="/favorites" component={Favorites} />
+          <Route path="/wishlist" component={Wishlist} />
           <Route path="/rewards" component={Rewards} />
           <Route path="/packages" component={Packages} />
           <Route path="/package/:id" component={PackageDetail} />
