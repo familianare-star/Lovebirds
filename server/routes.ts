@@ -3134,6 +3134,29 @@ When suggesting activities, mention they can browse the Activities page to find 
     }
   });
 
+  // Admin: Get all payouts
+  app.get('/api/admin/payouts', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const status = req.query.status as string | undefined;
+      const payouts = await storage.getAllPayouts(status);
+      res.json(payouts);
+    } catch (error) {
+      console.error("Error fetching payouts:", error);
+      res.status(500).json({ message: "Failed to fetch payouts" });
+    }
+  });
+
+  // Admin: Mark payout as paid
+  app.patch('/api/admin/payouts/:id/paid', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const payout = await storage.updatePayoutStatus(req.params.id, 'paid');
+      res.json(payout);
+    } catch (error) {
+      console.error("Error updating payout:", error);
+      res.status(500).json({ message: "Failed to update payout" });
+    }
+  });
+
   // Update partner's business profile
   app.patch('/api/partner/business', isAuthenticated, isBusiness, async (req: any, res) => {
     try {
