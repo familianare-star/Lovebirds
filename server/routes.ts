@@ -3116,6 +3116,24 @@ When suggesting activities, mention they can browse the Activities page to find 
     }
   });
 
+  // Get partner's pending payouts
+  app.get('/api/partner/pending-payouts', isAuthenticated, isBusiness, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const business = await storage.getBusinessEntityByUserId(userId);
+      
+      if (!business) {
+        return res.status(404).json({ message: "Business entity not found" });
+      }
+      
+      const pendingAmount = await storage.getBusinessPendingPayoutAmount(business.id);
+      res.json({ pendingAmount });
+    } catch (error) {
+      console.error("Error fetching pending payouts:", error);
+      res.status(500).json({ message: "Failed to fetch pending payouts" });
+    }
+  });
+
   // Update partner's business profile
   app.patch('/api/partner/business', isAuthenticated, isBusiness, async (req: any, res) => {
     try {
@@ -3126,7 +3144,7 @@ When suggesting activities, mention they can browse the Activities page to find 
         return res.status(404).json({ message: "Business entity not found" });
       }
       
-      const { businessName, businessType, location, website, description, contactEmail, contactPhone } = req.body;
+      const { businessName, businessType, location, website, description, contactEmail, contactPhone, useAutomaticSplit } = req.body;
       
       const updated = await storage.updateBusinessEntity(business.id, {
         businessName,
@@ -3136,6 +3154,7 @@ When suggesting activities, mention they can browse the Activities page to find 
         description,
         contactEmail,
         contactPhone,
+        useAutomaticSplit,
       });
       
       res.json(updated);

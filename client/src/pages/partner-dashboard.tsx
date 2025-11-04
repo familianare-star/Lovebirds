@@ -57,6 +57,14 @@ export default function PartnerDashboard() {
     enabled: !!user?.isBusiness && !!business,
   });
 
+  // Fetch pending payouts
+  const { data: pendingPayouts } = useQuery<{
+    pendingAmount: number;
+  }>({
+    queryKey: ["/api/partner/pending-payouts"],
+    enabled: !!user?.isBusiness && !!business,
+  });
+
   // Update business mutation
   const updateBusinessMutation = useMutation({
     mutationFn: async (data: Partial<BusinessEntity>) => {
@@ -461,11 +469,13 @@ export default function PartnerDashboard() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="p-4 border rounded-lg">
                     <p className="text-sm text-muted-foreground mb-1">Revenue Share</p>
-                    <p className="text-2xl font-bold">{business.defaultRevenueSharePercent}%</p>
+                    <p className="text-2xl font-bold">{business.defaultRevenueSharePercent || 80}%</p>
                   </div>
                   <div className="p-4 border rounded-lg">
                     <p className="text-sm text-muted-foreground mb-1">Pending Payouts</p>
-                    <p className="text-2xl font-bold">$0.00</p>
+                    <p className="text-2xl font-bold" data-testid="text-pending-payouts">
+                      ${((pendingPayouts?.pendingAmount || 0) / 100).toFixed(2)}
+                    </p>
                   </div>
                 </div>
 
