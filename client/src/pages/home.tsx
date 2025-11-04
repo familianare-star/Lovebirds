@@ -46,6 +46,8 @@ export default function Home() {
   const [priceRange, setPriceRange] = useState<string>("");
   const [timeOfDay, setTimeOfDay] = useState<string>("");
   const [duration, setDuration] = useState<string>("");
+  const [customLocation, setCustomLocation] = useState<string>("");
+  const [radius, setRadius] = useState<string>("");
 
   // Get user's geolocation
   const { latitude, longitude, error: geoError } = useGeolocation({ enableHighAccuracy: false });
@@ -63,9 +65,18 @@ export default function Home() {
   if (priceRange && priceRange !== "all") queryParams.set("priceRange", priceRange);
   if (timeOfDay && timeOfDay !== "all") queryParams.set("timeOfDay", timeOfDay);
   if (duration && duration !== "all") queryParams.set("duration", duration);
-  if (latitude !== null && longitude !== null) {
+  
+  // Location handling: custom location takes precedence over geolocation
+  if (customLocation) {
+    queryParams.set("location", customLocation);
+  } else if (latitude !== null && longitude !== null) {
     queryParams.set("userLat", latitude.toString());
     queryParams.set("userLon", longitude.toString());
+  }
+  
+  // Add radius if specified
+  if (radius && radius !== "all") {
+    queryParams.set("radius", radius);
   }
   
   const queryString = queryParams.toString();
@@ -386,66 +397,104 @@ export default function Home() {
 
           {/* Filter Dropdowns - Hidden when viewing packages */}
           {!isPackagesView && (
-          <div className="flex flex-wrap gap-2 sm:gap-3 mt-4">
-            <div className="w-full sm:w-40">
-              <Select value={priceRange} onValueChange={setPriceRange}>
-                <SelectTrigger data-testid="select-filter-price">
-                  <SelectValue placeholder={"Price Range"} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{"All Prices"}</SelectItem>
-                  <SelectItem value="free">{"Free"}</SelectItem>
-                  <SelectItem value="budget">{"Budget"}</SelectItem>
-                  <SelectItem value="moderate">{"Moderate"}</SelectItem>
-                  <SelectItem value="expensive">{"Expensive"}</SelectItem>
-                </SelectContent>
-              </Select>
+          <div className="space-y-3 mt-4">
+            {/* Location Controls */}
+            <div className="flex flex-wrap gap-2 sm:gap-3 items-center">
+              <div className="flex-1 min-w-[200px]">
+                <div className="relative">
+                  <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input
+                    type="text"
+                    placeholder="Search location (e.g., Boston, MA)"
+                    className="pl-10"
+                    value={customLocation}
+                    onChange={(e) => setCustomLocation(e.target.value)}
+                    data-testid="input-location"
+                  />
+                </div>
+              </div>
+              
+              <div className="w-full sm:w-40">
+                <Select value={radius} onValueChange={setRadius}>
+                  <SelectTrigger data-testid="select-filter-radius">
+                    <SelectValue placeholder="Radius" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Distances</SelectItem>
+                    <SelectItem value="5">Within 5 miles</SelectItem>
+                    <SelectItem value="10">Within 10 miles</SelectItem>
+                    <SelectItem value="25">Within 25 miles</SelectItem>
+                    <SelectItem value="50">Within 50 miles</SelectItem>
+                    <SelectItem value="100">Within 100 miles</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
 
-            <div className="w-full sm:w-40">
-              <Select value={timeOfDay} onValueChange={setTimeOfDay}>
-                <SelectTrigger data-testid="select-filter-time">
-                  <SelectValue placeholder={"Time of Day"} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{"All Times"}</SelectItem>
-                  <SelectItem value="morning">{"Morning"}</SelectItem>
-                  <SelectItem value="afternoon">{"Afternoon"}</SelectItem>
-                  <SelectItem value="evening">{"Evening"}</SelectItem>
-                  <SelectItem value="night">{"Night"}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+            {/* Other Filters */}
+            <div className="flex flex-wrap gap-2 sm:gap-3">
+              <div className="w-full sm:w-40">
+                <Select value={priceRange} onValueChange={setPriceRange}>
+                  <SelectTrigger data-testid="select-filter-price">
+                    <SelectValue placeholder={"Price Range"} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">{"All Prices"}</SelectItem>
+                    <SelectItem value="free">{"Free"}</SelectItem>
+                    <SelectItem value="budget">{"Budget"}</SelectItem>
+                    <SelectItem value="moderate">{"Moderate"}</SelectItem>
+                    <SelectItem value="expensive">{"Expensive"}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
 
-            <div className="w-full sm:w-40">
-              <Select value={duration} onValueChange={setDuration}>
-                <SelectTrigger data-testid="select-filter-duration">
-                  <SelectValue placeholder={"Duration"} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{"All Durations"}</SelectItem>
-                  <SelectItem value="quick">{"Quick (< 1 hour)"}</SelectItem>
-                  <SelectItem value="half-day">{"Half Day (1-4 hours)"}</SelectItem>
-                  <SelectItem value="full-day">{"Full Day (4-8 hours)"}</SelectItem>
-                  <SelectItem value="multi-day">{"Multiple Days"}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+              <div className="w-full sm:w-40">
+                <Select value={timeOfDay} onValueChange={setTimeOfDay}>
+                  <SelectTrigger data-testid="select-filter-time">
+                    <SelectValue placeholder={"Time of Day"} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">{"All Times"}</SelectItem>
+                    <SelectItem value="morning">{"Morning"}</SelectItem>
+                    <SelectItem value="afternoon">{"Afternoon"}</SelectItem>
+                    <SelectItem value="evening">{"Evening"}</SelectItem>
+                    <SelectItem value="night">{"Night"}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
 
-            {(priceRange || timeOfDay || duration) && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  setPriceRange("");
-                  setTimeOfDay("");
-                  setDuration("");
-                }}
-                data-testid="button-clear-filters"
-              >
-                {"Clear Filters"}
-              </Button>
-            )}
+              <div className="w-full sm:w-40">
+                <Select value={duration} onValueChange={setDuration}>
+                  <SelectTrigger data-testid="select-filter-duration">
+                    <SelectValue placeholder={"Duration"} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">{"All Durations"}</SelectItem>
+                    <SelectItem value="quick">{"Quick (< 1 hour)"}</SelectItem>
+                    <SelectItem value="half-day">{"Half Day (1-4 hours)"}</SelectItem>
+                    <SelectItem value="full-day">{"Full Day (4-8 hours)"}</SelectItem>
+                    <SelectItem value="multi-day">{"Multiple Days"}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              {(priceRange || timeOfDay || duration || customLocation || radius) && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setPriceRange("");
+                    setTimeOfDay("");
+                    setDuration("");
+                    setCustomLocation("");
+                    setRadius("");
+                  }}
+                  data-testid="button-clear-filters"
+                >
+                  {"Clear Filters"}
+                </Button>
+              )}
+            </div>
           </div>
           )}
         </div>
