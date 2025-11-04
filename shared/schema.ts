@@ -287,6 +287,10 @@ export const purchases = pgTable("purchases", {
   stripePaymentIntentId: varchar("stripe_payment_intent_id", { length: 255 }).notNull(),
   amount: integer("amount").notNull(), // Amount paid in cents
   status: varchar("status", { length: 50 }).notNull(), // 'pending', 'completed', 'failed'
+  redemptionCode: varchar("redemption_code", { length: 20 }).unique(), // Unique code for redemption (e.g., "LB-ABC123")
+  isRedeemed: boolean("is_redeemed").default(false).notNull(),
+  redeemedAt: timestamp("redeemed_at"),
+  redeemedByBusinessId: varchar("redeemed_by_business_id").references(() => businessEntities.id),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -314,6 +318,10 @@ export const purchasesRelations = relations(purchases, ({ one }) => ({
   package: one(packages, {
     fields: [purchases.packageId],
     references: [packages.id],
+  }),
+  redeemedByBusiness: one(businessEntities, {
+    fields: [purchases.redeemedByBusinessId],
+    references: [businessEntities.id],
   }),
 }));
 
