@@ -260,6 +260,8 @@ export const packages = pgTable("packages", {
   name: varchar("name", { length: 200 }).notNull(),
   description: text("description").notNull(),
   price: integer("price").notNull(), // Price in cents
+  businessEntityId: varchar("business_entity_id").references(() => businessEntities.id, { onDelete: 'set null' }), // Business that owns/provides this package
+  revenueSharePercent: integer("revenue_share_percent"), // Override business default if set (0-100)
   imageUrl: varchar("image_url", { length: 500 }),
   imageUrls: text("image_urls").array(), // Array of up to 7 image URLs
   activityIds: text("activity_ids").array().notNull(), // Array of activity IDs included in the package
@@ -286,6 +288,8 @@ export const purchases = pgTable("purchases", {
   packageId: varchar("package_id").notNull().references(() => packages.id, { onDelete: 'cascade' }),
   stripePaymentIntentId: varchar("stripe_payment_intent_id", { length: 255 }).notNull(),
   amount: integer("amount").notNull(), // Amount paid in cents
+  businessEntityId: varchar("business_entity_id").references(() => businessEntities.id, { onDelete: 'set null' }), // Business that owns the package
+  revenueShareAmount: integer("revenue_share_amount"), // Amount owed to business in cents
   status: varchar("status", { length: 50 }).notNull(), // 'pending', 'completed', 'failed'
   redemptionCode: varchar("redemption_code", { length: 20 }).unique(), // Unique code for redemption (e.g., "LB-ABC123")
   isRedeemed: boolean("is_redeemed").default(false).notNull(),
@@ -442,11 +446,15 @@ export const partnerContactsRelations = relations(partnerContacts, ({ one }) => 
   }),
 }));
 
-export const businessEntitiesRelations = relations(businessEntities, ({ one }) => ({
+export const businessEntitiesRelations = relations(businessEntities, ({ one, many }) => ({
   user: one(users, {
     fields: [businessEntities.userId],
     references: [users.id],
   }),
+  promoCodes: many(partnerPromoCodes),
+  transactions: many(partnerTransactions),
+  payouts: many(partnerPayouts),
+  packages: many(packages),
 }));
 
 // Extended type for partner contact with user info
@@ -552,6 +560,31 @@ export const insertWebhookEventSchema = createInsertSchema(webhookEvents).omit({
 export type InsertWebhookEvent = z.infer<typeof insertWebhookEventSchema>;
 export type WebhookEvent = typeof webhookEvents.$inferSelect;
 
+// Partner Payouts table - tracks pending and paid amounts owed to businesses
+export const partnerPayouts = pgTable("partner_payouts", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  businessEntityId: varchar("business_entity_id").notNull().references(() => businessEntities.id, { onDelete: 'cascade' }),
+  purchaseId: varchar("purchase_id").references(() => purchases.id, { onDelete: 'set null' }), // Link to specific purchase if applicable
+  amount: integer("amount").notNull(), // Amount owed in cents
+  status: varchar("status", { length: 50 }).default('pending').notNull(), // 'pending', 'scheduled', 'paid', 'cancelled'
+  payoutMethod: varchar("payout_method", { length: 50 }), // 'bank_transfer', 'stripe_connect', 'check', 'other'
+  payoutDate: timestamp("payout_date"), // When payment was made
+  scheduledDate: timestamp("scheduled_date"), // When payment is scheduled
+  notes: text("notes"), // Admin notes about the payout
+  metadata: jsonb("metadata"), // Additional payout details (transaction IDs, etc.)
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertPartnerPayoutSchema = createInsertSchema(partnerPayouts).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertPartnerPayout = z.infer<typeof insertPartnerPayoutSchema>;
+export type PartnerPayout = typeof partnerPayouts.$inferSelect;
+
 // Relations
 export const partnerPromoCodesRelations = relations(partnerPromoCodes, ({ one, many }) => ({
   businessEntity: one(businessEntities, {
@@ -572,6 +605,17 @@ export const partnerTransactionsRelations = relations(partnerTransactions, ({ on
   }),
 }));
 
+export const partnerPayoutsRelations = relations(partnerPayouts, ({ one }) => ({
+  businessEntity: one(businessEntities, {
+    fields: [partnerPayouts.businessEntityId],
+    references: [businessEntities.id],
+  }),
+  purchase: one(purchases, {
+    fields: [partnerPayouts.purchaseId],
+    references: [purchases.id],
+  }),
+}));
+
 // Extended types with relations
 export type PartnerPromoCodeWithBusiness = PartnerPromoCode & {
   businessEntity: BusinessEntity;
@@ -582,11 +626,18 @@ export type PartnerTransactionWithDetails = PartnerTransaction & {
   promoCode: PartnerPromoCode;
 };
 
+export type PartnerPayoutWithDetails = PartnerPayout & {
+  businessEntity: BusinessEntity;
+  purchase?: Purchase | null;
+};
+
 export type BusinessEntityWithRevenue = BusinessEntity & {
   promoCodes: PartnerPromoCode[];
   totalRevenue: number;
   totalRevenueShare: number;
   transactionCount: number;
+  pendingPayoutAmount?: number;
+  totalPaidOut?: number;
 };
 
 // Completed Dates - track when users complete activities

@@ -6,7 +6,6 @@ import { ShoppingBag, Calendar, CheckCircle2, Clock, QrCode } from "lucide-react
 import { QRCodeSVG } from "qrcode.react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { SEO } from "@/components/seo";
 
 interface Purchase {
   id: string;
@@ -62,10 +61,6 @@ export default function Purchases() {
 
   return (
     <div className="min-h-screen bg-background py-8">
-      <SEO 
-        title="My Purchases"
-        description="View your Lovebirds package purchase history and redemption codes"
-      />
       <div className="max-w-4xl mx-auto px-4">
         <div className="flex items-center gap-3 mb-6">
           <ShoppingBag className="w-8 h-8 text-primary" />
