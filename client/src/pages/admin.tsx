@@ -411,6 +411,12 @@ export default function Admin() {
   const [expandedPartner, setExpandedPartner] = useState<string | null>(null);
   const [editingPartnerBusiness, setEditingPartnerBusiness] = useState<BusinessEntity | null>(null);
 
+  // Search state for filtering
+  const [activitySearch, setActivitySearch] = useState("");
+  const [packageSearch, setPackageSearch] = useState("");
+  const [memberSearch, setMemberSearch] = useState("");
+  const [activityCategoryFilter, setActivityCategoryFilter] = useState<string>("all");
+
   // Redirect if not authenticated or not admin
   useEffect(() => {
     if (!authLoading && (!isAuthenticated || !user?.isAdmin)) {
@@ -1710,6 +1716,18 @@ export default function Admin() {
             </Button>
           </div>
 
+          {/* Packages Search */}
+          <div className="mb-4">
+            <Input
+              type="search"
+              placeholder="Search packages by name..."
+              value={packageSearch}
+              onChange={(e) => setPackageSearch(e.target.value)}
+              className="w-full"
+              data-testid="input-search-packages"
+            />
+          </div>
+
           <div className="space-y-4">
             {packagesLoading ? (
               <div className="space-y-4">
@@ -1728,8 +1746,19 @@ export default function Admin() {
                   <p>No packages yet. Create one to get started.</p>
                 </div>
               </Card>
+            ) : datePackages.filter((pkg) => 
+              packageSearch === "" || 
+              pkg.name.toLowerCase().includes(packageSearch.toLowerCase())
+            ).length === 0 && packageSearch ? (
+              <Card className="p-8 text-center">
+                <Package className="w-12 h-12 mx-auto mb-4 text-muted-foreground/30" />
+                <p className="text-muted-foreground">No packages match your search</p>
+              </Card>
             ) : (
-              datePackages.map((pkg) => (
+              datePackages.filter((pkg) => 
+                packageSearch === "" || 
+                pkg.name.toLowerCase().includes(packageSearch.toLowerCase())
+              ).map((pkg) => (
                 <Card key={pkg.id} className="p-6" data-testid={`package-${pkg.id}`}>
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex-1">
@@ -2694,8 +2723,56 @@ export default function Admin() {
             </Dialog>
           </div>
 
+          {/* Activities Search and Filter */}
+          <div className="flex flex-col sm:flex-row gap-3 mb-4">
+            <div className="flex-1">
+              <Input
+                type="search"
+                placeholder="Search activities by name or location..."
+                value={activitySearch}
+                onChange={(e) => setActivitySearch(e.target.value)}
+                className="w-full"
+                data-testid="input-search-activities"
+              />
+            </div>
+            <Select
+              value={activityCategoryFilter}
+              onValueChange={setActivityCategoryFilter}
+            >
+              <SelectTrigger className="w-full sm:w-48" data-testid="select-filter-category">
+                <SelectValue placeholder="Filter by category" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Categories</SelectItem>
+                {categories.map((cat) => (
+                  <SelectItem key={cat.id} value={cat.id}>{cat.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
           <div className="space-y-4">
-            {activities.map((activity) => (
+            {activities.filter((activity) => {
+              const matchesSearch = activitySearch === "" || 
+                activity.title.toLowerCase().includes(activitySearch.toLowerCase()) ||
+                activity.location.toLowerCase().includes(activitySearch.toLowerCase());
+              const matchesCategory = activityCategoryFilter === "all" || 
+                activity.categoryId === activityCategoryFilter;
+              return matchesSearch && matchesCategory;
+            }).length === 0 && (activitySearch || activityCategoryFilter !== "all") ? (
+              <Card className="p-8 text-center">
+                <MapPin className="w-12 h-12 mx-auto mb-4 text-muted-foreground/30" />
+                <p className="text-muted-foreground">No activities match your search</p>
+              </Card>
+            ) : (
+              activities.filter((activity) => {
+                const matchesSearch = activitySearch === "" || 
+                  activity.title.toLowerCase().includes(activitySearch.toLowerCase()) ||
+                  activity.location.toLowerCase().includes(activitySearch.toLowerCase());
+                const matchesCategory = activityCategoryFilter === "all" || 
+                  activity.categoryId === activityCategoryFilter;
+                return matchesSearch && matchesCategory;
+              }).map((activity) => (
               <Card key={activity.id} className="p-4">
                 <div className="flex gap-4">
                   <div className="w-24 h-24 rounded-md overflow-hidden bg-muted flex-shrink-0">
@@ -2764,7 +2841,8 @@ export default function Admin() {
                   </div>
                 </div>
               </Card>
-            ))}
+              ))
+            )}
           </div>
         </div>
 
@@ -2780,6 +2858,18 @@ export default function Admin() {
             </Badge>
           </div>
 
+          {/* Members Search */}
+          <div className="mb-4">
+            <Input
+              type="search"
+              placeholder="Search members by name or email..."
+              value={memberSearch}
+              onChange={(e) => setMemberSearch(e.target.value)}
+              className="w-full"
+              data-testid="input-search-members"
+            />
+          </div>
+
           {users.length === 0 ? (
             <Card className="p-8 text-center">
               <User className="w-12 h-12 mx-auto mb-4 text-muted-foreground/30" />
@@ -2787,7 +2877,27 @@ export default function Admin() {
             </Card>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {users.map((member) => (
+              {users.filter((member) => {
+                if (memberSearch === "") return true;
+                const searchLower = memberSearch.toLowerCase();
+                const fullName = `${member.firstName || ''} ${member.lastName || ''}`.toLowerCase();
+                const email = (member.email || '').toLowerCase();
+                return fullName.includes(searchLower) || email.includes(searchLower);
+              }).length === 0 && memberSearch ? (
+                <div className="col-span-full">
+                  <Card className="p-8 text-center">
+                    <User className="w-12 h-12 mx-auto mb-4 text-muted-foreground/30" />
+                    <p className="text-muted-foreground">No members match your search</p>
+                  </Card>
+                </div>
+              ) : (
+                users.filter((member) => {
+                  if (memberSearch === "") return true;
+                  const searchLower = memberSearch.toLowerCase();
+                  const fullName = `${member.firstName || ''} ${member.lastName || ''}`.toLowerCase();
+                  const email = (member.email || '').toLowerCase();
+                  return fullName.includes(searchLower) || email.includes(searchLower);
+                }).map((member) => (
                 <Card key={member.id} className="p-4" data-testid={`card-member-${member.id}`}>
                   <div className="flex items-start gap-3">
                     {member.profileImageUrl ? (
@@ -2830,7 +2940,8 @@ export default function Admin() {
                     </div>
                   </div>
                 </Card>
-              ))}
+                ))
+              )}
             </div>
           )}
         </div>
