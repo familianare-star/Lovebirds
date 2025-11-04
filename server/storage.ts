@@ -15,6 +15,7 @@ import {
   partnershipTiers,
   partnerPromoCodes,
   partnerTransactions,
+  partnerPayouts,
   webhookEvents,
   completedDates,
   challenges,
@@ -66,6 +67,9 @@ import {
   type InsertPartnerPromoCode,
   type PartnerTransaction,
   type InsertPartnerTransaction,
+  type PartnerPayout,
+  type InsertPartnerPayout,
+  type PartnerPayoutWithDetails,
   type WebhookEvent,
   type InsertWebhookEvent,
   type PartnerTransactionWithDetails,
@@ -221,6 +225,14 @@ export interface IStorage {
   getAllTransactions(): Promise<PartnerTransactionWithDetails[]>;
   createTransaction(transaction: InsertPartnerTransaction): Promise<PartnerTransaction>;
   getBusinessRevenueStats(businessEntityId: string): Promise<BusinessEntityWithRevenue | undefined>;
+  
+  // Partner Payout operations
+  getPayoutsByBusinessId(businessEntityId: string): Promise<PartnerPayoutWithDetails[]>;
+  getAllPayouts(status?: string): Promise<PartnerPayoutWithDetails[]>;
+  getPayout(id: string): Promise<PartnerPayout | undefined>;
+  createPayout(payout: InsertPartnerPayout): Promise<PartnerPayout>;
+  updatePayoutStatus(id: string, status: string, payoutDate?: Date, payoutMethod?: string, notes?: string): Promise<PartnerPayout | undefined>;
+  getBusinessPendingPayoutAmount(businessEntityId: string): Promise<number>;
   
   // Webhook Event operations
   isWebhookEventProcessed(eventId: string): Promise<boolean>;
@@ -1203,6 +1215,97 @@ export class DatabaseStorage implements IStorage {
       totalRevenueShare: Number(stats[0]?.totalRevenueShare || 0),
       transactionCount: Number(stats[0]?.transactionCount || 0),
     };
+  }
+
+  // Partner Payout operations
+  async getPayoutsByBusinessId(businessEntityId: string): Promise<PartnerPayoutWithDetails[]> {
+    const results = await db
+      .select()
+      .from(partnerPayouts)
+      .leftJoin(businessEntities, eq(partnerPayouts.businessEntityId, businessEntities.id))
+      .leftJoin(purchases, eq(partnerPayouts.purchaseId, purchases.id))
+      .where(eq(partnerPayouts.businessEntityId, businessEntityId))
+      .orderBy(sql`${partnerPayouts.createdAt} DESC`);
+
+    return results.map(row => ({
+      ...row.partner_payouts,
+      businessEntity: row.business_entities!,
+      purchase: row.purchases || null,
+    }));
+  }
+
+  async getAllPayouts(status?: string): Promise<PartnerPayoutWithDetails[]> {
+    let query = db
+      .select()
+      .from(partnerPayouts)
+      .leftJoin(businessEntities, eq(partnerPayouts.businessEntityId, businessEntities.id))
+      .leftJoin(purchases, eq(partnerPayouts.purchaseId, purchases.id))
+      .orderBy(sql`${partnerPayouts.createdAt} DESC`);
+
+    if (status) {
+      query = query.where(eq(partnerPayouts.status, status)) as any;
+    }
+
+    const results = await query;
+    
+    return results.map(row => ({
+      ...row.partner_payouts,
+      businessEntity: row.business_entities!,
+      purchase: row.purchases || null,
+    }));
+  }
+
+  async getPayout(id: string): Promise<PartnerPayout | undefined> {
+    const [payout] = await db.select().from(partnerPayouts).where(eq(partnerPayouts.id, id));
+    return payout;
+  }
+
+  async createPayout(payout: InsertPartnerPayout): Promise<PartnerPayout> {
+    const [newPayout] = await db
+      .insert(partnerPayouts)
+      .values(payout)
+      .returning();
+    return newPayout;
+  }
+
+  async updatePayoutStatus(
+    id: string,
+    status: string,
+    payoutDate?: Date,
+    payoutMethod?: string,
+    notes?: string
+  ): Promise<PartnerPayout | undefined> {
+    const updateData: any = {
+      status,
+      updatedAt: new Date(),
+    };
+
+    if (payoutDate) updateData.payoutDate = payoutDate;
+    if (payoutMethod) updateData.payoutMethod = payoutMethod;
+    if (notes) updateData.notes = notes;
+
+    const [updated] = await db
+      .update(partnerPayouts)
+      .set(updateData)
+      .where(eq(partnerPayouts.id, id))
+      .returning();
+    return updated;
+  }
+
+  async getBusinessPendingPayoutAmount(businessEntityId: string): Promise<number> {
+    const result = await db
+      .select({
+        total: sql<number>`COALESCE(SUM(${partnerPayouts.amount}), 0)`,
+      })
+      .from(partnerPayouts)
+      .where(
+        and(
+          eq(partnerPayouts.businessEntityId, businessEntityId),
+          eq(partnerPayouts.status, 'pending')
+        )
+      );
+
+    return Number(result[0]?.total || 0);
   }
 
   // Webhook Event operations
