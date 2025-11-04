@@ -30,6 +30,15 @@ The frontend utilizes React with TypeScript, Vite, and shadcn/ui components buil
 - **Activities**: Include title, description, location, images, category, price range, time, and duration. Can be free or paid with `isPaid` flag and `price`.
 - **Reviews**: User reviews with star ratings and comments.
 - **Packages**: Premium activity packages with name, description, price, included activities, and multiple images.
+- **Redemption System**: Complete purchase redemption workflow:
+  - Unique redemption codes (LB-XXXXXX format) generated for each package purchase
+  - QR code generation for convenient scanning at business locations
+  - User purchase history page (`/purchases`) displays all purchases with codes and statuses
+  - Partner redemption dashboard allows business partners to validate and redeem codes
+  - Stripe webhook automation: Generates codes and sends confirmation emails on successful payment
+  - Email confirmations sent via Resend with package details and redemption codes
+  - Single-use codes prevent fraud with redemption tracking (timestamp, business ID)
+  - Status tracking: "Pending" → "Ready to Redeem" → "Redeemed"
 - **Suggestions**: User-submitted date ideas for admin moderation.
 - **Quiz**: A 5-question personalized recommendation system.
 - **Wishlists**: Users can save activities, add notes, and share publicly via a unique, unguessable token. Includes duplicate prevention and ownership verification.
