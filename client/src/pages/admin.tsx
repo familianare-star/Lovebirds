@@ -34,8 +34,10 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Pencil, Trash2, ArrowLeft, MapPin, Lightbulb, User, Building2, Check, X, ArrowUp, ArrowDown, Package, DollarSign, CreditCard, TrendingUp, Copy, Star, Mail } from "lucide-react";
-import type { Category, ActivityWithCategory, InsertActivity, InsertCategory, SuggestionWithUser, UserWithStats, PartnerContactWithUser, PartnershipTier, InsertPartnershipTier, BusinessEntity, Package as DatePackage, InsertPackage } from "@shared/schema";
+import { Plus, Pencil, Trash2, ArrowLeft, MapPin, Lightbulb, User, Building2, Check, X, ArrowUp, ArrowDown, Package, DollarSign, CreditCard, TrendingUp, Copy, Star, Mail, ChevronRight } from "lucide-react";
+import type { Category, ActivityWithCategory, InsertActivity, InsertCategory, SuggestionWithUser, UserWithStats, PartnerContactWithUser, PartnershipTier, InsertPartnershipTier, BusinessEntity, Package as DatePackage, InsertPackage, PartnerPromoCode, PartnerTransaction } from "@shared/schema";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { isUnauthorizedError } from "@/lib/authUtils";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -43,6 +45,349 @@ import { formatDistanceToNow } from "date-fns";
 import { ObjectUploader } from "@/components/ObjectUploader";
 import type { UploadResult } from "@uppy/core";
 import { AIInsights, ContentModerator, DescriptionEnhancer } from "@/components/admin-ai-features";
+
+function PartnerDetailsSection({ partnerId, isExpanded }: { partnerId: string; isExpanded: boolean }) {
+  const { toast } = useToast();
+  const [editMode, setEditMode] = useState(false);
+  const [formData, setFormData] = useState<Partial<BusinessEntity>>({});
+
+  const { data: business, isLoading: businessLoading, error: businessError } = useQuery<BusinessEntity>({
+    queryKey: ["/api/admin/partners", partnerId, "business"],
+    enabled: !!partnerId && isExpanded,
+  });
+
+  const { data: revenueStats, isLoading: statsLoading, error: statsError } = useQuery<{
+    totalRevenue: number;
+    totalRevenueShare: number;
+    transactionCount: number;
+  }>({
+    queryKey: ["/api/admin/partners", partnerId, "revenue-stats"],
+    enabled: !!partnerId && isExpanded,
+  });
+
+  const { data: promoCodes, isLoading: promoCodesLoading, error: promoCodesError } = useQuery<PartnerPromoCode[]>({
+    queryKey: ["/api/admin/partners", partnerId, "promo-codes"],
+    enabled: !!partnerId && isExpanded,
+  });
+
+  const { data: transactions, isLoading: transactionsLoading, error: transactionsError } = useQuery<PartnerTransaction[]>({
+    queryKey: ["/api/admin/partners", partnerId, "transactions"],
+    enabled: !!partnerId && isExpanded,
+  });
+
+  const updateBusinessMutation = useMutation({
+    mutationFn: async (data: Partial<BusinessEntity>) => {
+      return await apiRequest("PATCH", `/api/admin/partners/${partnerId}/business`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/partners", partnerId, "business"] });
+      toast({ title: "Success", description: "Business profile updated" });
+      setEditMode(false);
+    },
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => window.location.href = "/api/login", 500);
+        return;
+      }
+      toast({ title: "Error", description: "Failed to update business profile", variant: "destructive" });
+    },
+  });
+
+  useEffect(() => {
+    if (business && !editMode) {
+      setFormData({
+        businessName: business.businessName,
+        businessType: business.businessType,
+        location: business.location,
+        website: business.website || '',
+        description: business.description || '',
+        contactEmail: business.contactEmail || '',
+        contactPhone: business.contactPhone || '',
+      });
+    }
+  }, [business, editMode]);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    updateBusinessMutation.mutate(formData);
+  };
+
+  if (businessLoading) {
+    return <div className="py-8 text-center text-muted-foreground">Loading partner details...</div>;
+  }
+
+  if (!business) {
+    return <div className="py-8 text-center text-muted-foreground">No business profile found</div>;
+  }
+
+  return (
+    <div className="mt-6 pt-6 border-t">
+      <Tabs defaultValue="profile" className="w-full">
+        <TabsList className="grid w-full grid-cols-4 mb-6">
+          <TabsTrigger value="profile" data-testid="tab-partner-profile">Profile</TabsTrigger>
+          <TabsTrigger value="analytics" data-testid="tab-partner-analytics">Analytics</TabsTrigger>
+          <TabsTrigger value="promo-codes" data-testid="tab-partner-promo-codes">Promo Codes</TabsTrigger>
+          <TabsTrigger value="transactions" data-testid="tab-partner-transactions">Transactions</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="profile" className="space-y-4">
+          <div className="flex justify-between items-center mb-4">
+            <h3 className="font-serif text-lg font-medium">Business Profile</h3>
+            {!editMode ? (
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setEditMode(true)}
+                data-testid="button-edit-partner-profile"
+              >
+                <Pencil className="w-4 h-4 mr-1" />
+                Edit
+              </Button>
+            ) : (
+              <div className="flex gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setEditMode(false)}
+                  data-testid="button-cancel-edit-partner"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={handleSubmit}
+                  disabled={updateBusinessMutation.isPending}
+                  data-testid="button-save-partner-profile"
+                >
+                  Save Changes
+                </Button>
+              </div>
+            )}
+          </div>
+
+          {!editMode ? (
+            <div className="space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <Label className="text-muted-foreground">Business Name</Label>
+                  <p className="font-medium">{business.businessName}</p>
+                </div>
+                <div>
+                  <Label className="text-muted-foreground">Business Type</Label>
+                  <p className="font-medium">{business.businessType}</p>
+                </div>
+                <div>
+                  <Label className="text-muted-foreground">Location</Label>
+                  <p className="font-medium">{business.location}</p>
+                </div>
+                <div>
+                  <Label className="text-muted-foreground">Website</Label>
+                  <p className="font-medium break-all">
+                    {business.website ? (
+                      <a href={business.website} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                        {business.website}
+                      </a>
+                    ) : 'Not provided'}
+                  </p>
+                </div>
+                <div>
+                  <Label className="text-muted-foreground">Contact Email</Label>
+                  <p className="font-medium break-all">{business.contactEmail || 'Not provided'}</p>
+                </div>
+                <div>
+                  <Label className="text-muted-foreground">Contact Phone</Label>
+                  <p className="font-medium">{business.contactPhone || 'Not provided'}</p>
+                </div>
+              </div>
+              {business.description && (
+                <div>
+                  <Label className="text-muted-foreground">Description</Label>
+                  <p className="font-medium">{business.description}</p>
+                </div>
+              )}
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="businessName">Business Name</Label>
+                  <Input
+                    id="businessName"
+                    value={formData.businessName || ''}
+                    onChange={(e) => setFormData({ ...formData, businessName: e.target.value })}
+                    data-testid="input-partner-business-name"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="businessType">Business Type</Label>
+                  <Input
+                    id="businessType"
+                    value={formData.businessType || ''}
+                    onChange={(e) => setFormData({ ...formData, businessType: e.target.value })}
+                    data-testid="input-partner-business-type"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="location">Location</Label>
+                  <Input
+                    id="location"
+                    value={formData.location || ''}
+                    onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+                    data-testid="input-partner-location"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="website">Website</Label>
+                  <Input
+                    id="website"
+                    type="url"
+                    value={formData.website || ''}
+                    onChange={(e) => setFormData({ ...formData, website: e.target.value })}
+                    data-testid="input-partner-website"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="contactEmail">Contact Email</Label>
+                  <Input
+                    id="contactEmail"
+                    type="email"
+                    value={formData.contactEmail || ''}
+                    onChange={(e) => setFormData({ ...formData, contactEmail: e.target.value })}
+                    data-testid="input-partner-contact-email"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="contactPhone">Contact Phone</Label>
+                  <Input
+                    id="contactPhone"
+                    type="tel"
+                    value={formData.contactPhone || ''}
+                    onChange={(e) => setFormData({ ...formData, contactPhone: e.target.value })}
+                    data-testid="input-partner-contact-phone"
+                  />
+                </div>
+              </div>
+              <div>
+                <Label htmlFor="description">Description</Label>
+                <Textarea
+                  id="description"
+                  value={formData.description || ''}
+                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                  rows={4}
+                  data-testid="input-partner-description"
+                />
+              </div>
+            </form>
+          )}
+        </TabsContent>
+
+        <TabsContent value="analytics">
+          {statsLoading ? (
+            <div className="text-center text-muted-foreground">Loading analytics...</div>
+          ) : statsError ? (
+            <div className="text-center text-destructive">Failed to load analytics. Please try again.</div>
+          ) : revenueStats ? (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <Card className="p-6">
+                <div className="flex items-center gap-3 mb-2">
+                  <DollarSign className="w-5 h-5 text-muted-foreground" />
+                  <h4 className="text-sm font-medium text-muted-foreground">Total Revenue</h4>
+                </div>
+                <p className="text-2xl font-bold" data-testid="text-total-revenue">
+                  ${((revenueStats.totalRevenue || 0) / 100).toFixed(2)}
+                </p>
+              </Card>
+              <Card className="p-6">
+                <div className="flex items-center gap-3 mb-2">
+                  <TrendingUp className="w-5 h-5 text-muted-foreground" />
+                  <h4 className="text-sm font-medium text-muted-foreground">Revenue Share</h4>
+                </div>
+                <p className="text-2xl font-bold" data-testid="text-revenue-share">
+                  ${((revenueStats.totalRevenueShare || 0) / 100).toFixed(2)}
+                </p>
+              </Card>
+              <Card className="p-6">
+                <div className="flex items-center gap-3 mb-2">
+                  <CreditCard className="w-5 h-5 text-muted-foreground" />
+                  <h4 className="text-sm font-medium text-muted-foreground">Transactions</h4>
+                </div>
+                <p className="text-2xl font-bold" data-testid="text-transaction-count">
+                  {revenueStats.transactionCount || 0}
+                </p>
+              </Card>
+            </div>
+          ) : (
+            <div className="text-center text-muted-foreground">No analytics data available</div>
+          )}
+        </TabsContent>
+
+        <TabsContent value="promo-codes">
+          {promoCodesLoading ? (
+            <div className="text-center text-muted-foreground">Loading promo codes...</div>
+          ) : promoCodesError ? (
+            <div className="text-center text-destructive">Failed to load promo codes. Please try again.</div>
+          ) : promoCodes && promoCodes.length > 0 ? (
+            <div className="space-y-2">
+              {promoCodes.map((code) => (
+                <Card key={code.id} className="p-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="font-mono font-medium" data-testid={`text-promo-code-${code.id}`}>{code.code}</p>
+                      <p className="text-sm text-muted-foreground">
+                        Revenue Share: {code.revenueSharePercent}%
+                      </p>
+                    </div>
+                    <Badge variant={code.isActive ? "default" : "secondary"}>
+                      {code.isActive ? 'Active' : 'Inactive'}
+                    </Badge>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center text-muted-foreground">No promo codes found</div>
+          )}
+        </TabsContent>
+
+        <TabsContent value="transactions">
+          {transactionsLoading ? (
+            <div className="text-center text-muted-foreground">Loading transactions...</div>
+          ) : transactionsError ? (
+            <div className="text-center text-destructive">Failed to load transactions. Please try again.</div>
+          ) : transactions && transactions.length > 0 ? (
+            <div className="space-y-2">
+              {transactions.map((txn) => (
+                <Card key={txn.id} className="p-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="font-medium">${(txn.amount / 100).toFixed(2)}</p>
+                      <p className="text-sm text-muted-foreground">
+                        Revenue Share: ${(txn.revenueShareAmount / 100).toFixed(2)}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {new Date(txn.transactionDate).toLocaleDateString()}
+                      </p>
+                    </div>
+                    <Badge variant={txn.paymentStatus === 'completed' ? 'default' : 'secondary'}>
+                      {txn.paymentStatus}
+                    </Badge>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center text-muted-foreground">No transactions found</div>
+          )}
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
 
 export default function Admin() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
@@ -63,6 +408,8 @@ export default function Admin() {
   const [packageDialogOpen, setPackageDialogOpen] = useState(false);
   const [editingPackage, setEditingPackage] = useState<DatePackage | null>(null);
   const [deletingPackage, setDeletingPackage] = useState<string | null>(null);
+  const [expandedPartner, setExpandedPartner] = useState<string | null>(null);
+  const [editingPartnerBusiness, setEditingPartnerBusiness] = useState<BusinessEntity | null>(null);
 
   // Redirect if not authenticated or not admin
   useEffect(() => {
@@ -522,6 +869,29 @@ export default function Admin() {
         return;
       }
       toast({ title: "Error", description: "Failed to send email", variant: "destructive" });
+    },
+  });
+
+  const updatePartnerBusinessMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: Partial<BusinessEntity> }) => {
+      return await apiRequest("PATCH", `/api/admin/partners/${id}/business`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/partners"] });
+      toast({ title: "Success", description: "Business profile updated" });
+      setEditingPartnerBusiness(null);
+    },
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => window.location.href = "/api/login", 500);
+        return;
+      }
+      toast({ title: "Error", description: "Failed to update business profile", variant: "destructive" });
     },
   });
 
@@ -1160,127 +1530,152 @@ export default function Admin() {
               </Card>
             ) : (
               partnerContacts.map(contact => (
-                <Card key={contact.id} className="p-4 sm:p-6" data-testid={`partner-${contact.id}`}>
-                  <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center flex-wrap gap-2 sm:gap-3 mb-2">
-                        <h3 className="font-serif text-lg font-medium">{contact.businessName}</h3>
-                        <Badge 
-                          variant={
-                            contact.status === 'pending' ? 'secondary' :
-                            contact.status === 'approved' ? 'default' :
-                            'outline'
-                          }
-                          data-testid={`badge-partner-status-${contact.id}`}
-                        >
-                          {contact.status}
-                        </Badge>
-                      </div>
-                      
-                      <div className="space-y-2 mb-3">
-                        <div className="text-sm">
-                          <span className="font-medium">Contact:</span> {contact.contactName}
+                <Collapsible
+                  key={contact.id}
+                  open={expandedPartner === contact.id}
+                  onOpenChange={(open) => setExpandedPartner(open ? contact.id : null)}
+                >
+                  <Card className="p-4 sm:p-6" data-testid={`partner-${contact.id}`}>
+                    <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center flex-wrap gap-2 sm:gap-3 mb-2">
+                          <h3 className="font-serif text-lg font-medium">{contact.businessName}</h3>
+                          <Badge 
+                            variant={
+                              contact.status === 'pending' ? 'secondary' :
+                              contact.status === 'approved' ? 'default' :
+                              'outline'
+                            }
+                            data-testid={`badge-partner-status-${contact.id}`}
+                          >
+                            {contact.status}
+                          </Badge>
                         </div>
-                        <div className="text-sm break-all">
-                          <span className="font-medium">Email:</span> {contact.email}
-                        </div>
-                        {contact.phone && (
+                        
+                        <div className="space-y-2 mb-3">
                           <div className="text-sm">
-                            <span className="font-medium">Phone:</span> {contact.phone}
+                            <span className="font-medium">Contact:</span> {contact.contactName}
                           </div>
-                        )}
-                        <div className="text-sm">
-                          <span className="font-medium">Type:</span> {contact.businessType}
-                        </div>
-                        <div className="text-sm">
-                          <span className="font-medium">Location:</span> {contact.location}
-                        </div>
-                        {contact.selectedTier && (
-                          <div className="text-sm">
-                            <span className="font-medium">Interested in:</span>{' '}
-                            <Badge variant="outline" className="ml-1">{contact.selectedTier}</Badge>
-                          </div>
-                        )}
-                        {contact.website && (
                           <div className="text-sm break-all">
-                            <span className="font-medium">Website:</span>{' '}
-                            <a href={contact.website} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
-                              {contact.website}
-                            </a>
+                            <span className="font-medium">Email:</span> {contact.email}
                           </div>
+                          {contact.phone && (
+                            <div className="text-sm">
+                              <span className="font-medium">Phone:</span> {contact.phone}
+                            </div>
+                          )}
+                          <div className="text-sm">
+                            <span className="font-medium">Type:</span> {contact.businessType}
+                          </div>
+                          <div className="text-sm">
+                            <span className="font-medium">Location:</span> {contact.location}
+                          </div>
+                          {contact.selectedTier && (
+                            <div className="text-sm">
+                              <span className="font-medium">Interested in:</span>{' '}
+                              <Badge variant="outline" className="ml-1">{contact.selectedTier}</Badge>
+                            </div>
+                          )}
+                          {contact.website && (
+                            <div className="text-sm break-all">
+                              <span className="font-medium">Website:</span>{' '}
+                              <a href={contact.website} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                                {contact.website}
+                              </a>
+                            </div>
+                          )}
+                        </div>
+                        
+                        {contact.message && (
+                          <p className="text-sm text-muted-foreground mb-3 p-3 bg-muted/30 rounded-md break-words">
+                            {contact.message}
+                          </p>
                         )}
+                        
+                        <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap">
+                          {contact.createdAt && (
+                            <span>{formatDistanceToNow(new Date(contact.createdAt), { addSuffix: true })}</span>
+                          )}
+                          {contact.user && (
+                            <>
+                              <span>•</span>
+                              <span>Linked to: {contact.user.firstName} {contact.user.lastName}</span>
+                            </>
+                          )}
+                        </div>
                       </div>
                       
-                      {contact.message && (
-                        <p className="text-sm text-muted-foreground mb-3 p-3 bg-muted/30 rounded-md break-words">
-                          {contact.message}
-                        </p>
-                      )}
-                      
-                      <div className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap">
-                        {contact.createdAt && (
-                          <span>{formatDistanceToNow(new Date(contact.createdAt), { addSuffix: true })}</span>
-                        )}
-                        {contact.user && (
+                      <div className="flex sm:flex-col gap-2 flex-shrink-0">
+                        {contact.status === 'pending' && (
                           <>
-                            <span>•</span>
-                            <span>Linked to: {contact.user.firstName} {contact.user.lastName}</span>
+                            <Button
+                              size="sm"
+                              onClick={() => approvePartnerMutation.mutate(contact.id)}
+                              disabled={approvePartnerMutation.isPending}
+                              data-testid={`button-approve-partner-${contact.id}`}
+                              className="bg-teal hover:bg-teal/90 whitespace-nowrap flex-1 sm:flex-initial"
+                            >
+                              <Check className="w-4 h-4 mr-1" />
+                              Approve
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => rejectPartnerMutation.mutate(contact.id)}
+                              disabled={rejectPartnerMutation.isPending}
+                              data-testid={`button-reject-partner-${contact.id}`}
+                              className="whitespace-nowrap flex-1 sm:flex-initial"
+                            >
+                              <X className="w-4 h-4 mr-1" />
+                              Reject
+                            </Button>
                           </>
                         )}
+                        {contact.status === 'approved' && (
+                          <>
+                            <CollapsibleTrigger asChild>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                data-testid={`button-view-partner-${contact.id}`}
+                                className="whitespace-nowrap flex-1 sm:flex-initial"
+                              >
+                                <ChevronRight className={`w-4 h-4 mr-1 transition-transform ${expandedPartner === contact.id ? 'rotate-90' : ''}`} />
+                                {expandedPartner === contact.id ? 'Hide' : 'View'} Details
+                              </Button>
+                            </CollapsibleTrigger>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => resendPartnerEmailMutation.mutate(contact.id)}
+                              disabled={resendPartnerEmailMutation.isPending}
+                              data-testid={`button-resend-email-${contact.id}`}
+                              className="whitespace-nowrap flex-1 sm:flex-initial"
+                            >
+                              <Mail className="w-4 h-4 mr-1" />
+                              Resend Email
+                            </Button>
+                          </>
+                        )}
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => deletePartnerMutation.mutate(contact.id)}
+                          disabled={deletePartnerMutation.isPending}
+                          data-testid={`button-delete-partner-${contact.id}`}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </Button>
                       </div>
                     </div>
                     
-                    <div className="flex sm:flex-col gap-2 flex-shrink-0">
-                      {contact.status === 'pending' && (
-                        <>
-                          <Button
-                            size="sm"
-                            onClick={() => approvePartnerMutation.mutate(contact.id)}
-                            disabled={approvePartnerMutation.isPending}
-                            data-testid={`button-approve-partner-${contact.id}`}
-                            className="bg-teal hover:bg-teal/90 whitespace-nowrap flex-1 sm:flex-initial"
-                          >
-                            <Check className="w-4 h-4 mr-1" />
-                            Approve
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => rejectPartnerMutation.mutate(contact.id)}
-                            disabled={rejectPartnerMutation.isPending}
-                            data-testid={`button-reject-partner-${contact.id}`}
-                            className="whitespace-nowrap flex-1 sm:flex-initial"
-                          >
-                            <X className="w-4 h-4 mr-1" />
-                            Reject
-                          </Button>
-                        </>
-                      )}
-                      {contact.status === 'approved' && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => resendPartnerEmailMutation.mutate(contact.id)}
-                          disabled={resendPartnerEmailMutation.isPending}
-                          data-testid={`button-resend-email-${contact.id}`}
-                          className="whitespace-nowrap flex-1 sm:flex-initial"
-                        >
-                          <Mail className="w-4 h-4 mr-1" />
-                          Resend Email
-                        </Button>
-                      )}
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => deletePartnerMutation.mutate(contact.id)}
-                        disabled={deletePartnerMutation.isPending}
-                        data-testid={`button-delete-partner-${contact.id}`}
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
-                    </div>
-                  </div>
-                </Card>
+                    {contact.status === 'approved' && (
+                      <CollapsibleContent>
+                        <PartnerDetailsSection partnerId={contact.id} isExpanded={expandedPartner === contact.id} />
+                      </CollapsibleContent>
+                    )}
+                  </Card>
+                </Collapsible>
               ))
             )}
           </div>

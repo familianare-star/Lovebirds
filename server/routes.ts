@@ -1128,6 +1128,152 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Admin partner management endpoints
+  // Get partner's business entity by contact ID
+  app.get('/api/admin/partners/:id/business', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const contact = await storage.getPartnerContact(req.params.id);
+      
+      if (!contact) {
+        return res.status(404).json({ message: "Partner contact not found" });
+      }
+      
+      if (!contact.userId) {
+        return res.status(404).json({ message: "Partner not yet approved" });
+      }
+      
+      const business = await storage.getBusinessEntityByUserId(contact.userId);
+      
+      if (!business) {
+        return res.status(404).json({ message: "Business entity not found" });
+      }
+      
+      res.json(business);
+    } catch (error) {
+      console.error("Error fetching partner business entity:", error);
+      res.status(500).json({ message: "Failed to fetch business entity" });
+    }
+  });
+
+  // Update partner's business entity by contact ID
+  app.patch('/api/admin/partners/:id/business', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const contact = await storage.getPartnerContact(req.params.id);
+      
+      if (!contact) {
+        return res.status(404).json({ message: "Partner contact not found" });
+      }
+      
+      if (!contact.userId) {
+        return res.status(404).json({ message: "Partner not yet approved" });
+      }
+      
+      const business = await storage.getBusinessEntityByUserId(contact.userId);
+      
+      if (!business) {
+        return res.status(404).json({ message: "Business entity not found" });
+      }
+      
+      const { businessName, businessType, location, website, description, contactEmail, contactPhone } = req.body;
+      
+      const updated = await storage.updateBusinessEntity(business.id, {
+        businessName,
+        businessType,
+        location,
+        website,
+        description,
+        contactEmail,
+        contactPhone,
+      });
+      
+      res.json(updated);
+    } catch (error) {
+      console.error("Error updating partner business entity:", error);
+      res.status(500).json({ message: "Failed to update business entity" });
+    }
+  });
+
+  // Get partner's revenue stats by contact ID
+  app.get('/api/admin/partners/:id/revenue-stats', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const contact = await storage.getPartnerContact(req.params.id);
+      
+      if (!contact) {
+        return res.status(404).json({ message: "Partner contact not found" });
+      }
+      
+      if (!contact.userId) {
+        return res.status(404).json({ message: "Partner not yet approved" });
+      }
+      
+      const business = await storage.getBusinessEntityByUserId(contact.userId);
+      
+      if (!business) {
+        return res.status(404).json({ message: "Business entity not found" });
+      }
+      
+      const stats = await storage.getBusinessRevenueStats(business.id);
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching partner revenue stats:", error);
+      res.status(500).json({ message: "Failed to fetch revenue stats" });
+    }
+  });
+
+  // Get partner's promo codes by contact ID
+  app.get('/api/admin/partners/:id/promo-codes', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const contact = await storage.getPartnerContact(req.params.id);
+      
+      if (!contact) {
+        return res.status(404).json({ message: "Partner contact not found" });
+      }
+      
+      if (!contact.userId) {
+        return res.status(404).json({ message: "Partner not yet approved" });
+      }
+      
+      const business = await storage.getBusinessEntityByUserId(contact.userId);
+      
+      if (!business) {
+        return res.status(404).json({ message: "Business entity not found" });
+      }
+      
+      const promoCodes = await storage.getPromoCodesByBusinessId(business.id);
+      res.json(promoCodes);
+    } catch (error) {
+      console.error("Error fetching partner promo codes:", error);
+      res.status(500).json({ message: "Failed to fetch promo codes" });
+    }
+  });
+
+  // Get partner's transactions by contact ID
+  app.get('/api/admin/partners/:id/transactions', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const contact = await storage.getPartnerContact(req.params.id);
+      
+      if (!contact) {
+        return res.status(404).json({ message: "Partner contact not found" });
+      }
+      
+      if (!contact.userId) {
+        return res.status(404).json({ message: "Partner not yet approved" });
+      }
+      
+      const business = await storage.getBusinessEntityByUserId(contact.userId);
+      
+      if (!business) {
+        return res.status(404).json({ message: "Business entity not found" });
+      }
+      
+      const transactions = await storage.getTransactionsByBusinessId(business.id);
+      res.json(transactions);
+    } catch (error) {
+      console.error("Error fetching partner transactions:", error);
+      res.status(500).json({ message: "Failed to fetch transactions" });
+    }
+  });
+
   // Partnership Tier routes
   // Public route to get active tiers (shown on /partners page)
   app.get('/api/partner-tiers', async (req, res) => {
