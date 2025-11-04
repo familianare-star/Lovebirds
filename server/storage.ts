@@ -842,6 +842,11 @@ export class DatabaseStorage implements IStorage {
         stripePaymentIntentId: purchases.stripePaymentIntentId,
         amount: purchases.amount,
         status: purchases.status,
+        redemptionCode: purchases.redemptionCode,
+        isRedeemed: purchases.isRedeemed,
+        redeemedAt: purchases.redeemedAt,
+        businessEntityId: purchases.businessEntityId,
+        revenueShareAmount: purchases.revenueShareAmount,
         createdAt: purchases.createdAt,
         updatedAt: purchases.updatedAt,
         package: {
