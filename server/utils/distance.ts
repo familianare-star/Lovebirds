@@ -4,7 +4,7 @@
  * @param lon1 Longitude of first point in decimal degrees
  * @param lat2 Latitude of second point in decimal degrees
  * @param lon2 Longitude of second point in decimal degrees
- * @returns Distance in kilometers
+ * @returns Distance in miles
  */
 export function calculateDistance(
   lat1: number,
@@ -14,7 +14,7 @@ export function calculateDistance(
 ): number {
   const toRadians = (degrees: number) => degrees * (Math.PI / 180);
 
-  const R = 6371; // Earth's radius in kilometers
+  const R = 3959; // Earth's radius in miles
 
   const radLat1 = toRadians(lat1);
   const radLon1 = toRadians(lon1);
@@ -38,12 +38,12 @@ export function calculateDistance(
 
 /**
  * Format distance for display
- * @param kilometers Distance in kilometers
- * @returns Formatted string (e.g., "2.5 km" or "500 m")
+ * @param miles Distance in miles
+ * @returns Formatted string (e.g., "2.5 mi" or "800 ft")
  */
-export function formatDistance(kilometers: number): string {
-  if (kilometers < 1) {
-    return `${Math.round(kilometers * 1000)} m`;
+export function formatDistance(miles: number): string {
+  if (miles < 0.1) {
+    return `${Math.round(miles * 5280)} ft`;
   }
-  return `${kilometers.toFixed(1)} km`;
+  return `${miles.toFixed(1)} mi`;
 }
