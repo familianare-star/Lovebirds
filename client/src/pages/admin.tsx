@@ -1338,13 +1338,23 @@ export default function Admin() {
               </Button>
               <span className="font-serif text-xl font-semibold">Admin Dashboard</span>
             </div>
-            <Button
-              variant="ghost"
-              onClick={() => window.location.href = '/api/logout'}
-              data-testid="button-logout"
-            >
-              Sign Out
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                onClick={() => setLocation("/admin/payouts")}
+                data-testid="button-manage-payouts"
+              >
+                <DollarSign className="w-4 h-4 mr-2" />
+                Payouts
+              </Button>
+              <Button
+                variant="ghost"
+                onClick={() => window.location.href = '/api/logout'}
+                data-testid="button-logout"
+              >
+                Sign Out
+              </Button>
+            </div>
           </div>
         </div>
       </header>
