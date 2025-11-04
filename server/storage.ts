@@ -172,8 +172,12 @@ export interface IStorage {
   // Purchase operations
   getPurchasesByUserId(userId: string): Promise<PurchaseWithPackage[]>;
   getPurchase(id: string): Promise<Purchase | undefined>;
+  getPurchaseByRedemptionCode(code: string): Promise<PurchaseWithPackage | undefined>;
+  getPurchaseByPaymentIntent(paymentIntentId: string): Promise<Purchase | undefined>;
   createPurchase(purchase: InsertPurchase): Promise<Purchase>;
   updatePurchaseStatus(id: string, status: string): Promise<Purchase | undefined>;
+  updatePurchaseWithRedemption(id: string, redemptionCode: string): Promise<Purchase | undefined>;
+  redeemPurchase(redemptionCode: string, businessId: string): Promise<Purchase | undefined>;
   
   // Suggestion operations
   getSuggestions(): Promise<SuggestionWithUser[]>;
@@ -862,6 +866,60 @@ export class DatabaseStorage implements IStorage {
       .update(purchases)
       .set({ status, updatedAt: new Date() })
       .where(eq(purchases.id, id))
+      .returning();
+    return updated;
+  }
+
+  async getPurchaseByRedemptionCode(code: string): Promise<PurchaseWithPackage | undefined> {
+    const results = await db
+      .select({
+        purchase: purchases,
+        package: packages,
+      })
+      .from(purchases)
+      .leftJoin(packages, eq(purchases.packageId, packages.id))
+      .where(eq(purchases.redemptionCode, code));
+
+    if (results.length === 0) return undefined;
+
+    const { purchase, package: pkg } = results[0];
+    return {
+      ...purchase,
+      package: pkg!,
+    };
+  }
+
+  async getPurchaseByPaymentIntent(paymentIntentId: string): Promise<Purchase | undefined> {
+    const [purchase] = await db
+      .select()
+      .from(purchases)
+      .where(eq(purchases.stripePaymentIntentId, paymentIntentId));
+    return purchase;
+  }
+
+  async updatePurchaseWithRedemption(id: string, redemptionCode: string): Promise<Purchase | undefined> {
+    const [updated] = await db
+      .update(purchases)
+      .set({ 
+        redemptionCode,
+        status: 'completed',
+        updatedAt: new Date() 
+      })
+      .where(eq(purchases.id, id))
+      .returning();
+    return updated;
+  }
+
+  async redeemPurchase(redemptionCode: string, businessId: string): Promise<Purchase | undefined> {
+    const [updated] = await db
+      .update(purchases)
+      .set({ 
+        isRedeemed: true,
+        redeemedAt: new Date(),
+        redeemedByBusinessId: businessId,
+        updatedAt: new Date()
+      })
+      .where(eq(purchases.redemptionCode, redemptionCode))
       .returning();
     return updated;
   }

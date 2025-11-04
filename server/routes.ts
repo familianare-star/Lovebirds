@@ -756,8 +756,169 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Webhook for Stripe payment confirmation (optional, for future implementation)
-  // This would handle payment_intent.succeeded events to update purchase status
+  // Redemption routes for business partners
+  app.get('/api/redeem/validate/:code', isAuthenticated, isBusiness, async (req, res) => {
+    try {
+      const { code } = req.params;
+      const purchase = await storage.getPurchaseByRedemptionCode(code);
+      
+      if (!purchase) {
+        return res.status(404).json({ message: "Invalid redemption code" });
+      }
+      
+      if (purchase.isRedeemed) {
+        return res.status(400).json({ 
+          message: "Code already redeemed",
+          redeemedAt: purchase.redeemedAt
+        });
+      }
+      
+      res.json({
+        valid: true,
+        package: purchase.package,
+        purchaseDate: purchase.createdAt,
+        amount: purchase.amount
+      });
+    } catch (error) {
+      console.error("Error validating redemption code:", error);
+      res.status(500).json({ message: "Failed to validate code" });
+    }
+  });
+
+  app.post('/api/redeem', isAuthenticated, isBusiness, async (req: any, res) => {
+    try {
+      const { redemptionCode } = req.body;
+      
+      if (!redemptionCode) {
+        return res.status(400).json({ message: "Redemption code is required" });
+      }
+      
+      const purchase = await storage.getPurchaseByRedemptionCode(redemptionCode);
+      
+      if (!purchase) {
+        return res.status(404).json({ message: "Invalid redemption code" });
+      }
+      
+      if (purchase.isRedeemed) {
+        return res.status(400).json({ 
+          message: "This code has already been redeemed",
+          redeemedAt: purchase.redeemedAt
+        });
+      }
+      
+      const businessEntity = await storage.getBusinessEntityByUserId(req.user.claims.sub);
+      
+      if (!businessEntity) {
+        return res.status(403).json({ message: "Business entity not found" });
+      }
+      
+      const redeemed = await storage.redeemPurchase(redemptionCode, businessEntity.id);
+      
+      res.json({
+        success: true,
+        message: "Package redeemed successfully",
+        purchase: redeemed,
+        package: purchase.package
+      });
+    } catch (error) {
+      console.error("Error redeeming purchase:", error);
+      res.status(500).json({ message: "Failed to redeem purchase" });
+    }
+  });
+
+  // Utility function to generate unique redemption codes
+  function generateRedemptionCode(): string {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // Removed ambiguous characters
+    let code = 'LB-';
+    for (let i = 0; i < 6; i++) {
+      code += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    return code;
+  }
+
+  // Stripe webhook handler for payment confirmation
+  app.post('/api/webhooks/stripe', express.raw({ type: 'application/json' }), async (req, res) => {
+    if (!stripe) {
+      return res.status(503).json({ message: "Stripe not configured" });
+    }
+
+    const sig = req.headers['stripe-signature'] as string;
+    const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+
+    let event;
+
+    try {
+      if (webhookSecret) {
+        event = stripe.webhooks.constructEvent(req.body, sig, webhookSecret);
+      } else {
+        event = JSON.parse(req.body.toString());
+      }
+    } catch (err: any) {
+      console.error('Webhook signature verification failed:', err.message);
+      return res.status(400).send(`Webhook Error: ${err.message}`);
+    }
+
+    if (event.type === 'payment_intent.succeeded') {
+      const paymentIntent = event.data.object as any;
+      
+      try {
+        const purchase = await storage.getPurchaseByPaymentIntent(paymentIntent.id);
+        
+        if (purchase) {
+          const redemptionCode = generateRedemptionCode();
+          await storage.updatePurchaseWithRedemption(purchase.id, redemptionCode);
+          
+          const user = await storage.getUser(purchase.userId);
+          const pkg = await storage.getPackage(purchase.packageId);
+          
+          if (user && pkg && resend) {
+            try {
+              await resend.emails.send({
+                from: 'connect@lovebird.agency',
+                to: user.email,
+                subject: 'Your Lovebirds Package Purchase Confirmation',
+                html: `
+                  <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+                    <h1 style="color: #E91E63;">Purchase Confirmed! 💝</h1>
+                    <p>Hi ${user.firstName},</p>
+                    <p>Thank you for your purchase! Your date night package is ready to enjoy.</p>
+                    
+                    <div style="background: #f5f5f5; padding: 20px; border-radius: 8px; margin: 20px 0;">
+                      <h2 style="margin-top: 0;">${pkg.name}</h2>
+                      <p style="color: #666;">${pkg.description}</p>
+                      <p><strong>Amount Paid:</strong> $${(purchase.amount / 100).toFixed(2)}</p>
+                    </div>
+                    
+                    <div style="background: #fff3e0; padding: 20px; border-radius: 8px; border: 2px solid #ff9800; margin: 20px 0;">
+                      <h3 style="margin-top: 0; color: #ff9800;">Your Redemption Code</h3>
+                      <p style="font-size: 32px; font-weight: bold; text-align: center; letter-spacing: 3px; color: #E91E63; margin: 20px 0;">
+                        ${redemptionCode}
+                      </p>
+                      <p style="color: #666; font-size: 14px;">
+                        Show this code at the business location to redeem your package. 
+                        You can also find this code in your purchase history on Lovebirds.
+                      </p>
+                    </div>
+                    
+                    <p style="color: #666; font-size: 14px; margin-top: 30px;">
+                      Questions? Contact us at connect@lovebird.agency
+                    </p>
+                  </div>
+                `,
+              });
+            } catch (emailError) {
+              console.error('Failed to send confirmation email:', emailError);
+            }
+          }
+        }
+      } catch (error) {
+        console.error('Error processing payment intent:', error);
+        return res.status(500).json({ error: 'Failed to process payment' });
+      }
+    }
+
+    res.json({ received: true });
+  });
 
   // Suggestion routes
   app.post('/api/suggestions', isAuthenticated, async (req: any, res) => {
