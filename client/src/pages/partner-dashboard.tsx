@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Building2, TrendingUp, Tag, DollarSign, Users, BarChart3, Edit, Save, X } from "lucide-react";
+import { Building2, TrendingUp, Tag, DollarSign, Users, BarChart3, Edit, Save, X, ScanLine, CheckCircle2, XCircle } from "lucide-react";
 import { useState, useEffect } from "react";
 import type { BusinessEntity, PartnerPromoCode, PartnerTransaction } from "@shared/schema";
 
@@ -26,6 +26,8 @@ export default function PartnerDashboard() {
     contactEmail: "",
     contactPhone: "",
   });
+  const [redemptionCode, setRedemptionCode] = useState("");
+  const [validationResult, setValidationResult] = useState<any>(null);
 
   // Fetch business entity
   const { data: business, isLoading: businessLoading } = useQuery<BusinessEntity>({
@@ -76,6 +78,66 @@ export default function PartnerDashboard() {
       });
     },
   });
+
+  // Redemption mutation
+  const redeemMutation = useMutation({
+    mutationFn: async (code: string) => {
+      const response = await apiRequest("POST", "/api/redeem", { redemptionCode: code });
+      return await response.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: "Success",
+        description: `Package "${data.package.name}" redeemed successfully!`,
+      });
+      setRedemptionCode("");
+      setValidationResult(null);
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Redemption Failed",
+        description: error.message || "Invalid or already redeemed code",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleValidate = async () => {
+    if (!redemptionCode.trim()) {
+      toast({
+        title: "Error",
+        description: "Please enter a redemption code",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      const response = await fetch(`/api/redeem/validate/${redemptionCode.trim()}`, {
+        credentials: "include",
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        setValidationResult({ valid: true, ...data });
+      } else {
+        const error = await response.json();
+        setValidationResult({ valid: false, message: error.message });
+      }
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to validate code",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleRedeem = () => {
+    if (validationResult?.valid) {
+      redeemMutation.mutate(redemptionCode.trim());
+    }
+  };
 
   // Initialize form data when business loads (useEffect to prevent render loop)
   useEffect(() => {
@@ -227,10 +289,14 @@ export default function PartnerDashboard() {
 
         {/* Tabs for different sections */}
         <Tabs defaultValue="overview" className="w-full">
-          <TabsList className="grid w-full grid-cols-3">
+          <TabsList className="grid w-full grid-cols-4">
             <TabsTrigger value="overview" data-testid="tab-overview">
               <Building2 className="w-4 h-4 mr-2" />
               Business Profile
+            </TabsTrigger>
+            <TabsTrigger value="redemptions" data-testid="tab-redemptions">
+              <ScanLine className="w-4 h-4 mr-2" />
+              Redeem Codes
             </TabsTrigger>
             <TabsTrigger value="promo-codes" data-testid="tab-promo-codes">
               <Tag className="w-4 h-4 mr-2" />
@@ -354,6 +420,94 @@ export default function PartnerDashboard() {
                     data-testid="input-description"
                   />
                 </div>
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          {/* Redemption Tab */}
+          <TabsContent value="redemptions" className="space-y-6">
+            <Card>
+              <CardHeader>
+                <CardTitle>Redeem Package Codes</CardTitle>
+                <CardDescription>
+                  Validate and redeem customer purchase codes
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex gap-2">
+                  <div className="flex-1">
+                    <Input
+                      placeholder="Enter redemption code (e.g., LB-ABC123)"
+                      value={redemptionCode}
+                      onChange={(e) => {
+                        setRedemptionCode(e.target.value.toUpperCase());
+                        setValidationResult(null);
+                      }}
+                      data-testid="input-redemption-code"
+                      className="font-mono text-lg"
+                    />
+                  </div>
+                  <Button
+                    onClick={handleValidate}
+                    disabled={!redemptionCode.trim()}
+                    data-testid="button-validate-code"
+                  >
+                    <ScanLine className="w-4 h-4 mr-2" />
+                    Validate
+                  </Button>
+                </div>
+
+                {validationResult && (
+                  <Card className={validationResult.valid ? "border-green-200 bg-green-50" : "border-red-200 bg-red-50"}>
+                    <CardContent className="pt-6">
+                      {validationResult.valid ? (
+                        <div className="space-y-4">
+                          <div className="flex items-center gap-2 text-green-700">
+                            <CheckCircle2 className="w-5 h-5" />
+                            <span className="font-semibold">Valid Code - Ready to Redeem</span>
+                          </div>
+                          
+                          <div className="space-y-2">
+                            <div>
+                              <p className="text-sm text-muted-foreground">Package</p>
+                              <p className="font-semibold text-lg">{validationResult.package.name}</p>
+                            </div>
+                            <div>
+                              <p className="text-sm text-muted-foreground">Description</p>
+                              <p className="text-sm">{validationResult.package.description}</p>
+                            </div>
+                            <div className="grid grid-cols-2 gap-4">
+                              <div>
+                                <p className="text-sm text-muted-foreground">Amount Paid</p>
+                                <p className="font-semibold">${(validationResult.amount / 100).toFixed(2)}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm text-muted-foreground">Purchase Date</p>
+                                <p className="text-sm">
+                                  {new Date(validationResult.purchaseDate).toLocaleDateString()}
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+
+                          <Button
+                            onClick={handleRedeem}
+                            className="w-full"
+                            disabled={redeemMutation.isPending}
+                            data-testid="button-redeem"
+                          >
+                            {redeemMutation.isPending ? "Redeeming..." : "Confirm Redemption"}
+                          </Button>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-2 text-red-700">
+                          <XCircle className="w-5 h-5" />
+                          <span className="font-semibold">{validationResult.message || "Invalid or already redeemed code"}</span>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                )}
               </CardContent>
             </Card>
           </TabsContent>

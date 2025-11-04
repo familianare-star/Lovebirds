@@ -274,6 +274,10 @@ export default function Home() {
                   Upgrade to Premium
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => setLocation("/purchases")} data-testid="menu-item-purchases">
+                  <ShoppingCart className="w-4 h-4 mr-2" />
+                  My Purchases
+                </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setLocation("/rewards")} data-testid="menu-item-rewards">
                   <Trophy className="w-4 h-4 mr-2" />
                   Rewards

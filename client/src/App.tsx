@@ -28,6 +28,7 @@ import PartnerDashboard from "@/pages/partner-dashboard";
 import TermsOfService from "@/pages/terms-of-service";
 import PrivacyPolicy from "@/pages/privacy-policy";
 import Premium from "@/pages/premium";
+import Purchases from "@/pages/purchases";
 import { AIChatbot } from "@/components/ai-chatbot";
 
 function Router() {
@@ -46,6 +47,7 @@ function Router() {
       <Route path="/terms" component={TermsOfService} />
       <Route path="/privacy" component={PrivacyPolicy} />
       <Route path="/premium" component={Premium} />
+      <ProtectedRoute path="/purchases" component={Purchases} />
       
       {/* Show landing page when loading or not authenticated */}
       {isLoading || !isAuthenticated ? (
