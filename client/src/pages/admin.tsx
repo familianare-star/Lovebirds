@@ -34,7 +34,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Pencil, Trash2, ArrowLeft, MapPin, Lightbulb, User, Building2, Check, X, ArrowUp, ArrowDown, Package, DollarSign, CreditCard, TrendingUp, Copy, Star } from "lucide-react";
+import { Plus, Pencil, Trash2, ArrowLeft, MapPin, Lightbulb, User, Building2, Check, X, ArrowUp, ArrowDown, Package, DollarSign, CreditCard, TrendingUp, Copy, Star, Mail } from "lucide-react";
 import type { Category, ActivityWithCategory, InsertActivity, InsertCategory, SuggestionWithUser, UserWithStats, PartnerContactWithUser, PartnershipTier, InsertPartnershipTier, BusinessEntity, Package as DatePackage, InsertPackage } from "@shared/schema";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { isUnauthorizedError } from "@/lib/authUtils";
@@ -501,6 +501,27 @@ export default function Admin() {
         return;
       }
       toast({ title: "Error", description: "Failed to reject partner", variant: "destructive" });
+    },
+  });
+
+  const resendPartnerEmailMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest("POST", `/api/admin/partners/${id}/resend-email`);
+    },
+    onSuccess: () => {
+      toast({ title: "Success", description: "Approval email sent successfully" });
+    },
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => window.location.href = "/api/login", 500);
+        return;
+      }
+      toast({ title: "Error", description: "Failed to send email", variant: "destructive" });
     },
   });
 
@@ -1234,6 +1255,19 @@ export default function Admin() {
                             Reject
                           </Button>
                         </>
+                      )}
+                      {contact.status === 'approved' && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => resendPartnerEmailMutation.mutate(contact.id)}
+                          disabled={resendPartnerEmailMutation.isPending}
+                          data-testid={`button-resend-email-${contact.id}`}
+                          className="whitespace-nowrap flex-1 sm:flex-initial"
+                        >
+                          <Mail className="w-4 h-4 mr-1" />
+                          Resend Email
+                        </Button>
                       )}
                       <Button
                         size="sm"

@@ -1020,6 +1020,114 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post('/api/admin/partners/:id/resend-email', isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const contact = await storage.getPartnerContact(req.params.id);
+      if (!contact) {
+        return res.status(404).json({ message: "Partner contact not found" });
+      }
+
+      if (contact.status !== 'approved') {
+        return res.status(400).json({ message: "Partner must be approved to send email" });
+      }
+
+      if (!resend) {
+        return res.status(503).json({ message: "Email service not configured" });
+      }
+
+      try {
+        const dashboardUrl = `${req.protocol}://${req.get('host')}/partner-dashboard`;
+        const loginUrl = `${req.protocol}://${req.get('host')}/api/login`;
+        
+        await resend.emails.send({
+          from: 'Lovebirds <connect@lovebird.agency>',
+          to: contact.email,
+          subject: 'Welcome to Lovebirds - Your Partner Application Approved!',
+          html: `
+            <!DOCTYPE html>
+            <html>
+            <head>
+              <meta charset="UTF-8">
+              <meta name="viewport" content="width=device-width, initial-scale=1.0">
+              <style>
+                body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; line-height: 1.6; color: #333; margin: 0; padding: 0; background-color: #f9fafb; }
+                .container { max-width: 600px; margin: 40px auto; background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); }
+                .header { background: linear-gradient(135deg, #ec4899 0%, #f97316 100%); padding: 40px 30px; text-align: center; }
+                .header h1 { color: white; margin: 0; font-size: 28px; font-weight: 700; font-family: 'Playfair Display', serif; }
+                .content { padding: 40px 30px; }
+                .content h2 { color: #1f2937; margin-top: 0; font-size: 20px; font-weight: 600; }
+                .content p { color: #4b5563; margin: 16px 0; }
+                .button { display: inline-block; background: linear-gradient(135deg, #ec4899 0%, #f97316 100%); color: white; text-decoration: none; padding: 14px 32px; border-radius: 8px; font-weight: 600; margin: 20px 0; }
+                .info-box { background: #f3f4f6; border-left: 4px solid #ec4899; padding: 16px; margin: 20px 0; border-radius: 4px; }
+                .footer { background: #f9fafb; padding: 30px; text-align: center; color: #6b7280; font-size: 14px; border-top: 1px solid #e5e7eb; }
+                .step { margin: 16px 0; padding-left: 24px; position: relative; }
+                .step::before { content: '✓'; position: absolute; left: 0; color: #ec4899; font-weight: bold; }
+                ul { padding-left: 20px; }
+                li { margin: 8px 0; color: #4b5563; }
+              </style>
+            </head>
+            <body>
+              <div class="container">
+                <div class="header">
+                  <h1>Welcome to Lovebirds!</h1>
+                </div>
+                <div class="content">
+                  <h2>Great News, ${contact.contactName}!</h2>
+                  <p>We're thrilled to let you know that <strong>${contact.businessName}</strong> has been approved as a Lovebirds partner!</p>
+                  
+                  <p>You now have access to your exclusive Partner Dashboard where you can:</p>
+                  <ul>
+                    <li>View real-time revenue analytics and booking statistics</li>
+                    <li>Manage your promo codes and track performance</li>
+                    <li>View complete transaction history</li>
+                    <li>Update your business profile and contact information</li>
+                  </ul>
+
+                  <div style="text-align: center; margin: 30px 0;">
+                    <a href="${dashboardUrl}" class="button">Access Your Partner Dashboard →</a>
+                  </div>
+
+                  <div class="info-box">
+                    <strong>How to Get Started:</strong>
+                    <div class="step">Visit <a href="${loginUrl}">lovebird.agency</a> and click "Log in with Replit"</div>
+                    <div class="step">Use your email: <strong>${contact.email}</strong></div>
+                    <div class="step">Navigate to the Partner Dashboard from the menu</div>
+                    <div class="step">Start tracking your performance and earnings!</div>
+                  </div>
+
+                  <p><strong>Your Business Details:</strong></p>
+                  <ul>
+                    <li><strong>Business Name:</strong> ${contact.businessName}</li>
+                    <li><strong>Business Type:</strong> ${contact.businessType}</li>
+                    <li><strong>Location:</strong> ${contact.location}</li>
+                    ${contact.website ? `<li><strong>Website:</strong> <a href="${contact.website}">${contact.website}</a></li>` : ''}
+                  </ul>
+
+                  <p style="margin-top: 30px;">If you have any questions or need assistance getting started, please don't hesitate to reach out.</p>
+                  
+                  <p style="color: #1f2937; font-weight: 600;">Welcome to the Lovebirds family!</p>
+                </div>
+                <div class="footer">
+                  <p>Lovebirds - Helping couples discover unforgettable date experiences</p>
+                  <p><a href="mailto:connect@lovebird.agency" style="color: #ec4899; text-decoration: none;">connect@lovebird.agency</a></p>
+                </div>
+              </div>
+            </body>
+            </html>
+          `,
+        });
+        console.log(`✅ Approval email resent to ${contact.email} for ${contact.businessName}`);
+        return res.json({ message: 'Email sent successfully' });
+      } catch (emailError) {
+        console.error("Error sending approval email:", emailError);
+        return res.status(500).json({ message: "Failed to send email" });
+      }
+    } catch (error) {
+      console.error("Error resending approval email:", error);
+      res.status(500).json({ message: "Failed to resend email" });
+    }
+  });
+
   // Partnership Tier routes
   // Public route to get active tiers (shown on /partners page)
   app.get('/api/partner-tiers', async (req, res) => {
