@@ -60,6 +60,8 @@ async function upsertUser(
     firstName: claims["first_name"],
     lastName: claims["last_name"],
     profileImageUrl: claims["profile_image_url"],
+    isAdmin: claims["is_admin"] || false,
+    isBusiness: claims["is_business"] || false,
   });
 }
 

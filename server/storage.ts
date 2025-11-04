@@ -353,6 +353,8 @@ export class DatabaseStorage implements IStorage {
           firstName: userData.firstName,
           lastName: userData.lastName,
           profileImageUrl: userData.profileImageUrl,
+          isAdmin: userData.isAdmin !== undefined ? userData.isAdmin : existingUser[0].isAdmin,
+          isBusiness: userData.isBusiness !== undefined ? userData.isBusiness : existingUser[0].isBusiness,
           updatedAt: new Date(),
         })
         .where(eq(users.id, existingUser[0].id))
