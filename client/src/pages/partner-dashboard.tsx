@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Building2, TrendingUp, Tag, DollarSign, Users, BarChart3, Edit, Save, X, ScanLine, CheckCircle2, XCircle } from "lucide-react";
@@ -434,59 +435,48 @@ export default function PartnerDashboard() {
             {/* Payment Settings Card */}
             <Card>
               <CardHeader>
-                <CardTitle>Payment Settings</CardTitle>
-                <CardDescription>Configure how you receive payments from customers</CardDescription>
+                <CardTitle>Payment Method</CardTitle>
+                <CardDescription>Choose how you receive payments</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4">
+              <CardContent className="space-y-6">
                 <div className="flex items-center justify-between p-4 border rounded-lg">
                   <div className="flex-1">
-                    <h4 className="font-semibold mb-1">Automatic Split Payments</h4>
-                    <p className="text-sm text-muted-foreground">
+                    <Label htmlFor="auto-split-toggle" className="text-base font-semibold">
+                      Automatic Split Payments
+                    </Label>
+                    <p className="text-sm text-muted-foreground mt-1">
                       {business.useAutomaticSplit 
-                        ? "Payments are automatically split via Stripe Connect" 
-                        : "Manual payout tracking enabled - payments collected manually"}
+                        ? "✓ Enabled - Payments split automatically via Stripe Connect" 
+                        : "Manual payouts - Platform tracks what you're owed"}
                     </p>
-                    {business.stripeAccountStatus === 'active' ? (
-                      <Badge variant="default" className="mt-2">Stripe Connected</Badge>
-                    ) : (
-                      <Badge variant="secondary" className="mt-2">Stripe Not Connected</Badge>
-                    )}
                   </div>
-                  <Button
-                    variant="outline"
-                    onClick={() => {
+                  <Switch
+                    id="auto-split-toggle"
+                    checked={business.useAutomaticSplit || false}
+                    onCheckedChange={(checked) => {
                       updateBusinessMutation.mutate({ 
-                        useAutomaticSplit: !business.useAutomaticSplit 
+                        useAutomaticSplit: checked 
                       });
                     }}
                     disabled={updateBusinessMutation.isPending}
-                    data-testid="button-toggle-automatic-split"
-                  >
-                    {business.useAutomaticSplit ? 'Disable Auto Split' : 'Enable Auto Split'}
-                  </Button>
+                    data-testid="switch-automatic-split"
+                  />
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="p-4 border rounded-lg">
-                    <p className="text-sm text-muted-foreground mb-1">Revenue Share</p>
-                    <p className="text-2xl font-bold">{business.defaultRevenueSharePercent || 80}%</p>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between p-4 bg-muted rounded-lg">
+                    <span className="text-sm font-medium">Your Revenue Share</span>
+                    <span className="text-lg font-bold">{business.defaultRevenueSharePercent || 80}%</span>
                   </div>
-                  <div className="p-4 border rounded-lg">
-                    <p className="text-sm text-muted-foreground mb-1">Pending Payouts</p>
-                    <p className="text-2xl font-bold" data-testid="text-pending-payouts">
-                      ${((pendingPayouts?.pendingAmount || 0) / 100).toFixed(2)}
-                    </p>
-                  </div>
+                  {!business.useAutomaticSplit && (
+                    <div className="flex items-center justify-between p-4 bg-muted rounded-lg">
+                      <span className="text-sm font-medium">Pending Payouts</span>
+                      <span className="text-lg font-bold" data-testid="text-pending-payouts">
+                        ${((pendingPayouts?.pendingAmount || 0) / 100).toFixed(2)}
+                      </span>
+                    </div>
+                  )}
                 </div>
-
-                {!business.useAutomaticSplit && (
-                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                    <p className="text-sm text-blue-900">
-                      💡 <strong>Tip:</strong> Connect Stripe to enable automatic payment splits. 
-                      Your earnings will be transferred directly to your account when customers pay.
-                    </p>
-                  </div>
-                )}
               </CardContent>
             </Card>
           </TabsContent>
