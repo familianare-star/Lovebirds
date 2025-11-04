@@ -513,8 +513,9 @@ export default function Home() {
                 return (
                   <Card 
                     key={pkg.id} 
-                    className="flex flex-col overflow-hidden hover-elevate transition-all" 
+                    className="flex flex-col overflow-hidden hover-elevate transition-all cursor-pointer" 
                     data-testid={`card-package-${pkg.id}`}
+                    onClick={() => setLocation(`/package/${pkg.id}`)}
                   >
                     <div className={`h-2 bg-gradient-to-r ${getPackageColor(index)}`} />
                     
@@ -572,7 +573,21 @@ export default function Home() {
                     </CardContent>
                     <CardFooter className="flex gap-2">
                       <Button
-                        onClick={() => setLocation(`/checkout?packageId=${pkg.id}`)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setLocation(`/package/${pkg.id}`);
+                        }}
+                        variant="outline"
+                        className="flex-1"
+                        data-testid={`button-view-package-${pkg.id}`}
+                      >
+                        View Details
+                      </Button>
+                      <Button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setLocation(`/checkout?packageId=${pkg.id}`);
+                        }}
                         className="flex-1"
                         data-testid={`button-buy-package-${pkg.id}`}
                       >
