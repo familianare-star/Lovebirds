@@ -20,8 +20,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Stripe initialization (from javascript_stripe blueprint)
   // Note: The app will still work without Stripe keys, but payment features won't be available
   let stripe: Stripe | null = null;
-  if (process.env.STRIPE_SECRET_KEY) {
-    stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
+  const stripeKey = process.env.STRIPE_SECRET_KEY || process.env.TESTING_STRIPE_SECRET_KEY;
+  if (stripeKey) {
+    stripe = new Stripe(stripeKey);
   } else {
     console.warn("⚠️ STRIPE_SECRET_KEY not found. Payment features will be unavailable.");
   }

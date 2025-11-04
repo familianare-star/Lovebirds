@@ -23,8 +23,13 @@ The frontend utilizes React with TypeScript, Vite, and shadcn/ui components buil
 - **Mystery Date Generator**: A premium, AI-powered feature for surprise date experiences based on user preferences.
 - **Push Notifications**: System for challenge reminders, streak notifications, badge unlocks, and mystery date reveals.
 - **SEO & Analytics**: Dynamic meta tags, Open Graph tags, Schema.org, and Google Analytics 4 integration.
-- **Admin Features**: CRUD for categories and activities, filter metadata management, user suggestion moderation, a members CRM, and database seeding. Includes a comprehensive UI for package management.
-- **Partner Dashboard**: A dedicated dashboard for business partners with revenue analytics, promo code management, transaction history, and editable business profiles. Requires `isBusiness` flag for access. Automated email notifications are sent upon partner approval.
+- **Admin Features**: CRUD for categories and activities, filter metadata management, user suggestion moderation, a members CRM, database seeding, and payout management at `/admin/payouts`. Includes a comprehensive UI for package management.
+- **Partner Dashboard**: A dedicated dashboard for business partners with revenue analytics, promo code management, transaction history, editable business profiles, and dual-mode payment settings. Requires `isBusiness` flag for access. Automated email notifications are sent upon partner approval.
+- **Dual Revenue Distribution**: Business partners can choose between two payment modes:
+  - **Automatic Split Payments**: Real-time revenue sharing via Stripe Connect destination charges. Partners connect their Stripe account through OAuth, and payments are automatically split at purchase time.
+  - **Manual Payouts**: Platform tracks pending payouts, admins process payments manually. Includes pending balance display and payout history.
+  - **Smart Toggle**: Payment method toggle is blocked until Stripe account is fully connected and verified, preventing configuration errors.
+  - **Stripe Connect Flow**: Seamless onboarding with account creation, OAuth authorization, and automatic status verification.
 
 ### Feature Specifications
 - **Activities**: Include title, description, location, images, category, price range, time, and duration. Can be free or paid with `isPaid` flag and `price`.
