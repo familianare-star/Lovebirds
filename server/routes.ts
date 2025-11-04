@@ -13,6 +13,8 @@ import { calculateDistance } from "./utils/distance";
 import { geocodeLocation } from "./utils/geocoding";
 import { z } from "zod";
 import * as aiService from "./ai-service";
+import { activitiesRouter } from "./routes/activities";
+import { packagesRouter } from "./routes/packages";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
@@ -129,7 +131,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Activity routes
+  // Mount modular route files
+  app.use('/api/activities', activitiesRouter);
+  app.use('/api/packages', packagesRouter);
+
+  // OLD Activity routes (now handled by activitiesRouter) - REMOVE THESE
+  /*
   app.get('/api/activities', async (req, res) => {
     try {
       const categoryId = req.query.categoryId as string | undefined;
@@ -262,6 +269,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ message: "Failed to fetch activity" });
     }
   });
+  */
+  // End OLD Activity routes
 
   // Favorite routes (protected)
   app.get('/api/favorites', isAuthenticated, async (req: any, res) => {
@@ -449,7 +458,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Review routes
+  // OLD Review routes (now handled by activitiesRouter) - REMOVE THESE
+  /*
   app.get('/api/activities/:activityId/reviews', async (req, res) => {
     try {
       const reviews = await storage.getReviewsByActivityId(req.params.activityId);
@@ -535,6 +545,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ message: "Failed to delete review" });
     }
   });
+  */
+  // End OLD Review routes
 
   // Admin routes (protected)
   app.post('/api/admin/categories', isAuthenticated, isAdmin, async (req, res) => {
@@ -633,7 +645,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Package routes (public can view, admin can manage)
+  // OLD Package routes (now handled by packagesRouter) - REMOVE THESE
+  /*
   app.get('/api/packages', async (req, res) => {
     try {
       const packages = await storage.getActivePackages();
@@ -673,6 +686,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(500).json({ message: "Failed to fetch package" });
     }
   });
+  */
+  // End OLD Package routes
 
   // Admin package management routes
   app.get('/api/admin/packages', isAuthenticated, isAdmin, async (req, res) => {
