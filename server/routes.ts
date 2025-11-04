@@ -768,6 +768,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       await storage.createPurchase(purchaseData);
+      // Note: Payout records are created in webhook handler to avoid duplicates
 
       res.json({ clientSecret: paymentIntent.client_secret });
     } catch (error: any) {
@@ -900,16 +901,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const redemptionCode = generateRedemptionCode();
           await storage.updatePurchaseWithRedemption(purchase.id, redemptionCode);
           
-          // If business exists and NOT using automatic split, create payout record
+          // If business exists and NOT using automatic split, create payout record (with idempotency)
           if (purchase.businessEntityId && purchase.revenueShareAmount) {
             const business = await storage.getBusinessEntity(purchase.businessEntityId);
             if (business && !business.useAutomaticSplit) {
-              await storage.createPayout({
-                businessEntityId: purchase.businessEntityId,
-                purchaseId: purchase.id,
-                amount: purchase.revenueShareAmount,
-                status: 'pending',
-              });
+              // Check if payout already exists for this purchase (idempotency)
+              const existingPayout = await storage.getPayoutByPurchaseId(purchase.id);
+              if (!existingPayout) {
+                await storage.createPayout({
+                  businessEntityId: purchase.businessEntityId,
+                  purchaseId: purchase.id,
+                  amount: purchase.revenueShareAmount,
+                  status: 'pending',
+                });
+              }
             }
           }
           

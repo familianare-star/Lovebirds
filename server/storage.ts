@@ -233,6 +233,7 @@ export interface IStorage {
   createPayout(payout: InsertPartnerPayout): Promise<PartnerPayout>;
   updatePayoutStatus(id: string, status: string, payoutDate?: Date, payoutMethod?: string, notes?: string): Promise<PartnerPayout | undefined>;
   getBusinessPendingPayoutAmount(businessEntityId: string): Promise<number>;
+  getPayoutByPurchaseId(purchaseId: string): Promise<PartnerPayout | null>;
   
   // Webhook Event operations
   isWebhookEventProcessed(eventId: string): Promise<boolean>;
@@ -1258,6 +1259,15 @@ export class DatabaseStorage implements IStorage {
   async getPayout(id: string): Promise<PartnerPayout | undefined> {
     const [payout] = await db.select().from(partnerPayouts).where(eq(partnerPayouts.id, id));
     return payout;
+  }
+
+  async getPayoutByPurchaseId(purchaseId: string): Promise<PartnerPayout | null> {
+    const [payout] = await db
+      .select()
+      .from(partnerPayouts)
+      .where(eq(partnerPayouts.purchaseId, purchaseId))
+      .limit(1);
+    return payout || null;
   }
 
   async createPayout(payout: InsertPartnerPayout): Promise<PartnerPayout> {
