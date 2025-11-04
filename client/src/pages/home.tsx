@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { Search, Heart as HeartIcon, Package as PackageIcon, Lightbulb, User, Sparkles, Trophy, Menu, LogOut, Shield, ShoppingCart, Star, MapPin, Bookmark, Building2, Crown } from "lucide-react";
@@ -47,10 +47,20 @@ export default function Home() {
   const [timeOfDay, setTimeOfDay] = useState<string>("");
   const [duration, setDuration] = useState<string>("");
   const [customLocation, setCustomLocation] = useState<string>("");
+  const [debouncedLocation, setDebouncedLocation] = useState<string>("");
   const [radius, setRadius] = useState<string>("");
 
   // Get user's geolocation
   const { latitude, longitude, error: geoError } = useGeolocation({ enableHighAccuracy: false });
+
+  // Debounce location input to avoid hitting geocoding API on every keystroke
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedLocation(customLocation);
+    }, 800);
+
+    return () => clearTimeout(timer);
+  }, [customLocation]);
 
   // Fetch categories
   const { data: categories = [], isLoading: categoriesLoading } = useQuery<Category[]>({
@@ -66,9 +76,9 @@ export default function Home() {
   if (timeOfDay && timeOfDay !== "all") queryParams.set("timeOfDay", timeOfDay);
   if (duration && duration !== "all") queryParams.set("duration", duration);
   
-  // Location handling: custom location takes precedence over geolocation
-  if (customLocation) {
-    queryParams.set("location", customLocation);
+  // Location handling: use debounced location to avoid hitting API on every keystroke
+  if (debouncedLocation) {
+    queryParams.set("location", debouncedLocation);
   } else if (latitude !== null && longitude !== null) {
     queryParams.set("userLat", latitude.toString());
     queryParams.set("userLon", longitude.toString());
@@ -410,6 +420,7 @@ export default function Home() {
                     value={customLocation}
                     onChange={(e) => setCustomLocation(e.target.value)}
                     data-testid="input-location"
+                    disabled={activitiesLoading && debouncedLocation !== customLocation}
                   />
                 </div>
               </div>

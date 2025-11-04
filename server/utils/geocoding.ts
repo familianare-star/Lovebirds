@@ -1,10 +1,12 @@
+import memoizee from 'memoizee';
+
 export interface GeocodeResult {
   latitude: number;
   longitude: number;
   displayName: string;
 }
 
-export async function geocodeLocation(location: string): Promise<GeocodeResult | null> {
+async function geocodeLocationInternal(location: string): Promise<GeocodeResult | null> {
   try {
     const encodedLocation = encodeURIComponent(location);
     const response = await fetch(
@@ -38,3 +40,11 @@ export async function geocodeLocation(location: string): Promise<GeocodeResult |
     return null;
   }
 }
+
+// Cache geocoding results for 1 hour (3600000ms) with max 100 entries
+export const geocodeLocation = memoizee(geocodeLocationInternal, {
+  maxAge: 3600000,
+  max: 100,
+  promise: true,
+  normalizer: (args) => args[0].toLowerCase().trim(),
+});
