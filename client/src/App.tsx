@@ -27,6 +27,7 @@ import SharedWishlist from "@/pages/shared-wishlist";
 import PartnerDashboard from "@/pages/partner-dashboard";
 import TermsOfService from "@/pages/terms-of-service";
 import PrivacyPolicy from "@/pages/privacy-policy";
+import Premium from "@/pages/premium";
 import { AIChatbot } from "@/components/ai-chatbot";
 
 function Router() {
@@ -44,6 +45,7 @@ function Router() {
       <Route path="/wishlist/:shareToken" component={SharedWishlist} />
       <Route path="/terms" component={TermsOfService} />
       <Route path="/privacy" component={PrivacyPolicy} />
+      <Route path="/premium" component={Premium} />
       
       {/* Show landing page when loading or not authenticated */}
       {isLoading || !isAuthenticated ? (
