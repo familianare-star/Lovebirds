@@ -1,15 +1,15 @@
 /**
  * Format distance for display
- * @param kilometers Distance in kilometers
- * @returns Formatted string (e.g., "2.5 km" or "500 m")
+ * @param miles Distance in miles
+ * @returns Formatted string (e.g., "2.5 mi" or "800 ft")
  */
-export function formatDistance(kilometers: number | null | undefined): string | null {
-  if (kilometers === null || kilometers === undefined) {
+export function formatDistance(miles: number | null | undefined): string | null {
+  if (miles === null || miles === undefined) {
     return null;
   }
   
-  if (kilometers < 1) {
-    return `${Math.round(kilometers * 1000)} m`;
+  if (miles < 0.1) {
+    return `${Math.round(miles * 5280)} ft`;
   }
-  return `${kilometers.toFixed(1)} km`;
+  return `${miles.toFixed(1)} mi`;
 }
