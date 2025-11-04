@@ -12,7 +12,8 @@ Preferred communication style: Simple, everyday language.
 The frontend utilizes React with TypeScript, Vite, and shadcn/ui components built on Radix UI, styled with Tailwind CSS. Design principles are inspired by Material Design, Airbnb, and Linear, featuring Inter for body text and Playfair Display for headings. The design is responsive, mobile-first, and supports light/dark modes.
 
 ### Technical Implementations
-- **Frontend**: Client-side routing with `wouter`, state management via TanStack Query and local React state. Features include activity browsing with advanced filtering, location-based sorting, activity detail pages with reviews and social sharing, favorites, premium packages, user suggestions, a personalized quiz, a digital business card, and PWA support.
+- **Frontend**: Client-side routing with `wouter`, state management via TanStack Query and local React state. Features include activity browsing with advanced filtering (price, time, duration, location, radius), location-based sorting, activity detail pages with reviews and social sharing, favorites, premium packages, user suggestions, a personalized quiz, a digital business card, and PWA support.
+  - **Location Controls**: Users can search any city/location (e.g., "Boston, MA") and filter by radius (5, 10, 25, 50, 100 miles). Features 800ms debouncing to prevent excessive API calls and server-side caching with 1-hour TTL for geocoding results.
 - **Backend**: Express.js with TypeScript and Node.js, providing RESTful APIs for authentication, categories, activities, favorites, reviews, packages, payments (Stripe), user suggestions, and AI-powered features. Admin-only endpoints manage content and user suggestions.
 - **Authentication & Authorization**: Replit Auth using OpenID Connect, Passport.js for session-based authentication with a PostgreSQL store, and role-based access control for admin routes.
 - **AI Features**: Integrated Replit AI (OpenAI GPT-4o-mini) for:
@@ -37,7 +38,8 @@ The frontend utilizes React with TypeScript, Vite, and shadcn/ui components buil
   - **Stripe Connect Flow**: Seamless onboarding with account creation, OAuth authorization, and automatic status verification.
 
 ### Feature Specifications
-- **Activities**: Include title, description, location, images, category, price range, time, and duration. Can be free or paid with `isPaid` flag and `price`.
+- **Activities**: Include title, description, location (with latitude/longitude for distance calculations), images, category, price range, time, and duration. Can be free or paid with `isPaid` flag and `price`. Activities are sorted by featured status first, then by proximity to user's location or searched location.
+  - **Distance Filtering**: Activities can be filtered by radius from either the user's current GPS location or a custom-searched location. Uses Haversine formula for accurate distance calculations.
 - **Reviews**: User reviews with star ratings and comments.
 - **Packages**: Premium activity packages with name, description, price, included activities, and multiple images.
 - **Redemption System**: Complete purchase redemption workflow:
@@ -59,6 +61,7 @@ The frontend utilizes React with TypeScript, Vite, and shadcn/ui components buil
 - **Data Access**: Repository pattern via an `IStorage` interface with `DatabaseStorage` for abstraction.
 - **UI Component System**: `shadcn/ui` on `Radix UI` primitives with `Tailwind CSS` for a consistent and maintainable UI.
 - **Responsive Design**: Mobile-first approach with optimized layouts.
+- **Geocoding**: OpenStreetMap Nominatim API for converting location names to coordinates. Implements memoization caching (1-hour TTL, 100-entry max) with case-insensitive normalization to prevent redundant API calls and respect rate limits.
 
 ## External Dependencies
 
