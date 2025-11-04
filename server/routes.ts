@@ -719,23 +719,55 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Package is not available for purchase" });
       }
 
-      const paymentIntent = await stripe.paymentIntents.create({
-        amount: pkg.price, // Price is already in cents
+      // Get business entity if package has one
+      let business = null;
+      let revenueSharePercent = 80; // Default platform takes 20%
+      
+      if (pkg.businessEntityId) {
+        business = await storage.getBusinessEntity(pkg.businessEntityId);
+        // Use package-specific share, or business default, or platform default
+        revenueSharePercent = pkg.revenueSharePercent || business?.defaultRevenueSharePercent || 80;
+      }
+
+      const paymentIntentParams: any = {
+        amount: pkg.price,
         currency: "usd",
         metadata: {
           packageId: pkg.id,
           userId: req.user.claims.sub,
+          businessEntityId: pkg.businessEntityId || '',
+          revenueSharePercent: revenueSharePercent.toString(),
         },
-      });
+      };
+
+      // If business has Stripe Connect enabled and active, use split payment
+      if (business?.useAutomaticSplit && business.stripeAccountId && business.stripeAccountStatus === 'active') {
+        const businessShare = Math.round((pkg.price * revenueSharePercent) / 100);
+        const platformFee = pkg.price - businessShare;
+        
+        paymentIntentParams.application_fee_amount = platformFee;
+        paymentIntentParams.transfer_data = {
+          destination: business.stripeAccountId,
+        };
+      }
+
+      const paymentIntent = await stripe.paymentIntents.create(paymentIntentParams);
 
       // Create pending purchase record
-      await storage.createPurchase({
+      const purchaseData: any = {
         userId: req.user.claims.sub,
         packageId: pkg.id,
         stripePaymentIntentId: paymentIntent.id,
         amount: pkg.price,
         status: 'pending',
-      });
+      };
+
+      if (pkg.businessEntityId) {
+        purchaseData.businessEntityId = pkg.businessEntityId;
+        purchaseData.revenueShareAmount = Math.round((pkg.price * revenueSharePercent) / 100);
+      }
+
+      await storage.createPurchase(purchaseData);
 
       res.json({ clientSecret: paymentIntent.client_secret });
     } catch (error: any) {
@@ -867,6 +899,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
         if (purchase) {
           const redemptionCode = generateRedemptionCode();
           await storage.updatePurchaseWithRedemption(purchase.id, redemptionCode);
+          
+          // If business exists and NOT using automatic split, create payout record
+          if (purchase.businessEntityId && purchase.revenueShareAmount) {
+            const business = await storage.getBusinessEntity(purchase.businessEntityId);
+            if (business && !business.useAutomaticSplit) {
+              await storage.createPayout({
+                businessEntityId: purchase.businessEntityId,
+                purchaseId: purchase.id,
+                amount: purchase.revenueShareAmount,
+                status: 'pending',
+              });
+            }
+          }
           
           const user = await storage.getUser(purchase.userId);
           const pkg = await storage.getPackage(purchase.packageId);
