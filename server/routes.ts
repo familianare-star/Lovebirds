@@ -10,6 +10,7 @@ import { Resend } from "resend";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 import { ObjectPermission } from "./objectAcl";
 import { calculateDistance } from "./utils/distance";
+import { geocodeLocation } from "./utils/geocoding";
 import { z } from "zod";
 import * as aiService from "./ai-service";
 
@@ -138,6 +139,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const duration = req.query.duration as string | undefined;
       const userLat = req.query.userLat as string | undefined;
       const userLon = req.query.userLon as string | undefined;
+      const location = req.query.location as string | undefined;
+      const radius = req.query.radius as string | undefined;
       
       let activities = await storage.getActivities({
         categoryId: categoryId || undefined,
@@ -147,43 +150,70 @@ export async function registerRoutes(app: Express): Promise<Server> {
         duration: duration || undefined,
       });
       
-      // Calculate distance and sort by proximity if user coordinates provided
-      if (userLat && userLon) {
-        const lat = parseFloat(userLat);
-        const lon = parseFloat(userLon);
-        
-        if (!isNaN(lat) && !isNaN(lon)) {
-          // Add distance property to each activity
-          const activitiesWithDistance = activities.map(activity => {
-            let distance = null;
-            if (activity.latitude !== null && activity.latitude !== undefined && 
-                activity.longitude !== null && activity.longitude !== undefined) {
-              distance = calculateDistance(lat, lon, activity.latitude, activity.longitude);
-            }
-            // Check if featured status is still valid
-            const isFeaturedNow = activity.featured && 
-              (!activity.featuredUntil || new Date(activity.featuredUntil) > new Date());
-            return {
-              ...activity,
-              distance,
-              featured: isFeaturedNow, // Update featured status based on expiry
-            };
-          });
-          
-          // Sort by featured first, then by distance
-          activitiesWithDistance.sort((a, b) => {
-            // Featured activities come first
-            if (a.featured && !b.featured) return -1;
-            if (!a.featured && b.featured) return 1;
-            
-            // Then sort by distance
-            if (a.distance === null) return 1;
-            if (b.distance === null) return -1;
-            return a.distance - b.distance;
-          });
-          
-          return res.json(activitiesWithDistance);
+      // Determine coordinates to use for distance calculation
+      let lat: number | null = null;
+      let lon: number | null = null;
+      
+      // If location name is provided, geocode it
+      if (location) {
+        const geocodeResult = await geocodeLocation(location);
+        if (geocodeResult) {
+          lat = geocodeResult.latitude;
+          lon = geocodeResult.longitude;
         }
+      } 
+      // Otherwise use user's current coordinates
+      else if (userLat && userLon) {
+        const parsedLat = parseFloat(userLat);
+        const parsedLon = parseFloat(userLon);
+        if (!isNaN(parsedLat) && !isNaN(parsedLon)) {
+          lat = parsedLat;
+          lon = parsedLon;
+        }
+      }
+      
+      // Calculate distance and filter/sort by proximity if coordinates are available
+      if (lat !== null && lon !== null) {
+        const radiusKm = radius ? parseFloat(radius) * 1.60934 : null; // Convert miles to km
+        
+        // Add distance property to each activity
+        const activitiesWithDistance = activities.map(activity => {
+          let distance = null;
+          if (activity.latitude !== null && activity.latitude !== undefined && 
+              activity.longitude !== null && activity.longitude !== undefined) {
+            distance = calculateDistance(lat!, lon!, activity.latitude, activity.longitude);
+          }
+          // Check if featured status is still valid
+          const isFeaturedNow = activity.featured && 
+            (!activity.featuredUntil || new Date(activity.featuredUntil) > new Date());
+          return {
+            ...activity,
+            distance,
+            featured: isFeaturedNow,
+          };
+        });
+        
+        // Filter by radius if specified
+        let filteredActivities = activitiesWithDistance;
+        if (radiusKm) {
+          filteredActivities = activitiesWithDistance.filter(activity => 
+            activity.distance !== null && activity.distance <= radiusKm
+          );
+        }
+        
+        // Sort by featured first, then by distance
+        filteredActivities.sort((a, b) => {
+          // Featured activities come first
+          if (a.featured && !b.featured) return -1;
+          if (!a.featured && b.featured) return 1;
+          
+          // Then sort by distance
+          if (a.distance === null) return 1;
+          if (b.distance === null) return -1;
+          return a.distance - b.distance;
+        });
+        
+        return res.json(filteredActivities);
       }
       
       // Even without location, sort featured first
