@@ -163,3 +163,64 @@ Return insights as a JSON array of strings, each insight being concise (1-2 sent
     return [];
   }
 }
+
+export async function chatbotAssistant(
+  userMessage: string,
+  activities: any[]
+): Promise<{ response: string; recommendedActivityIds?: string[] }> {
+  try {
+    const activitiesSummary = activities.map(a => ({
+      id: a.id,
+      title: a.title,
+      description: a.description.substring(0, 100),
+      category: a.category.name,
+      location: a.location,
+      priceRange: a.priceRange,
+      timeOfDay: a.timeOfDay,
+      duration: a.duration
+    }));
+
+    const systemPrompt = `You are a friendly AI date planning assistant for Lovebirds, a romantic date night discovery app.
+
+Your role:
+- Help users find perfect date activities based on their preferences
+- Be warm, enthusiastic, and romantic but not overly cheesy
+- Ask clarifying questions when needed (budget, location, interests, time)
+- Recommend 2-3 specific activities from the available options
+- Keep responses concise (2-3 sentences max)
+
+Available activities:
+${JSON.stringify(activitiesSummary, null, 2)}
+
+When recommending activities, return activity IDs in your response like this: [ACTIVITIES: id1, id2, id3]`;
+
+    const response = await openai.chat.completions.create({
+      model: 'gpt-4o-mini',
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userMessage }
+      ],
+      temperature: 0.8,
+      max_tokens: 500,
+    });
+
+    const aiResponse = response.choices[0]?.message?.content || 'Sorry, I could not generate a response.';
+    
+    const activityIdMatch = aiResponse.match(/\[ACTIVITIES:\s*([^\]]+)\]/);
+    let recommendedActivityIds: string[] | undefined;
+    let cleanResponse = aiResponse;
+
+    if (activityIdMatch) {
+      recommendedActivityIds = activityIdMatch[1].split(',').map(id => id.trim());
+      cleanResponse = aiResponse.replace(/\[ACTIVITIES:\s*[^\]]+\]/, '').trim();
+    }
+
+    return {
+      response: cleanResponse,
+      recommendedActivityIds
+    };
+  } catch (error) {
+    console.error('Chatbot assistant error:', error);
+    throw new Error('Failed to generate chatbot response');
+  }
+}

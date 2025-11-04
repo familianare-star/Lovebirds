@@ -2897,25 +2897,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // ==================== AI ROUTES ====================
 
-  // AI Chatbot for users (date planning assistant)
+  // AI Chatbot for users (date planning assistant with activity search)
   app.post('/api/ai/chat', isAuthenticated, async (req, res) => {
     try {
-      const { messages } = req.body;
+      const { message } = req.body;
       
-      if (!Array.isArray(messages) || messages.length === 0) {
-        return res.status(400).json({ error: 'Messages array is required' });
+      if (!message || typeof message !== 'string') {
+        return res.status(400).json({ error: 'Message is required' });
       }
 
-      const systemMessage: aiService.ChatMessage = {
-        role: 'system',
-        content: `You are a helpful and enthusiastic date night planning assistant for Lovebirds app. 
-Help users plan romantic dates, suggest activities, answer questions about date ideas, and provide relationship advice.
-Be friendly, supportive, and creative. Keep responses concise (2-3 paragraphs max).
-When suggesting activities, mention they can browse the Activities page to find local options.`
-      };
+      const activities = await storage.getActivities();
+      const result = await aiService.chatbotAssistant(message, activities);
+      
+      let recommendedActivities = [];
+      if (result.recommendedActivityIds && result.recommendedActivityIds.length > 0) {
+        recommendedActivities = activities
+          .filter(a => result.recommendedActivityIds?.includes(a.id))
+          .slice(0, 3);
+      }
 
-      const response = await aiService.chatCompletion([systemMessage, ...messages]);
-      res.json({ response });
+      res.json({ 
+        response: result.response,
+        recommendedActivities
+      });
     } catch (error) {
       console.error("AI chat error:", error);
       res.status(500).json({ error: 'Failed to generate response' });
