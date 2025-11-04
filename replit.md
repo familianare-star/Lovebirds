@@ -14,7 +14,13 @@ The frontend utilizes React with TypeScript, Vite, and shadcn/ui components buil
 ### Technical Implementations
 - **Frontend**: Client-side routing with `wouter`, state management via TanStack Query and local React state. Features include activity browsing with advanced filtering (price, time, duration, location, radius), location-based sorting, activity detail pages with reviews and social sharing, favorites, premium packages, user suggestions, a personalized quiz, a digital business card, and PWA support.
   - **Location Controls**: Users can search any city/location (e.g., "Boston, MA") and filter by radius (5, 10, 25, 50, 100 miles). Features 800ms debouncing to prevent excessive API calls and server-side caching with 1-hour TTL for geocoding results.
-- **Backend**: Express.js with TypeScript and Node.js, providing RESTful APIs for authentication, categories, activities, favorites, reviews, packages, payments (Stripe), user suggestions, and AI-powered features. Admin-only endpoints manage content and user suggestions.
+- **Backend**: Express.js with TypeScript and Node.js using a modular architecture:
+  - **Service Layer**: Business logic extracted into dedicated services (`ActivityService`, `PackageService`) for reusability and testing
+  - **Route Organization**: Modular routers split into `server/routes/activities.ts` and `server/routes/packages.ts`, mounted in main `routes.ts`
+  - **APIs**: RESTful endpoints for authentication, categories, activities, favorites, reviews, packages, payments (Stripe), user suggestions, and AI-powered features
+  - **Featured Expiration**: All activity endpoints validate `featuredUntil` to prevent expired items from appearing as featured
+  - **Distance Calculations**: Uses miles (Earth radius: 3959) for all distance calculations and radius filtering
+  - **Route Ordering**: Specific routes (e.g., `/favorites`) declared before catch-all parameter routes (e.g., `/:id`) to prevent routing conflicts
 - **Authentication & Authorization**: Replit Auth using OpenID Connect, Passport.js for session-based authentication with a PostgreSQL store, and role-based access control for admin routes.
 - **AI Features**: Integrated Replit AI (OpenAI GPT-4o-mini) for:
   - **AI Chatbot Assistant**: Floating chat widget accessible to all authenticated users. Provides natural language date planning assistance, searches activities based on user queries, and displays clickable activity recommendation cards. Stateless conversations with concise, helpful responses (endpoint: POST /api/ai/chat).
