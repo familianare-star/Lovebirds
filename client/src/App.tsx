@@ -47,7 +47,6 @@ function Router() {
       <Route path="/terms" component={TermsOfService} />
       <Route path="/privacy" component={PrivacyPolicy} />
       <Route path="/premium" component={Premium} />
-      <ProtectedRoute path="/purchases" component={Purchases} />
       
       {/* Show landing page when loading or not authenticated */}
       {isLoading || !isAuthenticated ? (
@@ -58,6 +57,7 @@ function Router() {
           <Route path="/" component={Home} />
           <Route path="/quiz" component={Quiz} />
           <Route path="/activity/:id" component={ActivityDetail} />
+          <Route path="/purchases" component={Purchases} />
           <Route path="/favorites" component={Favorites} />
           <Route path="/rewards" component={Rewards} />
           <Route path="/packages" component={Packages} />

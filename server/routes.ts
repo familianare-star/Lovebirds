@@ -871,7 +871,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const user = await storage.getUser(purchase.userId);
           const pkg = await storage.getPackage(purchase.packageId);
           
-          if (user && pkg && resend) {
+          if (user && user.email && pkg && resend) {
             try {
               await resend.emails.send({
                 from: 'connect@lovebird.agency',
