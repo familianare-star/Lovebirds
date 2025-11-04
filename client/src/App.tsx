@@ -29,6 +29,7 @@ import TermsOfService from "@/pages/terms-of-service";
 import PrivacyPolicy from "@/pages/privacy-policy";
 import Premium from "@/pages/premium";
 import Purchases from "@/pages/purchases";
+import AdminPayouts from "@/pages/admin-payouts";
 import { AIChatbot } from "@/components/ai-chatbot";
 
 function Router() {
@@ -67,6 +68,7 @@ function Router() {
           <Route path="/profile" component={Profile} />
           <Route path="/partner-dashboard" component={PartnerDashboard} />
           <Route path="/admin" component={Admin} />
+          <Route path="/admin/payouts" component={AdminPayouts} />
         </>
       )}
       

@@ -3162,6 +3162,86 @@ When suggesting activities, mention they can browse the Activities page to find 
     }
   });
 
+  // Stripe Connect onboarding
+  app.get('/api/partner/stripe-connect/start', isAuthenticated, isBusiness, async (req: any, res) => {
+    if (!stripe) {
+      return res.status(503).json({ message: "Stripe not configured" });
+    }
+
+    try {
+      const business = await storage.getBusinessEntityByUserId(req.user.claims.sub);
+      if (!business) {
+        return res.status(404).json({ message: "Business entity not found" });
+      }
+
+      // Create Stripe Connect account if doesn't exist
+      let stripeAccountId = business.stripeAccountId;
+      
+      if (!stripeAccountId) {
+        const account = await stripe.accounts.create({
+          type: 'standard',
+          email: business.contactEmail || undefined,
+          business_profile: {
+            name: business.businessName,
+          },
+        });
+        stripeAccountId = account.id;
+        
+        await storage.updateBusinessEntity(business.id, {
+          stripeAccountId: account.id,
+          stripeAccountStatus: 'pending',
+        });
+      }
+
+      // Create account link for onboarding
+      const accountLink = await stripe.accountLinks.create({
+        account: stripeAccountId,
+        refresh_url: `${req.protocol}://${req.get('host')}/partner-dashboard?stripe_refresh=true`,
+        return_url: `${req.protocol}://${req.get('host')}/partner-dashboard?stripe_success=true`,
+        type: 'account_onboarding',
+      });
+
+      res.json({ url: accountLink.url });
+    } catch (error: any) {
+      console.error("Error starting Stripe Connect:", error);
+      res.status(500).json({ message: "Failed to start Stripe Connect: " + error.message });
+    }
+  });
+
+  // Check Stripe Connect account status
+  app.get('/api/partner/stripe-connect/status', isAuthenticated, isBusiness, async (req: any, res) => {
+    if (!stripe) {
+      return res.status(503).json({ message: "Stripe not configured" });
+    }
+
+    try {
+      const business = await storage.getBusinessEntityByUserId(req.user.claims.sub);
+      if (!business || !business.stripeAccountId) {
+        return res.json({ connected: false });
+      }
+
+      const account = await stripe.accounts.retrieve(business.stripeAccountId);
+      const isActive = account.charges_enabled && account.details_submitted;
+      
+      // Update status in database
+      const newStatus = isActive ? 'active' : 'pending';
+      if (business.stripeAccountStatus !== newStatus) {
+        await storage.updateBusinessEntity(business.id, {
+          stripeAccountStatus: newStatus,
+        });
+      }
+
+      res.json({
+        connected: isActive,
+        status: newStatus,
+        accountId: business.stripeAccountId,
+      });
+    } catch (error: any) {
+      console.error("Error checking Stripe status:", error);
+      res.status(500).json({ message: "Failed to check Stripe status: " + error.message });
+    }
+  });
+
   // Update partner's business profile
   app.patch('/api/partner/business', isAuthenticated, isBusiness, async (req: any, res) => {
     try {

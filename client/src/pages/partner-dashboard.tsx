@@ -66,6 +66,37 @@ export default function PartnerDashboard() {
     enabled: !!user?.isBusiness && !!business,
   });
 
+  // Fetch Stripe Connect status
+  const { data: stripeStatus, refetch: refetchStripeStatus } = useQuery<{
+    connected: boolean;
+    status: string;
+    accountId?: string;
+  }>({
+    queryKey: ["/api/partner/stripe-connect/status"],
+    enabled: !!user?.isBusiness && !!business,
+  });
+
+  // Stripe Connect mutation
+  const connectStripeMutation = useMutation({
+    mutationFn: async () => {
+      const response = await fetch("/api/partner/stripe-connect/start", {
+        credentials: "include",
+      });
+      if (!response.ok) throw new Error("Failed to start Stripe Connect");
+      return await response.json();
+    },
+    onSuccess: (data) => {
+      window.location.href = data.url;
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to connect Stripe account",
+        variant: "destructive",
+      });
+    },
+  });
+
   // Update business mutation
   const updateBusinessMutation = useMutation({
     mutationFn: async (data: Partial<BusinessEntity>) => {
@@ -162,6 +193,26 @@ export default function PartnerDashboard() {
       });
     }
   }, [business]);
+
+  // Check for Stripe Connect redirect
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('stripe_success') === 'true') {
+      refetchStripeStatus();
+      toast({
+        title: "Success",
+        description: "Stripe account connected successfully!",
+      });
+      window.history.replaceState({}, '', '/partner-dashboard');
+    } else if (params.get('stripe_refresh') === 'true') {
+      toast({
+        title: "Setup Required",
+        description: "Please complete your Stripe account setup",
+        variant: "destructive",
+      });
+      window.history.replaceState({}, '', '/partner-dashboard');
+    }
+  }, [toast, refetchStripeStatus]);
 
   const handleSave = () => {
     updateBusinessMutation.mutate(formData);
@@ -439,6 +490,31 @@ export default function PartnerDashboard() {
                 <CardDescription>Choose how you receive payments</CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
+                {!stripeStatus?.connected && (
+                  <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
+                    <h4 className="font-semibold text-amber-900 mb-2">Connect Your Stripe Account</h4>
+                    <p className="text-sm text-amber-800 mb-3">
+                      To receive automatic payment splits, you need to connect your Stripe account first.
+                    </p>
+                    <Button
+                      onClick={() => connectStripeMutation.mutate()}
+                      disabled={connectStripeMutation.isPending}
+                      data-testid="button-connect-stripe"
+                    >
+                      {connectStripeMutation.isPending ? "Connecting..." : "Connect Stripe Account"}
+                    </Button>
+                  </div>
+                )}
+
+                {stripeStatus?.connected && (
+                  <div className="bg-green-50 border border-green-200 rounded-lg p-4">
+                    <div className="flex items-center gap-2 text-green-800">
+                      <CheckCircle2 className="w-5 h-5" />
+                      <span className="font-semibold">Stripe Account Connected</span>
+                    </div>
+                  </div>
+                )}
+
                 <div className="flex items-center justify-between p-4 border rounded-lg">
                   <div className="flex-1">
                     <Label htmlFor="auto-split-toggle" className="text-base font-semibold">
@@ -454,11 +530,19 @@ export default function PartnerDashboard() {
                     id="auto-split-toggle"
                     checked={business.useAutomaticSplit || false}
                     onCheckedChange={(checked) => {
+                      if (checked && !stripeStatus?.connected) {
+                        toast({
+                          title: "Stripe Required",
+                          description: "Please connect your Stripe account first",
+                          variant: "destructive",
+                        });
+                        return;
+                      }
                       updateBusinessMutation.mutate({ 
                         useAutomaticSplit: checked 
                       });
                     }}
-                    disabled={updateBusinessMutation.isPending}
+                    disabled={updateBusinessMutation.isPending || !stripeStatus?.connected}
                     data-testid="switch-automatic-split"
                   />
                 </div>
