@@ -15,7 +15,12 @@ The frontend utilizes React with TypeScript, Vite, and shadcn/ui components buil
 - **Frontend**: Client-side routing with `wouter`, state management via TanStack Query and local React state. Features include activity browsing with advanced filtering, location-based sorting, activity detail pages with reviews and social sharing, favorites, premium packages, user suggestions, a personalized quiz, a digital business card, and PWA support.
 - **Backend**: Express.js with TypeScript and Node.js, providing RESTful APIs for authentication, categories, activities, favorites, reviews, packages, payments (Stripe), user suggestions, and AI-powered features. Admin-only endpoints manage content and user suggestions.
 - **Authentication & Authorization**: Replit Auth using OpenID Connect, Passport.js for session-based authentication with a PostgreSQL store, and role-based access control for admin routes.
-- **AI Features**: Integrated Replit AI (OpenAI GPT-4o-mini) for an AI Chatbot, AI Content Moderation for user suggestions, AI Analytics Insights for the admin dashboard, and an AI Description Enhancer for activity content creation. All AI features include error handling and toast notifications.
+- **AI Features**: Integrated Replit AI (OpenAI GPT-4o-mini) for:
+  - **AI Chatbot Assistant**: Floating chat widget accessible to all authenticated users. Provides natural language date planning assistance, searches activities based on user queries, and displays clickable activity recommendation cards. Stateless conversations with concise, helpful responses (endpoint: POST /api/ai/chat).
+  - **AI Content Moderation**: Moderates user-submitted suggestions for appropriateness.
+  - **AI Analytics Insights**: Generates actionable insights for the admin dashboard.
+  - **AI Description Enhancer**: Improves activity descriptions for admin content creation.
+  - All AI features include comprehensive error handling and user notifications.
 - **Gamification & Engagement**: Includes a points system, weekly streaks, challenges, achievement badges, and a rewards dashboard.
 - **Itinerary Builder**: Allows users to create multi-stop date itineraries with notes and scheduling.
 - **Premium Subscription**: A Stripe-powered tier ($9.99/month) unlocks features like mystery dates and exclusive challenges.
