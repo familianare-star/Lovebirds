@@ -2909,12 +2909,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const activities = await storage.getActivities();
       const result = await aiService.chatbotAssistant(message, activities);
       
-      let recommendedActivities = [];
-      if (result.recommendedActivityIds && result.recommendedActivityIds.length > 0) {
-        recommendedActivities = activities
-          .filter(a => result.recommendedActivityIds?.includes(a.id))
-          .slice(0, 3);
-      }
+      const recommendedActivities = result.recommendedActivityIds && result.recommendedActivityIds.length > 0
+        ? activities
+            .filter(a => result.recommendedActivityIds?.includes(a.id))
+            .slice(0, 3)
+        : [];
 
       res.json({ 
         response: result.response,
