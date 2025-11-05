@@ -661,6 +661,7 @@ export class DatabaseStorage implements IStorage {
           isPaid: activities.isPaid,
           price: activities.price,
           featured: activities.featured,
+          featuredUntil: activities.featuredUntil,
           createdAt: activities.createdAt,
           updatedAt: activities.updatedAt,
         },
