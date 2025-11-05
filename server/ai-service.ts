@@ -189,10 +189,18 @@ Your role:
 - Recommend 2-3 specific activities from the available options
 - Keep responses concise (2-3 sentences max)
 
+CRITICAL LOCATION RULE:
+- When the user mentions a location (city, state, region), ONLY recommend activities from that specific location
+- Match the "location" field in activities to the user's stated location
+- For example: If user says "Cincinnati" or "Ohio", only recommend activities where location contains "Ohio" or "Cincinnati"
+- If user says "Texas", only recommend activities where location contains "TX" or "Texas"
+- DO NOT recommend activities from other states or cities when user specifies a location
+
 Available activities:
 ${JSON.stringify(activitiesSummary, null, 2)}
 
-When recommending activities, return activity IDs in your response like this: [ACTIVITIES: id1, id2, id3]`;
+When recommending activities, return activity IDs in your response like this: [ACTIVITIES: id1, id2, id3]
+Only include IDs of activities that match the user's location preference!`;
 
     const response = await openai.chat.completions.create({
       model: 'gpt-4o-mini',
