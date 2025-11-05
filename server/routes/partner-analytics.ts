@@ -2,6 +2,7 @@ import { Router } from "express";
 import { partnerAnalyticsService } from "../services/PartnerAnalyticsService";
 import { isAuthenticated } from "../replitAuth";
 import { storage } from "../storage";
+import { z } from "zod";
 
 export const partnerAnalyticsRouter = Router();
 
@@ -15,14 +16,27 @@ partnerAnalyticsRouter.post('/events', isAuthenticated, async (req: any, res) =>
       return res.status(403).json({ message: "Business entity not found" });
     }
 
+    // Validate event data with Zod
+    const eventSchema = z.object({
+      eventType: z.string().min(1),
+      eventData: z.record(z.unknown()).optional(),
+      source: z.string().optional(),
+      userAgent: z.string().optional(),
+    });
+
+    const validated = eventSchema.parse(req.body);
+
     const event = await partnerAnalyticsService.trackEvent({
       businessEntityId: businessEntity.id,
-      ...req.body
+      ...validated
     });
 
     res.status(201).json(event);
   } catch (error) {
     console.error("Error tracking event:", error);
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ message: "Invalid event data", errors: error.errors });
+    }
     res.status(500).json({ message: "Failed to track event" });
   }
 });

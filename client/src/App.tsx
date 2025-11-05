@@ -26,6 +26,10 @@ import Rewards from "@/pages/rewards";
 import SharedWishlist from "@/pages/shared-wishlist";
 import Wishlist from "@/pages/wishlist";
 import PartnerDashboard from "@/pages/partner-dashboard";
+import PartnerAnalytics from "@/pages/partner-analytics";
+import PartnerCampaigns from "@/pages/partner-campaigns";
+import PartnerCommunications from "@/pages/partner-communications";
+import PartnerMilestones from "@/pages/partner-milestones";
 import TermsOfService from "@/pages/terms-of-service";
 import PrivacyPolicy from "@/pages/privacy-policy";
 import Premium from "@/pages/premium";
@@ -69,6 +73,10 @@ function Router() {
           <Route path="/suggest" component={Suggest} />
           <Route path="/profile" component={Profile} />
           <Route path="/partner-dashboard" component={PartnerDashboard} />
+          <Route path="/partner/analytics" component={PartnerAnalytics} />
+          <Route path="/partner/campaigns" component={PartnerCampaigns} />
+          <Route path="/partner/communications" component={PartnerCommunications} />
+          <Route path="/partner/milestones" component={PartnerMilestones} />
           <Route path="/admin" component={Admin} />
           <Route path="/admin/payouts" component={AdminPayouts} />
         </>

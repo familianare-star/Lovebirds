@@ -115,6 +115,14 @@ partnerMilestonesRouter.patch('/goals/:id/progress', isAuthenticated, async (req
       return res.status(403).json({ message: "Business entity not found" });
     }
 
+    // Verify goal belongs to this business entity
+    const goals = await partnerMilestoneService.getGoalsByBusiness(businessEntity.id);
+    const goalExists = goals.find(g => g.id === req.params.id);
+    
+    if (!goalExists) {
+      return res.status(404).json({ message: "Goal not found or access denied" });
+    }
+
     const { currentValue } = req.body;
     const updated = await partnerMilestoneService.updateGoalProgress(req.params.id, currentValue);
     

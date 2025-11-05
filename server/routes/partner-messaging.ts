@@ -46,6 +46,21 @@ partnerMessagingRouter.get('/messages/unread-count', isAuthenticated, async (req
 // Mark message as read
 partnerMessagingRouter.patch('/messages/:id/read', isAuthenticated, async (req: any, res) => {
   try {
+    const userId = req.user.claims.sub;
+    const businessEntity = await storage.getBusinessEntityByUserId(userId);
+    
+    if (!businessEntity) {
+      return res.status(403).json({ message: "Business entity not found" });
+    }
+
+    // Get the message first to verify ownership
+    const messages = await partnerMessagingService.getMessagesByBusiness(businessEntity.id);
+    const messageExists = messages.find(m => m.id === req.params.id);
+    
+    if (!messageExists) {
+      return res.status(404).json({ message: "Message not found or access denied" });
+    }
+
     const message = await partnerMessagingService.markAsRead(req.params.id);
     res.json(message);
   } catch (error) {

@@ -10,7 +10,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { Building2, TrendingUp, Tag, DollarSign, Users, BarChart3, Edit, Save, X, ScanLine, CheckCircle2, XCircle } from "lucide-react";
+import { Building2, TrendingUp, Tag, DollarSign, Users, BarChart3, Edit, Save, X, ScanLine, CheckCircle2, XCircle, MessageCircle, Target, Megaphone, LineChart } from "lucide-react";
+import { Link } from "wouter";
 import { useState, useEffect } from "react";
 import type { BusinessEntity, PartnerPromoCode, PartnerTransaction } from "@shared/schema";
 
@@ -346,6 +347,81 @@ export default function PartnerDashboard() {
             </CardContent>
           </Card>
         </div>
+
+        {/* Partner Growth Suite */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Partner Growth Suite</CardTitle>
+            <CardDescription>Advanced tools to grow your business</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+              <Link href="/partner/analytics">
+                <Card className="cursor-pointer hover-elevate active-elevate-2" data-testid="card-nav-analytics">
+                  <CardHeader className="space-y-0 pb-2">
+                    <div className="flex items-center gap-2">
+                      <LineChart className="h-5 w-5 text-primary" />
+                      <CardTitle className="text-sm font-medium">Analytics</CardTitle>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-xs text-muted-foreground">
+                      Track performance, conversions, and customer insights
+                    </p>
+                  </CardContent>
+                </Card>
+              </Link>
+
+              <Link href="/partner/campaigns">
+                <Card className="cursor-pointer hover-elevate active-elevate-2" data-testid="card-nav-campaigns">
+                  <CardHeader className="space-y-0 pb-2">
+                    <div className="flex items-center gap-2">
+                      <Megaphone className="h-5 w-5 text-primary" />
+                      <CardTitle className="text-sm font-medium">Campaigns</CardTitle>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-xs text-muted-foreground">
+                      Create and manage promotional campaigns
+                    </p>
+                  </CardContent>
+                </Card>
+              </Link>
+
+              <Link href="/partner/communications">
+                <Card className="cursor-pointer hover-elevate active-elevate-2" data-testid="card-nav-communications">
+                  <CardHeader className="space-y-0 pb-2">
+                    <div className="flex items-center gap-2">
+                      <MessageCircle className="h-5 w-5 text-primary" />
+                      <CardTitle className="text-sm font-medium">Communications</CardTitle>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-xs text-muted-foreground">
+                      Messages and platform announcements
+                    </p>
+                  </CardContent>
+                </Card>
+              </Link>
+
+              <Link href="/partner/milestones">
+                <Card className="cursor-pointer hover-elevate active-elevate-2" data-testid="card-nav-milestones">
+                  <CardHeader className="space-y-0 pb-2">
+                    <div className="flex items-center gap-2">
+                      <Target className="h-5 w-5 text-primary" />
+                      <CardTitle className="text-sm font-medium">Milestones</CardTitle>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-xs text-muted-foreground">
+                      Track achievements and set business goals
+                    </p>
+                  </CardContent>
+                </Card>
+              </Link>
+            </div>
+          </CardContent>
+        </Card>
 
         {/* Tabs for different sections */}
         <Tabs defaultValue="overview" className="w-full">
