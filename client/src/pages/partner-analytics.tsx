@@ -200,7 +200,7 @@ export default function PartnerAnalytics() {
         ) : (
           <MetricCard
             title="Conversions"
-            value={funnel?.find((s: any) => s.stage === 'purchase')?.count || 0}
+            value={funnel?.purchases || 0}
             change={8.3}
             trend="up"
             icon={<Target className="h-4 w-4 text-muted-foreground" />}
@@ -212,19 +212,19 @@ export default function PartnerAnalytics() {
         ) : (
           <MetricCard
             title="Total Visitors"
-            value={trafficSources?.reduce((sum: number, item: any) => sum + item.count, 0) || 0}
+            value={trafficSources?.reduce((sum: number, item: any) => sum + item.visits, 0) || 0}
             change={-2.1}
             trend="down"
             icon={<Users className="h-4 w-4 text-muted-foreground" />}
           />
         )}
 
-        {patternsLoading ? (
+        {funnelLoading ? (
           <Skeleton className="h-[120px]" />
         ) : (
           <MetricCard
             title="Redemption Rate"
-            value={`${redemptionPatterns?.length > 0 ? ((redemptionPatterns.reduce((sum: number, item: any) => sum + item.count, 0) / (trafficSources?.reduce((sum: number, item: any) => sum + item.count, 0) || 1)) * 100).toFixed(1) : 0}%`}
+            value={`${funnel?.redemptionRate?.toFixed(1) || 0}%`}
             change={5.2}
             trend="up"
             icon={<MousePointerClick className="h-4 w-4 text-muted-foreground" />}
@@ -286,7 +286,15 @@ export default function PartnerAnalytics() {
                   <Skeleton className="h-[300px]" />
                 ) : (
                   <ResponsiveContainer width="100%" height={300}>
-                    <BarChart data={funnel || []} layout="vertical">
+                    <BarChart 
+                      data={funnel ? [
+                        { stage: 'Views', count: funnel.views },
+                        { stage: 'Clicks', count: funnel.clicks },
+                        { stage: 'Purchases', count: funnel.purchases },
+                        { stage: 'Redemptions', count: funnel.redemptions }
+                      ] : []} 
+                      layout="vertical"
+                    >
                       <CartesianGrid strokeDasharray="3 3" />
                       <XAxis type="number" />
                       <YAxis dataKey="stage" type="category" width={100} />
@@ -346,7 +354,7 @@ export default function PartnerAnalytics() {
                         label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
                         outerRadius={80}
                         fill="hsl(var(--primary))"
-                        dataKey="count"
+                        dataKey="visits"
                       >
                         {(trafficSources || []).map((entry: any, index: number) => (
                           <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
@@ -362,7 +370,7 @@ export default function PartnerAnalytics() {
                           <div className="h-3 w-3 rounded-full" style={{ backgroundColor: COLORS[index % COLORS.length] }} />
                           <span className="font-medium">{source.source}</span>
                         </div>
-                        <Badge variant="secondary">{source.count} visits</Badge>
+                        <Badge variant="secondary">{source.visits} visits</Badge>
                       </div>
                     ))}
                   </div>

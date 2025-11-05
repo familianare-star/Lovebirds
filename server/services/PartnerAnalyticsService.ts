@@ -162,8 +162,8 @@ export class PartnerAnalyticsService {
 
     const industryAvg = await db
       .select({
-        avgRevenue: sql<number>`AVG(revenue_sum)`,
-        avgEvents: sql<number>`AVG(event_count)`
+        avgRevenue: sql<number>`AVG(business_stats.revenue_sum)`,
+        avgEvents: sql<number>`AVG(business_stats.event_count)`
       })
       .from(
         db.select({
