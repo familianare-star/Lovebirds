@@ -1736,9 +1736,10 @@ export default function Admin() {
             />
           </div>
 
-          <div className="space-y-4">
-            {packagesLoading ? (
-              <div className="space-y-4">
+          <div className="overflow-y-auto pr-2" style={{ maxHeight: '600px' }}>
+            <div className="space-y-4">
+              {packagesLoading ? (
+                <div className="space-y-4">
                 {[1, 2, 3].map((i) => (
                   <Card key={i} className="p-6">
                     <Skeleton className="h-6 w-1/3 mb-4" />
@@ -1824,7 +1825,8 @@ export default function Admin() {
                   </div>
                 </Card>
               ))
-            )}
+              )}
+            </div>
           </div>
         </div>
 
@@ -2732,7 +2734,7 @@ export default function Admin() {
             </Select>
           </div>
 
-          <div className="max-h-96 overflow-y-auto pr-2">
+          <div className="overflow-y-auto pr-2" style={{ maxHeight: '600px' }}>
             <div className="space-y-4">
               {activities.filter((activity) => {
                 const matchesSearch = activitySearch === "" || 

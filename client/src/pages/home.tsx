@@ -517,7 +517,7 @@ export default function Home() {
         {/* Packages Grid */}
         {isPackagesView ? (
           packagesLoading ? (
-            <div className="max-h-96 overflow-y-auto pr-2">
+            <div className="overflow-y-auto pr-2" style={{ maxHeight: '1200px' }}>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {[1, 2, 3].map(i => (
                   <Card key={i}>
@@ -564,7 +564,7 @@ export default function Home() {
               </div>
             </div>
           ) : (
-            <div className="max-h-96 overflow-y-auto pr-2">
+            <div className="overflow-y-auto pr-2" style={{ maxHeight: '1200px' }}>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {packages.map((pkg, index) => {
                 const getPackageColor = (idx: number) => {
@@ -670,7 +670,7 @@ export default function Home() {
           )
         ) : (
         activitiesLoading ? (
-          <div className="max-h-96 overflow-y-auto pr-2">
+          <div className="overflow-y-auto pr-2" style={{ maxHeight: '1100px' }}>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-6">
             {[1, 2, 3, 4, 5, 6].map(i => (
               <div key={i} className="space-y-4">
@@ -733,7 +733,7 @@ export default function Home() {
           </div>
         ) : (
           <>
-            <div className="max-h-96 overflow-y-auto pr-2">
+            <div className="overflow-y-auto pr-2" style={{ maxHeight: '1100px' }}>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-6">
                 {activities.map(activity => (
                   <ActivityCard
