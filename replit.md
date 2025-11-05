@@ -74,6 +74,24 @@ The frontend utilizes React with TypeScript, Vite, and shadcn/ui components buil
   - Email confirmations sent via Resend with package details and redemption codes
   - Single-use codes prevent fraud with redemption tracking (timestamp, business ID)
   - Status tracking: "Pending" → "Ready to Redeem" → "Redeemed"
+- **Branded Member Checklist** (November 2025): Interactive activity completion tracking system for purchased packages:
+  - **Database Schema**: `purchases.checklistToken` (unique UUID for shareable links), `activity_completions` table (tracks which activities are marked complete with purchase_id, activity_id, user_id, completed_at)
+  - **Public Checklist Pages** (`/checklist/:token`): Token-based authorization enables public sharing while maintaining security. Anyone with the unique link can view and mark activities complete.
+  - **Interactive Features**: 
+    - Activity cards with checkboxes for marking completion
+    - Real-time progress bar showing completion percentage
+    - Celebration message when 100% complete (clean, playful design with Lovebirds branding)
+    - Guards against NaN when packages have zero activities
+  - **Email Delivery**: "Send My Checklist" button integrated into purchases page (`/purchases`)
+    - Branded HTML email template featuring Lovebirds logo and colors (#E91E63 primary)
+    - Clean, playful design with visual activity list and CTA button
+    - Sent from: Lovebirds <connect@lovebird.agency>
+    - Requires `RESEND_API_KEY` environment variable for email functionality
+  - **Backend API Routes**:
+    - GET `/api/checklist/:token` - Public endpoint returns checklist data (purchase, package, activities with completion status)
+    - POST `/api/checklist/toggle` - Public endpoint with token validation, toggles activity completion
+    - POST `/api/checklist/send` - Authenticated endpoint sends branded email with checklist link
+  - **Security Model**: Token validation prevents unauthorized completion toggles while allowing shared link access. Similar to wishlist sharing pattern with unguessable UUID tokens.
 - **Suggestions**: User-submitted date ideas for admin moderation.
 - **Quiz**: A 5-question personalized recommendation system.
 - **Wishlists**: Users can save activities, add notes, and share publicly via a unique, unguessable token. Includes duplicate prevention and ownership verification.
