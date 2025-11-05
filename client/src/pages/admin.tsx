@@ -1503,8 +1503,9 @@ export default function Admin() {
             </Dialog>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {categories.map((category) => (
+          <div className="overflow-y-auto pr-2" style={{ maxHeight: '600px' }}>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {categories.map((category) => (
               <Card key={category.id} className="p-4">
                 <div className="flex items-start justify-between mb-2">
                   <Badge variant="secondary">{category.name}</Badge>
@@ -1531,7 +1532,8 @@ export default function Admin() {
                   <p className="text-sm text-muted-foreground">{category.description}</p>
                 )}
               </Card>
-            ))}
+              ))}
+            </div>
           </div>
         </div>
 
@@ -1544,8 +1546,9 @@ export default function Admin() {
             </div>
           </div>
 
-          <div className="space-y-4">
-            {partnerContacts.length === 0 ? (
+          <div className="overflow-y-auto pr-2" style={{ maxHeight: '600px' }}>
+            <div className="space-y-4">
+              {partnerContacts.length === 0 ? (
               <Card className="p-8">
                 <div className="text-center text-muted-foreground">
                   <Building2 className="w-12 h-12 mx-auto mb-2 opacity-30" />
@@ -1701,7 +1704,8 @@ export default function Admin() {
                   </Card>
                 </Collapsible>
               ))
-            )}
+              )}
+            </div>
           </div>
         </div>
 
@@ -1849,8 +1853,9 @@ export default function Admin() {
             </Button>
           </div>
 
-          <div className="space-y-4">
-            {partnershipTiers.length === 0 ? (
+          <div className="overflow-y-auto pr-2" style={{ maxHeight: '600px' }}>
+            <div className="space-y-4">
+              {partnershipTiers.length === 0 ? (
               <Card className="p-8">
                 <div className="text-center text-muted-foreground">
                   <Package className="w-12 h-12 mx-auto mb-2 opacity-30" />
@@ -1944,7 +1949,8 @@ export default function Admin() {
                   </div>
                 </Card>
               ))
-            )}
+              )}
+            </div>
           </div>
         </div>
 
@@ -2268,8 +2274,9 @@ export default function Admin() {
             </div>
           </div>
 
-          <div className="space-y-4">
-            {suggestions.length === 0 ? (
+          <div className="overflow-y-auto pr-2" style={{ maxHeight: '600px' }}>
+            <div className="space-y-4">
+              {suggestions.length === 0 ? (
               <Card className="p-8">
                 <div className="text-center text-muted-foreground">
                   <Lightbulb className="w-12 h-12 mx-auto mb-2 opacity-30" />
@@ -2357,7 +2364,8 @@ export default function Admin() {
                   </div>
                 </Card>
               ))
-            )}
+              )}
+            </div>
           </div>
         </div>
 
@@ -2855,7 +2863,8 @@ export default function Admin() {
             />
           </div>
 
-          {users.length === 0 ? (
+          <div className="overflow-y-auto pr-2" style={{ maxHeight: '600px' }}>
+            {users.length === 0 ? (
             <Card className="p-8 text-center">
               <User className="w-12 h-12 mx-auto mb-4 text-muted-foreground/30" />
               <p className="text-muted-foreground">No members yet</p>
@@ -2929,6 +2938,7 @@ export default function Admin() {
               )}
             </div>
           )}
+          </div>
         </div>
       </main>
 
