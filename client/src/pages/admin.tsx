@@ -2589,11 +2589,16 @@ export default function Admin() {
                           type="number"
                           step="0.01"
                           min="0"
-                          value={activityForm.price ? (activityForm.price / 100).toFixed(2) : ""}
+                          value={activityForm.price !== undefined ? activityForm.price / 100 : ""}
                           onChange={(e) => {
-                            const dollars = parseFloat(e.target.value) || 0;
-                            const cents = Math.round(dollars * 100);
-                            setActivityForm({ ...activityForm, price: cents });
+                            const value = e.target.value;
+                            if (value === "") {
+                              setActivityForm({ ...activityForm, price: undefined });
+                            } else {
+                              const dollars = parseFloat(value);
+                              const cents = Math.round(dollars * 100);
+                              setActivityForm({ ...activityForm, price: cents });
+                            }
                           }}
                           placeholder="e.g., 29.99"
                           data-testid="input-activity-price"
