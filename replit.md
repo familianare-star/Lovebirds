@@ -42,6 +42,16 @@ The frontend utilizes React with TypeScript, Vite, and shadcn/ui components buil
   - **Manual Payouts**: Platform tracks pending payouts, admins process payments manually. Includes pending balance display and payout history.
   - **Smart Toggle**: Payment method toggle is blocked until Stripe account is fully connected and verified, preventing configuration errors.
   - **Stripe Connect Flow**: Seamless onboarding with account creation, OAuth authorization, and automatic status verification.
+- **Partner Growth Suite** (November 2025): Comprehensive business partnership enhancement system:
+  - **Self-Service Onboarding**: Multi-step wizard with tier comparison, document upload, Stripe Connect setup, readiness checklist
+  - **Advanced Analytics**: Conversion funnels, benchmark performance, traffic sources, redemption patterns, goal tracking, data export
+  - **Marketing Tools**: Campaign builder (seasonal, flash deals, bundles), automated cross-promotion, customizable promo codes, referral tracking, co-branded assets
+  - **Communication Hub**: In-app messaging with admins, announcement center, platform updates, partner academy with educational content
+  - **Tier Differentiation**: Enhanced perks per tier (priority placement, A/B testing, API access, marketing credits, dedicated support)
+  - **Retention Features**: Milestone rewards, churn alerts, upsell prompts, satisfaction surveys, partner-to-partner marketplace
+  - **Business Intelligence**: Customer demographics, competitive analysis, seasonal trends, ROI calculator
+  - **Operational Tools**: Contract management with auto-renewal tracking, compliance monitoring, bulk operations, lead generation
+  - **Partner Academy**: Video tutorials, best practices guides, case studies, certification tracks (beginner/intermediate/advanced)
 
 ### Feature Specifications
 - **Activities**: Include title, description, location (with latitude/longitude for distance calculations), images, category, price range, time, and duration. Can be free or paid with `isPaid` flag and `price`. Activities are sorted by featured status first, then by proximity to user's location or searched location.

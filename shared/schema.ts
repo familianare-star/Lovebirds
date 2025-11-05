@@ -644,6 +644,274 @@ export type BusinessEntityWithRevenue = BusinessEntity & {
   totalPaidOut?: number;
 };
 
+// Partner Campaigns - marketing campaigns created by businesses
+export const partnerCampaigns = pgTable("partner_campaigns", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  businessEntityId: varchar("business_entity_id").notNull().references(() => businessEntities.id, { onDelete: 'cascade' }),
+  name: varchar("name", { length: 200 }).notNull(),
+  description: text("description"),
+  type: varchar("type", { length: 50 }).notNull(), // 'seasonal', 'flash_deal', 'bundle', 'first_time'
+  discountPercent: integer("discount_percent"), // 0-100
+  discountAmount: integer("discount_amount"), // Fixed discount in cents
+  minPurchaseAmount: integer("min_purchase_amount"), // Minimum purchase required in cents
+  maxRedemptions: integer("max_redemptions"), // Max times it can be used
+  currentRedemptions: integer("current_redemptions").default(0),
+  startDate: timestamp("start_date").notNull(),
+  endDate: timestamp("end_date").notNull(),
+  isActive: boolean("is_active").default(true).notNull(),
+  activityIds: text("activity_ids").array(), // Activities included in campaign
+  packageIds: text("package_ids").array(), // Packages included in campaign
+  targetAudience: varchar("target_audience", { length: 100 }), // 'all', 'new_customers', 'repeat_customers'
+  metadata: jsonb("metadata"), // Additional campaign data
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertPartnerCampaignSchema = createInsertSchema(partnerCampaigns).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertPartnerCampaign = z.infer<typeof insertPartnerCampaignSchema>;
+export type PartnerCampaign = typeof partnerCampaigns.$inferSelect;
+
+// Partner Messages - communication between platform and partners
+export const partnerMessages = pgTable("partner_messages", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  businessEntityId: varchar("business_entity_id").references(() => businessEntities.id, { onDelete: 'cascade' }), // null = broadcast to all
+  fromUserId: varchar("from_user_id").references(() => users.id, { onDelete: 'set null' }), // Admin sending message
+  subject: varchar("subject", { length: 200 }).notNull(),
+  message: text("message").notNull(),
+  type: varchar("type", { length: 50 }).notNull(), // 'announcement', 'support', 'alert', 'tip'
+  priority: varchar("priority", { length: 20 }).default('normal').notNull(), // 'low', 'normal', 'high', 'urgent'
+  isRead: boolean("is_read").default(false).notNull(),
+  readAt: timestamp("read_at"),
+  metadata: jsonb("metadata"), // Attachment URLs, action links, etc.
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertPartnerMessageSchema = createInsertSchema(partnerMessages).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertPartnerMessage = z.infer<typeof insertPartnerMessageSchema>;
+export type PartnerMessage = typeof partnerMessages.$inferSelect;
+
+// Partner Milestones - track partner achievements and progress
+export const partnerMilestones = pgTable("partner_milestones", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  businessEntityId: varchar("business_entity_id").notNull().references(() => businessEntities.id, { onDelete: 'cascade' }),
+  type: varchar("type", { length: 50 }).notNull(), // 'first_sale', 'revenue_100', 'revenue_1000', '100_redemptions', etc.
+  title: varchar("title", { length: 200 }).notNull(),
+  description: text("description"),
+  targetValue: integer("target_value"), // Numeric goal (100 sales, $1000 revenue, etc.)
+  currentValue: integer("current_value").default(0),
+  isAchieved: boolean("is_achieved").default(false).notNull(),
+  achievedAt: timestamp("achieved_at"),
+  rewardType: varchar("reward_type", { length: 50 }), // 'badge', 'credit', 'tier_upgrade', 'feature_unlock'
+  rewardValue: varchar("reward_value", { length: 200 }), // What they get
+  metadata: jsonb("metadata"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertPartnerMilestoneSchema = createInsertSchema(partnerMilestones).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertPartnerMilestone = z.infer<typeof insertPartnerMilestoneSchema>;
+export type PartnerMilestone = typeof partnerMilestones.$inferSelect;
+
+// Partner Analytics Events - track key partner actions for analytics
+export const partnerAnalyticsEvents = pgTable("partner_analytics_events", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  businessEntityId: varchar("business_entity_id").notNull().references(() => businessEntities.id, { onDelete: 'cascade' }),
+  eventType: varchar("event_type", { length: 100 }).notNull(), // 'page_view', 'activity_view', 'purchase', 'redemption', 'campaign_click'
+  eventData: jsonb("event_data"), // Additional event details
+  userId: varchar("user_id").references(() => users.id, { onDelete: 'set null' }), // User who triggered event
+  activityId: varchar("activity_id").references(() => activities.id, { onDelete: 'set null' }),
+  packageId: varchar("package_id").references(() => packages.id, { onDelete: 'set null' }),
+  campaignId: varchar("campaign_id").references(() => partnerCampaigns.id, { onDelete: 'set null' }),
+  revenueAmount: integer("revenue_amount"), // Revenue generated from this event
+  metadata: jsonb("metadata"),
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  index("partner_analytics_business_idx").on(table.businessEntityId),
+  index("partner_analytics_type_idx").on(table.eventType),
+  index("partner_analytics_created_idx").on(table.createdAt),
+]);
+
+export const insertPartnerAnalyticsEventSchema = createInsertSchema(partnerAnalyticsEvents).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertPartnerAnalyticsEvent = z.infer<typeof insertPartnerAnalyticsEventSchema>;
+export type PartnerAnalyticsEvent = typeof partnerAnalyticsEvents.$inferSelect;
+
+// Partner Documents - verification documents for onboarding
+export const partnerDocuments = pgTable("partner_documents", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  businessEntityId: varchar("business_entity_id").notNull().references(() => businessEntities.id, { onDelete: 'cascade' }),
+  documentType: varchar("document_type", { length: 100 }).notNull(), // 'business_license', 'tax_id', 'insurance', 'contract'
+  documentUrl: varchar("document_url", { length: 500 }).notNull(),
+  fileName: varchar("file_name", { length: 200 }).notNull(),
+  fileSize: integer("file_size"), // Size in bytes
+  status: varchar("status", { length: 50 }).default('pending').notNull(), // 'pending', 'approved', 'rejected'
+  reviewedBy: varchar("reviewed_by").references(() => users.id, { onDelete: 'set null' }),
+  reviewedAt: timestamp("reviewed_at"),
+  notes: text("notes"), // Admin notes about the document
+  expiresAt: timestamp("expires_at"), // For time-limited documents
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertPartnerDocumentSchema = createInsertSchema(partnerDocuments).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertPartnerDocument = z.infer<typeof insertPartnerDocumentSchema>;
+export type PartnerDocument = typeof partnerDocuments.$inferSelect;
+
+// Partner Announcements - platform-wide announcements to all partners
+export const partnerAnnouncements = pgTable("partner_announcements", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  title: varchar("title", { length: 200 }).notNull(),
+  content: text("content").notNull(),
+  type: varchar("type", { length: 50 }).notNull(), // 'feature_update', 'policy_change', 'tip', 'promotion'
+  priority: varchar("priority", { length: 20 }).default('normal').notNull(), // 'low', 'normal', 'high'
+  targetTier: varchar("target_tier", { length: 100 }), // null = all tiers, or specific tier ID
+  actionUrl: varchar("action_url", { length: 500 }), // Optional CTA link
+  actionText: varchar("action_text", { length: 100 }), // CTA button text
+  publishedAt: timestamp("published_at"),
+  expiresAt: timestamp("expires_at"), // When to stop showing
+  isActive: boolean("is_active").default(true).notNull(),
+  createdBy: varchar("created_by").references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertPartnerAnnouncementSchema = createInsertSchema(partnerAnnouncements).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertPartnerAnnouncement = z.infer<typeof insertPartnerAnnouncementSchema>;
+export type PartnerAnnouncement = typeof partnerAnnouncements.$inferSelect;
+
+// Partner Goals - performance targets set by partners
+export const partnerGoals = pgTable("partner_goals", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  businessEntityId: varchar("business_entity_id").notNull().references(() => businessEntities.id, { onDelete: 'cascade' }),
+  goalType: varchar("goal_type", { length: 50 }).notNull(), // 'revenue', 'redemptions', 'new_customers', 'avg_rating'
+  targetValue: integer("target_value").notNull(),
+  currentValue: integer("current_value").default(0),
+  period: varchar("period", { length: 20 }).notNull(), // 'daily', 'weekly', 'monthly', 'quarterly', 'annual'
+  startDate: timestamp("start_date").notNull(),
+  endDate: timestamp("end_date").notNull(),
+  isActive: boolean("is_active").default(true).notNull(),
+  isAchieved: boolean("is_achieved").default(false).notNull(),
+  achievedAt: timestamp("achieved_at"),
+  metadata: jsonb("metadata"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertPartnerGoalSchema = createInsertSchema(partnerGoals).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertPartnerGoal = z.infer<typeof insertPartnerGoalSchema>;
+export type PartnerGoal = typeof partnerGoals.$inferSelect;
+
+// Partner Contracts - track contract renewals and terms
+export const partnerContracts = pgTable("partner_contracts", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  businessEntityId: varchar("business_entity_id").notNull().references(() => businessEntities.id, { onDelete: 'cascade' }),
+  partnershipTierId: varchar("partnership_tier_id").references(() => partnershipTiers.id, { onDelete: 'set null' }),
+  status: varchar("status", { length: 50 }).default('active').notNull(), // 'active', 'pending_renewal', 'expired', 'cancelled'
+  startDate: timestamp("start_date").notNull(),
+  endDate: timestamp("end_date").notNull(),
+  autoRenew: boolean("auto_renew").default(true).notNull(),
+  revenueSharePercent: integer("revenue_share_percent").notNull(), // Override or default from tier
+  monthlyFee: integer("monthly_fee"), // Monthly fee in cents (if applicable)
+  terms: text("terms"), // Contract terms
+  signedBy: varchar("signed_by").references(() => users.id, { onDelete: 'set null' }),
+  signedAt: timestamp("signed_at"),
+  renewalNotificationSent: boolean("renewal_notification_sent").default(false),
+  metadata: jsonb("metadata"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertPartnerContractSchema = createInsertSchema(partnerContracts).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertPartnerContract = z.infer<typeof insertPartnerContractSchema>;
+export type PartnerContract = typeof partnerContracts.$inferSelect;
+
+// Partner Academy Content - educational resources for partners
+export const partnerAcademyContent = pgTable("partner_academy_content", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  title: varchar("title", { length: 200 }).notNull(),
+  description: text("description"),
+  content: text("content").notNull(), // Article content or embed code
+  type: varchar("type", { length: 50 }).notNull(), // 'article', 'video', 'webinar', 'guide', 'case_study'
+  category: varchar("category", { length: 100 }).notNull(), // 'onboarding', 'marketing', 'analytics', 'best_practices'
+  difficulty: varchar("difficulty", { length: 20 }).default('beginner'), // 'beginner', 'intermediate', 'advanced'
+  estimatedMinutes: integer("estimated_minutes"), // Time to complete
+  videoUrl: varchar("video_url", { length: 500 }),
+  thumbnailUrl: varchar("thumbnail_url", { length: 500 }),
+  downloadUrl: varchar("download_url", { length: 500 }), // PDF/resource download
+  requiredTier: varchar("required_tier", { length: 100 }), // null = all tiers
+  isPublished: boolean("is_published").default(false).notNull(),
+  publishedAt: timestamp("published_at"),
+  viewCount: integer("view_count").default(0),
+  createdBy: varchar("created_by").references(() => users.id, { onDelete: 'set null' }),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertPartnerAcademyContentSchema = createInsertSchema(partnerAcademyContent).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertPartnerAcademyContent = z.infer<typeof insertPartnerAcademyContentSchema>;
+export type PartnerAcademyContent = typeof partnerAcademyContent.$inferSelect;
+
+// Partner Academy Progress - track partner learning progress
+export const partnerAcademyProgress = pgTable("partner_academy_progress", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  businessEntityId: varchar("business_entity_id").notNull().references(() => businessEntities.id, { onDelete: 'cascade' }),
+  contentId: varchar("content_id").notNull().references(() => partnerAcademyContent.id, { onDelete: 'cascade' }),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }), // Who completed it
+  isCompleted: boolean("is_completed").default(false).notNull(),
+  completedAt: timestamp("completed_at"),
+  progressPercent: integer("progress_percent").default(0), // 0-100
+  timeSpentMinutes: integer("time_spent_minutes").default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertPartnerAcademyProgressSchema = createInsertSchema(partnerAcademyProgress).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertPartnerAcademyProgress = z.infer<typeof insertPartnerAcademyProgressSchema>;
+export type PartnerAcademyProgress = typeof partnerAcademyProgress.$inferSelect;
+
 // Completed Dates - track when users complete activities
 export const completedDates = pgTable("completed_dates", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
