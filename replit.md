@@ -95,6 +95,13 @@ The frontend utilizes React with TypeScript, Vite, and shadcn/ui components buil
 - **Suggestions**: User-submitted date ideas for admin moderation.
 - **Quiz**: A 5-question personalized recommendation system.
 - **Wishlists**: Users can save activities, add notes, and share publicly via a unique, unguessable token. Includes duplicate prevention and ownership verification.
+- **Gift Shop** (November 2025): Curated romantic gifts with dual monetization strategy:
+  - **Database Schema**: `gifts` table stores curated gift items with name, description, price (integer cents), imageUrl, affiliateLink, category, featured status, and active status
+  - **Admin Management** (`/admin/gifts`): Complete CRUD interface for managing gift inventory. Admin can add/edit/delete gifts with categories (Flowers, Jewelry, Chocolates, Perfume, Gifts, Experiences), pricing in USD (auto-converted to cents), images, affiliate links, and featured status. Access requires admin role.
+  - **User Storefront** (`/gifts`): Public-facing gifts page displays curated selection with featured items section, category organization, and affiliate partner integration (Amazon, Etsy, Uncommon Goods)
+  - **Dual Monetization**: Supports both direct sales and affiliate marketing. Gifts can have affiliate links (Amazon Associates, Awin, etc.) or be sold directly through the platform
+  - **Price Handling**: Admin form accepts decimal dollar amounts (e.g., 49.99), which are automatically converted to integer cents (4999) for database storage. User-facing pages display prices in dollars with proper formatting.
+  - **API Routes**: GET `/api/gifts` (public, active gifts only), GET `/api/admin/gifts` (admin only), POST `/api/admin/gifts` (admin only), PATCH `/api/admin/gifts/:id` (admin only), DELETE `/api/admin/gifts/:id` (admin only)
 - **PWA**: Manifest.json, service worker for offline caching, app shortcuts, and network-first caching.
 - **Legal Documentation**: Terms of Service and Privacy Policy available at `/terms` and `/privacy`.
 
