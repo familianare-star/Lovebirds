@@ -15,6 +15,10 @@ import { z } from "zod";
 import * as aiService from "./ai-service";
 import { activitiesRouter } from "./routes/activities";
 import { packagesRouter } from "./routes/packages";
+import { partnerAnalyticsRouter } from "./routes/partner-analytics";
+import { partnerCampaignsRouter } from "./routes/partner-campaigns";
+import { partnerMessagingRouter } from "./routes/partner-messaging";
+import { partnerMilestonesRouter } from "./routes/partner-milestones";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
@@ -134,6 +138,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Mount modular route files
   app.use('/api/activities', activitiesRouter);
   app.use('/api/packages', packagesRouter);
+  
+  // Partner Growth Suite routes
+  app.use('/api/partner/analytics', partnerAnalyticsRouter);
+  app.use('/api/partner/campaigns', partnerCampaignsRouter);
+  app.use('/api/partner', partnerMessagingRouter); // /messages and /announcements
+  app.use('/api/partner', partnerMilestonesRouter); // /milestones and /goals
 
   // OLD Activity routes (now handled by activitiesRouter) - REMOVE THESE
   /*
