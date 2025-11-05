@@ -295,6 +295,7 @@ export const purchases = pgTable("purchases", {
   isRedeemed: boolean("is_redeemed").default(false).notNull(),
   redeemedAt: timestamp("redeemed_at"),
   redeemedByBusinessId: varchar("redeemed_by_business_id").references(() => businessEntities.id),
+  checklistToken: varchar("checklist_token").unique().default(sql`gen_random_uuid()`), // Unique token for shareable checklist
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -308,13 +309,30 @@ export const insertPurchaseSchema = createInsertSchema(purchases).omit({
 export type InsertPurchase = z.infer<typeof insertPurchaseSchema>;
 export type Purchase = typeof purchases.$inferSelect;
 
+// Activity Completions table for tracking which activities users have completed
+export const activityCompletions = pgTable("activity_completions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  purchaseId: varchar("purchase_id").notNull().references(() => purchases.id, { onDelete: 'cascade' }),
+  activityId: varchar("activity_id").notNull().references(() => activities.id, { onDelete: 'cascade' }),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  completedAt: timestamp("completed_at").defaultNow(),
+});
+
+export const insertActivityCompletionSchema = createInsertSchema(activityCompletions).omit({
+  id: true,
+  completedAt: true,
+});
+
+export type InsertActivityCompletion = z.infer<typeof insertActivityCompletionSchema>;
+export type ActivityCompletion = typeof activityCompletions.$inferSelect;
+
 // Relations
 export const packagesRelations = relations(packages, ({ many }) => ({
   purchases: many(purchases),
   packageFavorites: many(packageFavorites),
 }));
 
-export const purchasesRelations = relations(purchases, ({ one }) => ({
+export const purchasesRelations = relations(purchases, ({ one, many }) => ({
   user: one(users, {
     fields: [purchases.userId],
     references: [users.id],
@@ -326,6 +344,22 @@ export const purchasesRelations = relations(purchases, ({ one }) => ({
   redeemedByBusiness: one(businessEntities, {
     fields: [purchases.redeemedByBusinessId],
     references: [businessEntities.id],
+  }),
+  activityCompletions: many(activityCompletions),
+}));
+
+export const activityCompletionsRelations = relations(activityCompletions, ({ one }) => ({
+  purchase: one(purchases, {
+    fields: [activityCompletions.purchaseId],
+    references: [purchases.id],
+  }),
+  activity: one(activities, {
+    fields: [activityCompletions.activityId],
+    references: [activities.id],
+  }),
+  user: one(users, {
+    fields: [activityCompletions.userId],
+    references: [users.id],
   }),
 }));
 
