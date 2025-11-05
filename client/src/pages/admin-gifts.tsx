@@ -30,7 +30,7 @@ export default function AdminGifts() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const { toast } = useToast();
 
-  const { data: gifts = [], isLoading } = useQuery<Gift[]>({
+  const { data: gifts = [], isLoading, error } = useQuery<Gift[]>({
     queryKey: ['/api/admin/gifts'],
   });
 
@@ -149,6 +149,21 @@ export default function AdminGifts() {
     return <div className="p-8">Loading...</div>;
   }
 
+  if (error) {
+    return (
+      <div className="container mx-auto p-6 max-w-6xl">
+        <Card className="p-8">
+          <CardContent className="text-center">
+            <h2 className="text-xl font-semibold mb-2 text-destructive">Access Denied</h2>
+            <p className="text-muted-foreground">
+              You need admin permissions to access the gift shop management page.
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   return (
     <div className="container mx-auto p-6 max-w-6xl">
       <div className="flex justify-between items-center mb-6">
@@ -156,7 +171,13 @@ export default function AdminGifts() {
           <h1 className="text-3xl font-bold">Gift Shop Management</h1>
           <p className="text-muted-foreground">Manage curated romantic gifts for members</p>
         </div>
-        <Dialog open={dialogOpen} onOpenChange={handleDialogClose}>
+        <Dialog open={dialogOpen} onOpenChange={(open) => {
+          setDialogOpen(open);
+          if (!open) {
+            setEditingGift(null);
+            form.reset();
+          }
+        }}>
           <DialogTrigger asChild>
             <Button data-testid="button-add-gift">
               <Plus className="w-4 h-4 mr-2" />
