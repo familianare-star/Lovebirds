@@ -375,11 +375,20 @@ export default function AdminGifts() {
                 </div>
               </CardHeader>
               <CardContent>
-                <p className="text-sm text-muted-foreground mb-2">{gift.description}</p>
-                {gift.affiliateLink && (
-                  <a href={gift.affiliateLink} target="_blank" rel="noopener noreferrer" className="text-sm text-primary flex items-center gap-1">
-                    View affiliate link <ExternalLink className="w-3 h-3" />
-                  </a>
+                <p className="text-sm text-muted-foreground mb-4">{gift.description}</p>
+                {gift.imageUrl && (
+                  <img src={gift.imageUrl} alt={gift.name} className="w-32 h-32 object-cover rounded mb-4" />
+                )}
+                {gift.affiliateLink ? (
+                  <Button asChild variant="outline" className="w-full" data-testid={`button-purchase-gift-${gift.id}`}>
+                    <a href={gift.affiliateLink} target="_blank" rel="noopener noreferrer">
+                      Purchase Gift <ExternalLink className="w-4 h-4 ml-2" />
+                    </a>
+                  </Button>
+                ) : (
+                  <Button variant="outline" className="w-full" disabled>
+                    No Purchase Link
+                  </Button>
                 )}
               </CardContent>
             </Card>
