@@ -2732,21 +2732,22 @@ export default function Admin() {
             </Select>
           </div>
 
-          <div className="space-y-4">
-            {activities.filter((activity) => {
-              const matchesSearch = activitySearch === "" || 
-                activity.title.toLowerCase().includes(activitySearch.toLowerCase()) ||
-                activity.location.toLowerCase().includes(activitySearch.toLowerCase());
-              const matchesCategory = activityCategoryFilter === "all" || 
-                activity.categoryId === activityCategoryFilter;
-              return matchesSearch && matchesCategory;
-            }).length === 0 && (activitySearch || activityCategoryFilter !== "all") ? (
-              <Card className="p-8 text-center">
-                <MapPin className="w-12 h-12 mx-auto mb-4 text-muted-foreground/30" />
-                <p className="text-muted-foreground">No activities match your search</p>
-              </Card>
-            ) : (
-              activities.filter((activity) => {
+          <div className="max-h-96 overflow-y-auto pr-2">
+            <div className="space-y-4">
+              {activities.filter((activity) => {
+                const matchesSearch = activitySearch === "" || 
+                  activity.title.toLowerCase().includes(activitySearch.toLowerCase()) ||
+                  activity.location.toLowerCase().includes(activitySearch.toLowerCase());
+                const matchesCategory = activityCategoryFilter === "all" || 
+                  activity.categoryId === activityCategoryFilter;
+                return matchesSearch && matchesCategory;
+              }).length === 0 && (activitySearch || activityCategoryFilter !== "all") ? (
+                <Card className="p-8 text-center">
+                  <MapPin className="w-12 h-12 mx-auto mb-4 text-muted-foreground/30" />
+                  <p className="text-muted-foreground">No activities match your search</p>
+                </Card>
+              ) : (
+                activities.filter((activity) => {
                 const matchesSearch = activitySearch === "" || 
                   activity.title.toLowerCase().includes(activitySearch.toLowerCase()) ||
                   activity.location.toLowerCase().includes(activitySearch.toLowerCase());
@@ -2823,7 +2824,8 @@ export default function Admin() {
                 </div>
               </Card>
               ))
-            )}
+              )}
+            </div>
           </div>
         </div>
 

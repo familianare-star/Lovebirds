@@ -517,22 +517,24 @@ export default function Home() {
         {/* Packages Grid */}
         {isPackagesView ? (
           packagesLoading ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {[1, 2, 3].map(i => (
-                <Card key={i}>
-                  <CardHeader>
-                    <Skeleton className="h-48 w-full mb-4" />
-                    <Skeleton className="h-6 w-3/4 mb-2" />
-                    <Skeleton className="h-4 w-1/2" />
-                  </CardHeader>
-                  <CardContent>
-                    <Skeleton className="h-20 w-full" />
-                  </CardContent>
-                  <CardFooter>
-                    <Skeleton className="h-10 w-full" />
-                  </CardFooter>
-                </Card>
-              ))}
+            <div className="max-h-96 overflow-y-auto pr-2">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {[1, 2, 3].map(i => (
+                  <Card key={i}>
+                    <CardHeader>
+                      <Skeleton className="h-48 w-full mb-4" />
+                      <Skeleton className="h-6 w-3/4 mb-2" />
+                      <Skeleton className="h-4 w-1/2" />
+                    </CardHeader>
+                    <CardContent>
+                      <Skeleton className="h-20 w-full" />
+                    </CardContent>
+                    <CardFooter>
+                      <Skeleton className="h-10 w-full" />
+                    </CardFooter>
+                  </Card>
+                ))}
+              </div>
             </div>
           ) : packages.length === 0 ? (
             <div className="text-center py-12 px-4">
@@ -562,7 +564,8 @@ export default function Home() {
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="max-h-96 overflow-y-auto pr-2">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {packages.map((pkg, index) => {
                 const getPackageColor = (idx: number) => {
                   const colors = [
@@ -662,11 +665,13 @@ export default function Home() {
                   </Card>
                 );
               })}
+              </div>
             </div>
           )
         ) : (
         activitiesLoading ? (
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-6">
+          <div className="max-h-96 overflow-y-auto pr-2">
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-6">
             {[1, 2, 3, 4, 5, 6].map(i => (
               <div key={i} className="space-y-4">
                 <Skeleton className="aspect-[4/3] w-full" />
@@ -674,6 +679,7 @@ export default function Home() {
                 <Skeleton className="h-4 w-1/2" />
               </div>
             ))}
+            </div>
           </div>
         ) : activities.length === 0 ? (
           <div className="text-center py-12 px-4">
@@ -727,16 +733,18 @@ export default function Home() {
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-6">
-              {activities.map(activity => (
-                <ActivityCard
-                  key={activity.id}
-                  activity={activity}
-                  isFavorited={favoriteActivityIds.has(activity.id)}
-                  onFavoriteToggle={handleFavoriteToggle}
-                  onCardClick={handleCardClick}
-                />
-              ))}
+            <div className="max-h-96 overflow-y-auto pr-2">
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-6">
+                {activities.map(activity => (
+                  <ActivityCard
+                    key={activity.id}
+                    activity={activity}
+                    isFavorited={favoriteActivityIds.has(activity.id)}
+                    onFavoriteToggle={handleFavoriteToggle}
+                    onCardClick={handleCardClick}
+                  />
+                ))}
+              </div>
             </div>
 
             {/* Become a Partner CTA */}
