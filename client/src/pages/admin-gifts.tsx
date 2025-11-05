@@ -18,7 +18,10 @@ import { useToast } from "@/hooks/use-toast";
 
 const formSchema = insertGiftSchema.extend({
   price: z.number().min(1, "Price must be at least $0.01"),
-});
+}).transform((data) => ({
+  ...data,
+  price: Math.round(data.price * 100),
+}));
 
 type FormValues = z.infer<typeof formSchema>;
 
@@ -120,7 +123,7 @@ export default function AdminGifts() {
     form.reset({
       name: gift.name,
       description: gift.description,
-      price: gift.price,
+      price: gift.price / 100,
       imageUrl: gift.imageUrl || "",
       affiliateLink: gift.affiliateLink || "",
       category: gift.category,
@@ -201,13 +204,14 @@ export default function AdminGifts() {
                     name="price"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Price (cents)</FormLabel>
+                        <FormLabel>Price (USD)</FormLabel>
                         <FormControl>
                           <Input
                             type="number"
+                            step="0.01"
                             {...field}
-                            onChange={(e) => field.onChange(parseInt(e.target.value))}
-                            placeholder="4999"
+                            onChange={(e) => field.onChange(parseFloat(e.target.value))}
+                            placeholder="49.99"
                             data-testid="input-gift-price"
                           />
                         </FormControl>
