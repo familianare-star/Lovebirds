@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
-import { Search, Heart as HeartIcon, Package as PackageIcon, Lightbulb, User, Sparkles, Trophy, Menu, LogOut, Shield, ShoppingCart, Star, MapPin, Bookmark, Building2, Crown } from "lucide-react";
+import { Search, Heart as HeartIcon, Package as PackageIcon, Lightbulb, User, Sparkles, Trophy, Menu, LogOut, Shield, ShoppingCart, Star, MapPin, Bookmark, Building2, Crown, Gift } from "lucide-react";
 import logoUrl from "@assets/generated_images/Lovebirds_heart_logo_transparent_3f490442.png";
 import { CategoryPills } from "@/components/category-pills";
 import { ActivityCard } from "@/components/activity-card";
@@ -298,6 +298,10 @@ export default function Home() {
                 <DropdownMenuItem onClick={() => setLocation("/purchases")} data-testid="menu-item-purchases">
                   <ShoppingCart className="w-4 h-4 mr-2" />
                   My Purchases
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setLocation("/gifts")} data-testid="menu-item-gifts">
+                  <Gift className="w-4 h-4 mr-2" />
+                  Gift Shop
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setLocation("/rewards")} data-testid="menu-item-rewards">
                   <Trophy className="w-4 h-4 mr-2" />
