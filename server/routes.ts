@@ -3,6 +3,9 @@ import type { Express } from "express";
 import express from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { db } from "./db";
+import { eq, and, inArray } from "drizzle-orm";
+import { purchases, activities, activityCompletions } from "@shared/schema";
 import { setupAuth, isAuthenticated, isAdmin, isBusiness } from "./replitAuth";
 import { insertCategorySchema, insertActivitySchema, insertFavoriteSchema, insertPackageFavoriteSchema, insertWishlistSchema, insertReviewSchema, insertPackageSchema, insertSuggestionSchema, insertPartnerContactSchema, insertPartnershipTierSchema, updateUserProfileSchema, type Category } from "@shared/schema";
 import Stripe from "stripe";
@@ -842,6 +845,232 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error fetching purchases:", error);
       res.status(500).json({ message: "Failed to fetch purchases" });
+    }
+  });
+
+  // Checklist routes
+  app.get('/api/checklist/:token', async (req, res) => {
+    try {
+      const { token } = req.params;
+      
+      const purchase = await db.query.purchases.findFirst({
+        where: eq(purchases.checklistToken, token),
+        with: {
+          package: true,
+          user: {
+            columns: {
+              id: true,
+              firstName: true,
+              lastName: true,
+            }
+          },
+          activityCompletions: true,
+        },
+      });
+
+      if (!purchase || !purchase.package) {
+        return res.status(404).json({ message: "Checklist not found" });
+      }
+
+      const activityIds = purchase.package.activityIds || [];
+      const activitiesData = await db.query.activities.findMany({
+        where: inArray(activities.id, activityIds),
+        with: {
+          category: true,
+        },
+      });
+
+      const completedActivityIds = new Set(
+        (purchase.activityCompletions || []).map((c: any) => c.activityId)
+      );
+
+      const activitiesWithCompletion = activitiesData.map(activity => ({
+        ...activity,
+        isCompleted: completedActivityIds.has(activity.id),
+      }));
+
+      res.json({
+        purchase: {
+          id: purchase.id,
+          createdAt: purchase.createdAt,
+        },
+        package: {
+          name: purchase.package.name,
+          description: purchase.package.description,
+          imageUrl: purchase.package.imageUrl,
+        },
+        user: purchase.user,
+        activities: activitiesWithCompletion,
+        completedCount: completedActivityIds.size,
+        totalCount: activityIds.length,
+      });
+    } catch (error) {
+      console.error("Error fetching checklist:", error);
+      res.status(500).json({ message: "Failed to fetch checklist" });
+    }
+  });
+
+  app.post('/api/checklist/toggle', async (req, res) => {
+    try {
+      const { purchaseId, activityId, checklistToken } = req.body;
+
+      if (!purchaseId || !activityId || !checklistToken) {
+        return res.status(400).json({ message: "Purchase ID, Activity ID, and Checklist Token are required" });
+      }
+
+      const purchase = await db.query.purchases.findFirst({
+        where: and(
+          eq(purchases.id, purchaseId),
+          eq(purchases.checklistToken, checklistToken)
+        ),
+      });
+
+      if (!purchase) {
+        return res.status(404).json({ message: "Purchase not found or invalid token" });
+      }
+
+      const existingCompletion = await db.query.activityCompletions.findFirst({
+        where: and(
+          eq(activityCompletions.purchaseId, purchaseId),
+          eq(activityCompletions.activityId, activityId),
+          eq(activityCompletions.userId, purchase.userId)
+        ),
+      });
+
+      if (existingCompletion) {
+        await db.delete(activityCompletions).where(eq(activityCompletions.id, existingCompletion.id));
+        res.json({ completed: false });
+      } else {
+        await db.insert(activityCompletions).values({
+          purchaseId,
+          activityId,
+          userId: purchase.userId,
+        });
+        res.json({ completed: true });
+      }
+    } catch (error) {
+      console.error("Error toggling activity completion:", error);
+      res.status(500).json({ message: "Failed to toggle completion" });
+    }
+  });
+
+  app.post('/api/checklist/send', isAuthenticated, async (req: any, res) => {
+    try {
+      const { purchaseId } = req.body;
+      const userId = req.user.claims.sub;
+
+      if (!purchaseId) {
+        console.error("[Checklist Send] Purchase ID missing");
+        return res.status(400).json({ message: "Purchase ID is required" });
+      }
+
+      if (!resend) {
+        console.error("[Checklist Send] Resend not configured");
+        return res.status(503).json({ message: "Email service not available" });
+      }
+
+      const purchase = await db.query.purchases.findFirst({
+        where: eq(purchases.id, purchaseId),
+        with: {
+          package: true,
+          user: true,
+        },
+      });
+
+      if (!purchase) {
+        console.error("[Checklist Send] Purchase not found:", purchaseId);
+        return res.status(404).json({ message: "Purchase not found" });
+      }
+
+      if (purchase.userId !== userId) {
+        console.error("[Checklist Send] Unauthorized access attempt:", { purchaseUserId: purchase.userId, requestUserId: userId });
+        return res.status(403).json({ message: "Unauthorized" });
+      }
+
+      if (!purchase.user?.email) {
+        console.error("[Checklist Send] User email missing:", purchase.userId);
+        return res.status(400).json({ message: "User email not found. Please update your profile." });
+      }
+
+      const activityIds = purchase.package?.activityIds || [];
+      const activitiesData = await db.query.activities.findMany({
+        where: inArray(activities.id, activityIds),
+      });
+
+      const checklistUrl = `${req.protocol}://${req.get('host')}/checklist/${purchase.checklistToken}`;
+
+      const activityListHTML = activitiesData.map(activity => `
+        <div style="padding: 12px; background: #f9f9f9; border-radius: 8px; margin-bottom: 8px;">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <div style="width: 20px; height: 20px; border: 2px solid #E91E63; border-radius: 4px; flex-shrink: 0;"></div>
+            <div>
+              <div style="font-weight: 600; color: #333;">${activity.title}</div>
+              <div style="font-size: 14px; color: #666;">${activity.location}</div>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      console.log("[Checklist Send] Sending email to:", purchase.user.email, "for package:", purchase.package?.name);
+      
+      await resend.emails.send({
+        from: 'Lovebirds <connect@lovebird.agency>',
+        to: purchase.user.email,
+        subject: `Your ${purchase.package?.name} Date Night Checklist 💝`,
+        html: `
+          <!DOCTYPE html>
+          <html>
+          <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          </head>
+          <body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;">
+            <div style="max-width: 600px; margin: 0 auto; padding: 40px 20px;">
+              <div style="text-align: center; margin-bottom: 30px;">
+                <h1 style="color: #E91E63; font-size: 32px; margin: 0; font-family: 'Georgia', serif;">Lovebirds</h1>
+                <p style="color: #666; font-size: 14px; margin-top: 5px;">Your Date Night Adventure Awaits</p>
+              </div>
+
+              <div style="background: white; border-radius: 12px; padding: 30px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+                <h2 style="color: #333; font-size: 24px; margin-top: 0;">Hey ${purchase.user.firstName}! 👋</h2>
+                <p style="color: #666; line-height: 1.6;">
+                  Ready to make some memories? Here's your interactive checklist for <strong>${purchase.package?.name}</strong>!
+                </p>
+
+                <div style="margin: 25px 0;">
+                  ${activityListHTML}
+                </div>
+
+                <div style="text-align: center; margin: 30px 0;">
+                  <a href="${checklistUrl}" 
+                     style="display: inline-block; background: #E91E63; color: white; padding: 14px 32px; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 16px;">
+                    Open My Interactive Checklist
+                  </a>
+                </div>
+
+                <div style="background: #FFF3F8; border-left: 4px solid #E91E63; padding: 15px; border-radius: 4px; margin-top: 25px;">
+                  <p style="margin: 0; color: #333; font-size: 14px;">
+                    <strong>💡 Pro Tip:</strong> Bookmark your checklist page to track your progress and check off activities as you complete them together!
+                  </p>
+                </div>
+              </div>
+
+              <div style="text-align: center; margin-top: 30px; color: #999; font-size: 12px;">
+                <p>Made with ❤️ by Lovebirds</p>
+                <p>Creating unforgettable date experiences, one adventure at a time</p>
+              </div>
+            </div>
+          </body>
+          </html>
+        `,
+      });
+
+      console.log("[Checklist Send] Email sent successfully to:", purchase.user.email);
+      res.json({ message: "Checklist email sent successfully" });
+    } catch (error: any) {
+      console.error("Error sending checklist email:", error);
+      console.error("Error details:", error.message, error.stack);
+      res.status(500).json({ message: "Failed to send checklist email" });
     }
   });
 

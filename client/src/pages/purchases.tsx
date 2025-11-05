@@ -1,11 +1,13 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ShoppingBag, Calendar, CheckCircle2, Clock, QrCode } from "lucide-react";
+import { ShoppingBag, Calendar, CheckCircle2, Clock, QrCode, Mail, CheckCheck } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { apiRequest } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 interface Purchase {
   id: string;
@@ -28,8 +30,28 @@ interface Purchase {
 }
 
 export default function Purchases() {
+  const { toast } = useToast();
   const { data: purchases, isLoading } = useQuery<Purchase[]>({
     queryKey: ['/api/purchases'],
+  });
+
+  const sendChecklistMutation = useMutation({
+    mutationFn: async (purchaseId: string) => {
+      return await apiRequest('/api/checklist/send', 'POST', { purchaseId });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Checklist Sent!",
+        description: "Check your email for your interactive date night checklist.",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to send checklist. Please try again.",
+        variant: "destructive",
+      });
+    },
   });
 
   const formatDate = (date: Date) => {
@@ -119,7 +141,7 @@ export default function Purchases() {
                   </div>
 
                   {purchase.redemptionCode && purchase.status === 'completed' && (
-                    <div className="border-t pt-4">
+                    <div className="border-t pt-4 space-y-4">
                       <div className="flex items-center justify-between gap-4">
                         <div>
                           <p className="text-sm font-medium mb-1">Redemption Code</p>
@@ -163,6 +185,19 @@ export default function Purchases() {
                             </DialogContent>
                           </Dialog>
                         )}
+                      </div>
+                      <div className="flex gap-3">
+                        <Button
+                          variant="default"
+                          size="sm"
+                          onClick={() => sendChecklistMutation.mutate(purchase.id)}
+                          disabled={sendChecklistMutation.isPending}
+                          className="flex-1"
+                          data-testid={`button-send-checklist-${purchase.id}`}
+                        >
+                          <Mail className="w-4 h-4 mr-2" />
+                          {sendChecklistMutation.isPending ? 'Sending...' : 'Send My Checklist'}
+                        </Button>
                       </div>
                     </div>
                   )}

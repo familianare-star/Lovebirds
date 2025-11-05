@@ -34,6 +34,7 @@ import TermsOfService from "@/pages/terms-of-service";
 import PrivacyPolicy from "@/pages/privacy-policy";
 import Premium from "@/pages/premium";
 import Purchases from "@/pages/purchases";
+import Checklist from "@/pages/checklist";
 import AdminPayouts from "@/pages/admin-payouts";
 import { AIChatbot } from "@/components/ai-chatbot";
 
@@ -50,6 +51,7 @@ function Router() {
       <Route path="/partner" component={Partners} />
       <Route path="/blog" component={Blog} />
       <Route path="/wishlist/:shareToken" component={SharedWishlist} />
+      <Route path="/checklist/:token" component={Checklist} />
       <Route path="/terms" component={TermsOfService} />
       <Route path="/privacy" component={PrivacyPolicy} />
       <Route path="/premium" component={Premium} />
