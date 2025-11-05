@@ -7,7 +7,7 @@ import { db } from "./db";
 import { eq, and, inArray } from "drizzle-orm";
 import { purchases, activities, activityCompletions } from "@shared/schema";
 import { setupAuth, isAuthenticated, isAdmin, isBusiness } from "./replitAuth";
-import { insertCategorySchema, insertActivitySchema, insertFavoriteSchema, insertPackageFavoriteSchema, insertWishlistSchema, insertReviewSchema, insertPackageSchema, insertSuggestionSchema, insertPartnerContactSchema, insertPartnershipTierSchema, updateUserProfileSchema, type Category } from "@shared/schema";
+import { insertCategorySchema, insertActivitySchema, insertFavoriteSchema, insertPackageFavoriteSchema, insertWishlistSchema, insertReviewSchema, insertPackageSchema, insertGiftSchema, insertSuggestionSchema, insertPartnerContactSchema, insertPartnershipTierSchema, updateUserProfileSchema, type Category } from "@shared/schema";
 import Stripe from "stripe";
 import { Resend } from "resend";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
@@ -751,6 +751,69 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting package:", error);
       res.status(500).json({ message: "Failed to delete package" });
+    }
+  });
+
+  // Admin routes for gift shop management
+  app.get('/api/admin/gifts', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const gifts = await storage.getAllGifts();
+      res.json(gifts);
+    } catch (error) {
+      console.error("Error fetching gifts:", error);
+      res.status(500).json({ message: "Failed to fetch gifts" });
+    }
+  });
+
+  app.post('/api/admin/gifts', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const data = insertGiftSchema.parse(req.body);
+      const gift = await storage.createGift(data);
+      res.status(201).json(gift);
+    } catch (error) {
+      console.error("Error creating gift:", error);
+      if (error instanceof Error && error.message.includes('validation')) {
+        return res.status(400).json({ message: "Invalid gift data" });
+      }
+      res.status(500).json({ message: "Failed to create gift" });
+    }
+  });
+
+  app.patch('/api/admin/gifts/:id', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const data = insertGiftSchema.parse(req.body);
+      const gift = await storage.updateGift(req.params.id, data);
+      if (!gift) {
+        return res.status(404).json({ message: "Gift not found" });
+      }
+      res.json(gift);
+    } catch (error) {
+      console.error("Error updating gift:", error);
+      if (error instanceof Error && error.message.includes('validation')) {
+        return res.status(400).json({ message: "Invalid gift data" });
+      }
+      res.status(500).json({ message: "Failed to update gift" });
+    }
+  });
+
+  app.delete('/api/admin/gifts/:id', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      await storage.deleteGift(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting gift:", error);
+      res.status(500).json({ message: "Failed to delete gift" });
+    }
+  });
+
+  // User route to view gifts
+  app.get('/api/gifts', async (req, res) => {
+    try {
+      const gifts = await storage.getActiveGifts();
+      res.json(gifts);
+    } catch (error) {
+      console.error("Error fetching gifts:", error);
+      res.status(500).json({ message: "Failed to fetch gifts" });
     }
   });
 

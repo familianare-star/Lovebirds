@@ -10,6 +10,7 @@ import {
   packages,
   purchases,
   activityCompletions,
+  gifts,
   suggestions,
   partnerContacts,
   businessEntities,
@@ -56,6 +57,8 @@ import {
   type PurchaseWithPackage,
   type ActivityCompletion,
   type InsertActivityCompletion,
+  type Gift,
+  type InsertGift,
   type Suggestion,
   type InsertSuggestion,
   type SuggestionWithUser,
@@ -175,6 +178,14 @@ export interface IStorage {
   createPackage(pkg: InsertPackage): Promise<Package>;
   updatePackage(id: string, pkg: InsertPackage): Promise<Package | undefined>;
   deletePackage(id: string): Promise<void>;
+  
+  // Gift operations
+  getAllGifts(): Promise<Gift[]>;
+  getActiveGifts(): Promise<Gift[]>;
+  getGift(id: string): Promise<Gift | undefined>;
+  createGift(gift: InsertGift): Promise<Gift>;
+  updateGift(id: string, gift: InsertGift): Promise<Gift | undefined>;
+  deleteGift(id: string): Promise<void>;
   
   // Purchase operations
   getPurchasesByUserId(userId: string): Promise<PurchaseWithPackage[]>;
@@ -836,6 +847,39 @@ export class DatabaseStorage implements IStorage {
 
   async deletePackage(id: string): Promise<void> {
     await db.delete(packages).where(eq(packages.id, id));
+  }
+
+  // Gift operations
+  async getAllGifts(): Promise<Gift[]> {
+    return await db.select().from(gifts).orderBy(gifts.createdAt);
+  }
+
+  async getActiveGifts(): Promise<Gift[]> {
+    return await db.select().from(gifts)
+      .where(eq(gifts.isActive, true))
+      .orderBy(gifts.featured, gifts.createdAt);
+  }
+
+  async getGift(id: string): Promise<Gift | undefined> {
+    const result = await db.select().from(gifts).where(eq(gifts.id, id)).limit(1);
+    return result[0];
+  }
+
+  async createGift(gift: InsertGift): Promise<Gift> {
+    const result = await db.insert(gifts).values(gift).returning();
+    return result[0];
+  }
+
+  async updateGift(id: string, gift: InsertGift): Promise<Gift | undefined> {
+    const result = await db.update(gifts)
+      .set({ ...gift, updatedAt: new Date() })
+      .where(eq(gifts.id, id))
+      .returning();
+    return result[0];
+  }
+
+  async deleteGift(id: string): Promise<void> {
+    await db.delete(gifts).where(eq(gifts.id, id));
   }
 
   // Purchase operations

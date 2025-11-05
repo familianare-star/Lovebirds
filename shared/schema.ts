@@ -326,6 +326,30 @@ export const insertActivityCompletionSchema = createInsertSchema(activityComplet
 export type InsertActivityCompletion = z.infer<typeof insertActivityCompletionSchema>;
 export type ActivityCompletion = typeof activityCompletions.$inferSelect;
 
+// Gifts table for curated romantic gifts
+export const gifts = pgTable("gifts", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  name: varchar("name", { length: 200 }).notNull(),
+  description: text("description").notNull(),
+  price: integer("price").notNull(), // Price in cents
+  imageUrl: varchar("image_url", { length: 500 }),
+  affiliateLink: varchar("affiliate_link", { length: 500 }), // Optional affiliate purchase link
+  category: varchar("category", { length: 100 }).notNull(), // e.g., "Jewelry", "Flowers", "Chocolates"
+  featured: boolean("featured").default(false).notNull(),
+  isActive: boolean("is_active").default(true).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertGiftSchema = createInsertSchema(gifts).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertGift = z.infer<typeof insertGiftSchema>;
+export type Gift = typeof gifts.$inferSelect;
+
 // Relations
 export const packagesRelations = relations(packages, ({ many }) => ({
   purchases: many(purchases),
