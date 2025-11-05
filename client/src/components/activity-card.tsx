@@ -48,7 +48,7 @@ export function ActivityCard({ activity, isFavorited = false, onFavoriteToggle, 
             )}
           </>
         ) : (
-          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/10 to-accent/10">
+          <div className="w-full h-full flex items-center justify-center bg-muted">
             <Heart className="w-12 h-12 text-muted-foreground/30" />
           </div>
         )}
