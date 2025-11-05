@@ -1,6 +1,7 @@
 import { FaFacebook, FaInstagram, FaXTwitter, FaPinterest, FaTiktok } from "react-icons/fa6";
-import { Mail } from "lucide-react";
+import { Mail, Gift } from "lucide-react";
 import { Link } from "wouter";
+import { Button } from "@/components/ui/button";
 
 export function SocialFooter() {
   // These are placeholder social media links - replace with your actual social media URLs
@@ -39,8 +40,20 @@ export function SocialFooter() {
 
   return (
     <footer className="border-t border-border bg-background mt-auto">
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6">
-        <div className="flex flex-col items-center gap-4">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-8">
+        <div className="flex flex-col items-center gap-6">
+          {/* Gift Shop CTA */}
+          <Link href="/gifts">
+            <Button 
+              className="bg-gradient-to-r from-primary via-purple to-teal hover:opacity-90 transition-opacity"
+              size="lg"
+              data-testid="button-footer-gifts"
+            >
+              <Gift className="w-5 h-5 mr-2" />
+              Explore Our Gift Shop
+            </Button>
+          </Link>
+          
           {/* Contact Email */}
           <div className="flex items-center gap-2 text-sm">
             <Mail className="w-4 h-4 text-muted-foreground" />

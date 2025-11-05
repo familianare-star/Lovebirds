@@ -282,7 +282,20 @@ export default function Home() {
               <span className="font-serif text-lg sm:text-xl font-semibold">Lovebirds</span>
             </div>
             
-            <DropdownMenu>
+            <div className="flex items-center gap-2">
+              <Button
+                onClick={() => setLocation("/gifts")}
+                variant="default"
+                size="sm"
+                className="bg-gradient-to-r from-primary via-purple to-teal hover:opacity-90 transition-opacity"
+                data-testid="button-nav-gifts"
+              >
+                <Gift className="w-4 h-4 mr-2" />
+                <span className="hidden sm:inline">Gift Shop</span>
+                <span className="sm:hidden">Gifts</span>
+              </Button>
+              
+              <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button variant="ghost" size="sm" data-testid="button-nav-menu">
                   <Menu className="w-5 h-5" />
@@ -298,10 +311,6 @@ export default function Home() {
                 <DropdownMenuItem onClick={() => setLocation("/purchases")} data-testid="menu-item-purchases">
                   <ShoppingCart className="w-4 h-4 mr-2" />
                   My Purchases
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setLocation("/gifts")} data-testid="menu-item-gifts">
-                  <Gift className="w-4 h-4 mr-2" />
-                  Gift Shop
                 </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setLocation("/rewards")} data-testid="menu-item-rewards">
                   <Trophy className="w-4 h-4 mr-2" />
@@ -343,6 +352,7 @@ export default function Home() {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
+            </div>
           </div>
         </div>
       </header>
