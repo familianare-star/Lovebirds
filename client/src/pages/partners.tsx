@@ -44,12 +44,22 @@ export default function Partners() {
       return; // Prevent double submission
     }
     
+    // Validate that a tier is selected
+    if (!selectedTier) {
+      toast({
+        title: "Partnership tier required",
+        description: "Please select a partnership option before submitting the form",
+        variant: "destructive",
+      });
+      return;
+    }
+    
     setIsSubmitting(true);
     
     try {
       const payload = {
         ...formData,
-        selectedTier: selectedTier ? selectedTier.name : undefined,
+        selectedTier: selectedTier.name,
       };
       
       await apiRequest("POST", "/api/partners", payload);
@@ -271,7 +281,7 @@ export default function Partners() {
             Fill out the form below and we'll be in touch within 2 business days
           </p>
 
-          {selectedTier && (
+          {selectedTier ? (
             <Card className="p-4 mb-6 bg-primary/5 border-primary">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
@@ -286,6 +296,14 @@ export default function Partners() {
                 >
                   Change
                 </Button>
+              </div>
+            </Card>
+          ) : (
+            <Card className="p-4 mb-6 bg-destructive/5 border-destructive/20">
+              <div className="flex items-center gap-2">
+                <span className="text-sm text-muted-foreground">
+                  ⚠️ Please select a partnership option above to continue
+                </span>
               </div>
             </Card>
           )}
@@ -391,10 +409,10 @@ export default function Partners() {
                 type="submit" 
                 size="lg" 
                 className="w-full" 
-                disabled={isSubmitting}
+                disabled={isSubmitting || !selectedTier}
                 data-testid="button-submit"
               >
-                {isSubmitting ? "Submitting..." : "Submit Partnership Inquiry"}
+                {isSubmitting ? "Submitting..." : !selectedTier ? "Select a Partnership Option First" : "Submit Partnership Inquiry"}
               </Button>
             </form>
           </Card>
