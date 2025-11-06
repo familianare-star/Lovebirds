@@ -1077,7 +1077,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log("[Checklist Send] Sending email to:", purchase.user.email, "for package:", purchase.package?.name);
       
       await resend.emails.send({
-        from: 'Lovebirds <connect@lovebird.agency>',
+        from: 'Lovebirds <connect@lovebirds.agency>',
         to: purchase.user.email,
         subject: `Your ${purchase.package?.name} Date Night Checklist 💝`,
         html: `
@@ -1272,7 +1272,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           if (user && user.email && pkg && resend) {
             try {
               await resend.emails.send({
-                from: 'connect@lovebird.agency',
+                from: 'connect@lovebirds.agency',
                 to: user.email,
                 subject: 'Your Lovebirds Package Purchase Confirmation',
                 html: `
@@ -1299,7 +1299,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                     </div>
                     
                     <p style="color: #666; font-size: 14px; margin-top: 30px;">
-                      Questions? Contact us at connect@lovebird.agency
+                      Questions? Contact us at connect@lovebirds.agency
                     </p>
                   </div>
                 `,
@@ -1462,7 +1462,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           const loginUrl = `${req.protocol}://${req.get('host')}/api/login`;
           
           await resend.emails.send({
-            from: 'Lovebirds <connect@lovebird.agency>',
+            from: 'Lovebirds <connect@lovebirds.agency>',
             to: contact.email,
             subject: 'Welcome to Lovebirds - Your Partner Application Approved!',
             html: `
@@ -1531,7 +1531,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                   </div>
                   <div class="footer">
                     <p>Lovebirds - Helping couples discover unforgettable date experiences</p>
-                    <p><a href="mailto:connect@lovebird.agency" style="color: #ec4899; text-decoration: none;">connect@lovebird.agency</a></p>
+                    <p><a href="mailto:connect@lovebirds.agency" style="color: #ec4899; text-decoration: none;">connect@lovebirds.agency</a></p>
                   </div>
                 </div>
               </body>
@@ -1599,7 +1599,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const loginUrl = `${req.protocol}://${req.get('host')}/api/login`;
         
         await resend.emails.send({
-          from: 'Lovebirds <connect@lovebird.agency>',
+          from: 'Lovebirds <connect@lovebirds.agency>',
           to: contact.email,
           subject: 'Welcome to Lovebirds - Your Partner Application Approved!',
           html: `
@@ -1668,7 +1668,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 </div>
                 <div class="footer">
                   <p>Lovebirds - Helping couples discover unforgettable date experiences</p>
-                  <p><a href="mailto:connect@lovebird.agency" style="color: #ec4899; text-decoration: none;">connect@lovebird.agency</a></p>
+                  <p><a href="mailto:connect@lovebirds.agency" style="color: #ec4899; text-decoration: none;">connect@lovebirds.agency</a></p>
                 </div>
               </div>
             </body>
