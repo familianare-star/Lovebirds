@@ -1062,7 +1062,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         where: inArray(activities.id, activityIds),
       });
 
-      const checklistUrl = `${req.protocol}://${req.get('host')}/checklist/${purchase.checklistToken}`;
+      const checklistUrl = `https://lovebirds.agency/checklist/${purchase.checklistToken}`;
 
       const activityListHTML = activitiesData.map(activity => `
         <div style="padding: 12px; background: #f9f9f9; border-radius: 8px; margin-bottom: 8px;">
@@ -1460,8 +1460,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Send approval email notification
       if (resend) {
         try {
-          const dashboardUrl = `${req.protocol}://${req.get('host')}/partner-dashboard`;
-          const loginUrl = `${req.protocol}://${req.get('host')}/api/login`;
+          const dashboardUrl = `https://lovebirds.agency/partner-dashboard`;
+          const loginUrl = `https://lovebirds.agency/api/login`;
           
           await resend.emails.send({
             from: 'Lovebirds <connect@lovebirds.agency>',
@@ -1597,8 +1597,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       try {
-        const dashboardUrl = `${req.protocol}://${req.get('host')}/partner-dashboard`;
-        const loginUrl = `${req.protocol}://${req.get('host')}/api/login`;
+        const dashboardUrl = `https://lovebirds.agency/partner-dashboard`;
+        const loginUrl = `https://lovebirds.agency/api/login`;
         
         await resend.emails.send({
           from: 'Lovebirds <connect@lovebirds.agency>',
