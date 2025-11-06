@@ -14,9 +14,11 @@ import { insertSuggestionSchema } from "@shared/schema";
 import type { Suggestion } from "@shared/schema";
 import { SocialFooter } from "@/components/social-footer";
 import { SEO } from "@/components/SEO";
+import { useRecaptcha } from "@/hooks/useRecaptcha";
 
 export default function Suggest() {
   const { toast } = useToast();
+  const { executeRecaptcha } = useRecaptcha();
   const [showSuccess, setShowSuccess] = useState(false);
 
   const form = useForm({
@@ -37,7 +39,8 @@ export default function Suggest() {
 
   const submitMutation = useMutation({
     mutationFn: async (data: any) => {
-      return await apiRequest("POST", "/api/suggestions", data);
+      const recaptchaToken = await executeRecaptcha('submit_suggestion');
+      return await apiRequest("POST", "/api/suggestions", { ...data, recaptchaToken });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/suggestions'] });
