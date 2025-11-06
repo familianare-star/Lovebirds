@@ -57,6 +57,11 @@ function Router() {
       <Route path="/terms" component={TermsOfService} />
       <Route path="/privacy" component={PrivacyPolicy} />
       <Route path="/premium" component={Premium} />
+      <Route path="/partner-dashboard" component={PartnerDashboard} />
+      <Route path="/partner/analytics" component={PartnerAnalytics} />
+      <Route path="/partner/campaigns" component={PartnerCampaigns} />
+      <Route path="/partner/communications" component={PartnerCommunications} />
+      <Route path="/partner/milestones" component={PartnerMilestones} />
       
       {/* Show landing page when loading or not authenticated */}
       {isLoading || !isAuthenticated ? (
@@ -77,11 +82,6 @@ function Router() {
           <Route path="/checkout" component={Checkout} />
           <Route path="/suggest" component={Suggest} />
           <Route path="/profile" component={Profile} />
-          <Route path="/partner-dashboard" component={PartnerDashboard} />
-          <Route path="/partner/analytics" component={PartnerAnalytics} />
-          <Route path="/partner/campaigns" component={PartnerCampaigns} />
-          <Route path="/partner/communications" component={PartnerCommunications} />
-          <Route path="/partner/milestones" component={PartnerMilestones} />
           <Route path="/admin" component={Admin} />
           <Route path="/admin/payouts" component={AdminPayouts} />
           <Route path="/admin/gifts" component={AdminGifts} />
