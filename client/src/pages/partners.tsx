@@ -13,10 +13,12 @@ import { useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import type { PartnershipTier } from "@shared/schema";
+import { useRecaptcha } from "@/hooks/useRecaptcha";
 
 export default function Partners() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+  const { executeRecaptcha } = useRecaptcha();
   const [formData, setFormData] = useState({
     businessName: "",
     contactName: "",
@@ -57,9 +59,13 @@ export default function Partners() {
     setIsSubmitting(true);
     
     try {
+      // Execute reCAPTCHA
+      const recaptchaToken = await executeRecaptcha('partner_signup');
+      
       const payload = {
         ...formData,
         selectedTier: selectedTier.name,
+        recaptchaToken,
       };
       
       await apiRequest("POST", "/api/partners", payload);

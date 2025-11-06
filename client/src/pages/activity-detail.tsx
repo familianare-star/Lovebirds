@@ -13,6 +13,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { isUnauthorizedError } from "@/lib/authUtils";
+import { useRecaptcha } from "@/hooks/useRecaptcha";
 import { formatDistanceToNow } from "date-fns";
 import { ShareButtons } from "@/components/share-buttons";
 import { SocialFooter } from "@/components/social-footer";
@@ -22,6 +23,7 @@ export default function ActivityDetail() {
   const [, params] = useRoute("/activity/:id");
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+  const { executeRecaptcha } = useRecaptcha();
   const { isAuthenticated, isLoading: authLoading } = useAuth();
   const [imageError, setImageError] = useState(false);
   const [rating, setRating] = useState(5);
@@ -184,10 +186,12 @@ export default function ActivityDetail() {
 
   const submitReviewMutation = useMutation({
     mutationFn: async () => {
+      const recaptchaToken = await executeRecaptcha('submit_review');
       await apiRequest("POST", "/api/reviews", {
         activityId,
         rating,
         comment: comment.trim() || null,
+        recaptchaToken,
       });
     },
     onSuccess: async () => {
