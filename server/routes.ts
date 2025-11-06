@@ -22,6 +22,7 @@ import { partnerAnalyticsRouter } from "./routes/partner-analytics";
 import { partnerCampaignsRouter } from "./routes/partner-campaigns";
 import { partnerMessagingRouter } from "./routes/partner-messaging";
 import { partnerMilestonesRouter } from "./routes/partner-milestones";
+import { verifyRecaptcha } from "./utils/recaptcha";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
@@ -1511,7 +1512,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
                     <div class="info-box">
                       <strong>How to Get Started:</strong>
-                      <div class="step">Visit <a href="${loginUrl}">lovebird.agency</a> and click "Log in with Replit"</div>
+                      <div class="step">Visit <a href="${loginUrl}">lovebirds.agency</a> and click "Log in with Replit"</div>
                       <div class="step">Use your email: <strong>${contact.email}</strong></div>
                       <div class="step">Navigate to the Partner Dashboard from the menu</div>
                       <div class="step">Start tracking your performance and earnings!</div>
@@ -1648,7 +1649,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
                   <div class="info-box">
                     <strong>How to Get Started:</strong>
-                    <div class="step">Visit <a href="${loginUrl}">lovebird.agency</a> and click "Log in with Replit"</div>
+                    <div class="step">Visit <a href="${loginUrl}">lovebirds.agency</a> and click "Log in with Replit"</div>
                     <div class="step">Use your email: <strong>${contact.email}</strong></div>
                     <div class="step">Navigate to the Partner Dashboard from the menu</div>
                     <div class="step">Start tracking your performance and earnings!</div>
