@@ -234,7 +234,19 @@ export default function PartnerDashboard() {
     setIsEditing(false);
   };
 
-  if (!user?.isBusiness) {
+  if (!user) {
+    return (
+      <div className="container mx-auto px-4 py-16 text-center">
+        <h1 className="font-serif text-3xl font-semibold mb-4">Partner Login Required</h1>
+        <p className="text-muted-foreground mb-6">Please log in to access your partner dashboard.</p>
+        <Button asChild data-testid="button-login">
+          <a href="/api/login">Log in with Replit</a>
+        </Button>
+      </div>
+    );
+  }
+
+  if (!user.isBusiness) {
     return (
       <div className="container mx-auto px-4 py-16 text-center">
         <h1 className="font-serif text-3xl font-semibold mb-4">Access Denied</h1>
