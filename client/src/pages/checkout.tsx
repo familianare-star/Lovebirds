@@ -13,8 +13,9 @@ import { ArrowLeft, CreditCard, Lock } from "lucide-react";
 import type { Package } from "@shared/schema";
 
 // Initialize Stripe (from javascript_stripe blueprint)
-const stripePromise = import.meta.env.VITE_STRIPE_PUBLIC_KEY 
-  ? loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY)
+const stripePublicKey = import.meta.env.VITE_STRIPE_PUBLIC_KEY || import.meta.env.TESTING_VITE_STRIPE_PUBLIC_KEY;
+const stripePromise = stripePublicKey 
+  ? loadStripe(stripePublicKey)
   : null;
 
 const CheckoutForm = ({ packageData }: { packageData: Package }) => {
