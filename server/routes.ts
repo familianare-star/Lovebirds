@@ -1600,7 +1600,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         const loginUrl = `${req.protocol}://${req.get('host')}/api/login`;
         
         await resend.emails.send({
-          from: 'Lovebirds <onboarding@resend.dev>',
+          from: 'Lovebirds <connect@lovebirds.agency>',
           to: contact.email,
           subject: 'Welcome to Lovebirds - Your Partner Application Approved!',
           html: `
