@@ -205,21 +205,22 @@ export default function Partners() {
       {/* Partnership Tiers */}
       <div className="bg-muted/30 border-y border-border">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
-          <h2 className="font-serif text-3xl font-semibold mb-12 text-center">{"Partnership Options"}</h2>
+          <h2 className="font-serif text-3xl font-semibold mb-8 text-center">{"Partnership Options"}</h2>
+          <p className="text-muted-foreground text-center mb-8">Choose the plan that fits your business needs</p>
           
           {tiersLoading ? (
             <div className="text-center py-12 text-muted-foreground">{"Loading partnership options..."}</div>
           ) : partnershipTiers.length === 0 ? (
             <div className="text-center py-12 text-muted-foreground">{"No partnership tiers available at this time"}</div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
               {partnershipTiers
                 .filter(tier => tier.isActive)
                 .sort((a, b) => a.sortOrder - b.sortOrder)
                 .map((tier) => (
                   <Card 
                     key={tier.id}
-                    className={`p-8 cursor-pointer hover-elevate active-elevate-2 transition-all ${
+                    className={`p-4 sm:p-6 md:p-8 cursor-pointer hover-elevate active-elevate-2 transition-all ${
                       tier.isFeatured ? 'border-primary' : ''
                     } ${selectedTier?.id === tier.id ? 'ring-2 ring-primary' : ''}`}
                     onClick={() => {
@@ -233,8 +234,8 @@ export default function Partners() {
                         {tier.badgeLabel}
                       </Badge>
                     )}
-                    <h3 className="font-serif text-2xl font-semibold mb-2">{tier.name}</h3>
-                    <div className="text-3xl font-bold mb-2">
+                    <h3 className="font-serif text-xl sm:text-2xl font-semibold mb-2">{tier.name}</h3>
+                    <div className="text-2xl sm:text-3xl font-bold mb-2">
                       {tier.priceType === 'flat' && tier.priceAmount && tier.billingPeriod
                         ? `$${(tier.priceAmount / 100).toFixed(0)}/${tier.billingPeriod}`
                         : tier.priceType === 'rev_share'
@@ -242,15 +243,15 @@ export default function Partners() {
                         : "Custom"}
                     </div>
                     {tier.headline && (
-                      <p className="text-sm text-muted-foreground italic mb-4">{tier.headline}</p>
+                      <p className="text-xs sm:text-sm text-muted-foreground italic mb-3 sm:mb-4">{tier.headline}</p>
                     )}
-                    <p className="text-muted-foreground mb-6">{tier.description}</p>
+                    <p className="text-sm sm:text-base text-muted-foreground mb-4 sm:mb-6">{tier.description}</p>
                     {tier.features && tier.features.length > 0 && (
-                      <ul className="space-y-3 mb-8">
+                      <ul className="space-y-2 sm:space-y-3 mb-6 sm:mb-8">
                         {tier.features.map((feature, idx) => (
                           <li key={idx} className="flex items-start gap-2">
-                            <CheckCircle className="w-5 h-5 text-primary mt-0.5 flex-shrink-0" />
-                            <span>{feature}</span>
+                            <CheckCircle className="w-4 h-4 sm:w-5 sm:h-5 text-primary mt-0.5 flex-shrink-0" />
+                            <span className="text-sm sm:text-base">{feature}</span>
                           </li>
                         ))}
                       </ul>
