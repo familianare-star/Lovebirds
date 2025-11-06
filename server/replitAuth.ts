@@ -54,15 +54,19 @@ function updateUserSession(
 async function upsertUser(
   claims: any,
 ) {
-  await storage.upsertUser({
+  const userData: any = {
     id: claims["sub"],
     email: claims["email"],
     firstName: claims["first_name"],
     lastName: claims["last_name"],
     profileImageUrl: claims["profile_image_url"],
-    isAdmin: claims["is_admin"] || false,
-    isBusiness: claims["is_business"] || false,
-  });
+  };
+  
+  if (claims["is_business"] !== undefined) {
+    userData.isBusiness = claims["is_business"];
+  }
+  
+  await storage.upsertUser(userData);
 }
 
 export async function setupAuth(app: Express) {
