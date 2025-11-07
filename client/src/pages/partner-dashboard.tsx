@@ -80,19 +80,31 @@ export default function PartnerDashboard() {
   // Stripe Connect mutation
   const connectStripeMutation = useMutation({
     mutationFn: async () => {
+      console.log("🔵 Starting Stripe Connect...");
       const response = await fetch("/api/partner/stripe-connect/start", {
         credentials: "include",
       });
-      if (!response.ok) throw new Error("Failed to start Stripe Connect");
-      return await response.json();
+      console.log("🔵 Stripe Connect response status:", response.status);
+      
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        console.error("🔴 Stripe Connect error:", errorData);
+        throw new Error(errorData.message || "Failed to start Stripe Connect");
+      }
+      
+      const data = await response.json();
+      console.log("🔵 Stripe Connect success:", data);
+      return data;
     },
     onSuccess: (data) => {
+      console.log("🔵 Redirecting to:", data.url);
       window.location.href = data.url;
     },
-    onError: () => {
+    onError: (error: any) => {
+      console.error("🔴 Stripe Connect mutation error:", error);
       toast({
         title: "Error",
-        description: "Failed to connect Stripe account",
+        description: error.message || "Failed to connect Stripe account",
         variant: "destructive",
       });
     },
