@@ -308,6 +308,23 @@ export default function PartnerDashboard() {
         </div>
       </div>
 
+      {/* Info Banner - Stripe Connect Optional */}
+      {!stripeStatus?.connected && (
+        <div className="container mx-auto px-4 pt-6">
+          <div className="bg-gradient-to-r from-blue-50 to-blue-100 border border-blue-200 rounded-lg p-4 mb-2">
+            <div className="flex items-start gap-3">
+              <div className="flex-1">
+                <h3 className="font-semibold text-blue-900 mb-1">Your dashboard is ready to use!</h3>
+                <p className="text-sm text-blue-800">
+                  Access all features including analytics, promo codes, transactions, and redemptions. 
+                  Stripe Connect is optional and only needed for automatic payment splits.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Stats Overview */}
       <div className="container mx-auto px-4 py-8">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
@@ -591,17 +608,18 @@ export default function PartnerDashboard() {
               </CardHeader>
               <CardContent className="space-y-6">
                 {!stripeStatus?.connected && (
-                  <div className="bg-amber-50 border border-amber-200 rounded-lg p-4">
-                    <h4 className="font-semibold text-amber-900 mb-2">Connect Your Stripe Account</h4>
-                    <p className="text-sm text-amber-800 mb-3">
-                      To receive automatic payment splits, you need to connect your Stripe account first.
+                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                    <h4 className="font-semibold text-blue-900 mb-2">Stripe Connect (Optional)</h4>
+                    <p className="text-sm text-blue-800 mb-3">
+                      <strong>Optional:</strong> Connect your Stripe account to enable automatic payment splits. 
+                      Without this, you'll receive manual payouts tracked by our platform - both options work great!
                     </p>
                     <Button
                       onClick={() => connectStripeMutation.mutate()}
                       disabled={connectStripeMutation.isPending}
                       data-testid="button-connect-stripe"
                     >
-                      {connectStripeMutation.isPending ? "Connecting..." : "Connect Stripe Account"}
+                      {connectStripeMutation.isPending ? "Connecting..." : "Connect Stripe (Optional)"}
                     </Button>
                   </div>
                 )}
