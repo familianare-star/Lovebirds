@@ -6,12 +6,19 @@ declare global {
   }
 }
 
-const RECAPTCHA_SITE_KEY = '6LcEhgQeAAAAAO5ZN4QdSr_faiTaJNXAL25Qny9s';
+const RECAPTCHA_SITE_KEY = import.meta.env.VITE_RECAPTCHA_SITE_KEY || '';
 
 export function useRecaptcha() {
   const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
+    // If reCAPTCHA is disabled, mark as loaded immediately
+    if (!RECAPTCHA_SITE_KEY) {
+      console.log('⚠️ reCAPTCHA disabled - no VITE_RECAPTCHA_SITE_KEY configured');
+      setIsLoaded(true);
+      return;
+    }
+
     if (window.grecaptcha) {
       setIsLoaded(true);
       return;
@@ -37,6 +44,11 @@ export function useRecaptcha() {
   }, []);
 
   const executeRecaptcha = async (action: string): Promise<string | null> => {
+    // If reCAPTCHA is disabled, return dummy token
+    if (!RECAPTCHA_SITE_KEY) {
+      return 'recaptcha_disabled';
+    }
+
     if (!isLoaded || !window.grecaptcha) {
       console.warn('reCAPTCHA not loaded yet');
       return null;
