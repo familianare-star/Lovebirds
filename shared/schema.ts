@@ -593,7 +593,9 @@ export const partnerTransactions = pgTable("partner_transactions", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-export const insertPartnerTransactionSchema = createInsertSchema(partnerTransactions).omit({
+export const insertPartnerTransactionSchema = createInsertSchema(partnerTransactions, {
+  transactionDate: z.coerce.date(),
+}).omit({
   id: true,
   createdAt: true,
 });
@@ -725,7 +727,10 @@ export const partnerCampaigns = pgTable("partner_campaigns", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-export const insertPartnerCampaignSchema = createInsertSchema(partnerCampaigns).omit({
+export const insertPartnerCampaignSchema = createInsertSchema(partnerCampaigns, {
+  startDate: z.coerce.date(),
+  endDate: z.coerce.date(),
+}).omit({
   id: true,
   createdAt: true,
   updatedAt: true,
@@ -1299,7 +1304,9 @@ export const mysteryDates = pgTable("mystery_dates", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-export const insertMysteryDateSchema = createInsertSchema(mysteryDates).omit({
+export const insertMysteryDateSchema = createInsertSchema(mysteryDates, {
+  revealDate: z.coerce.date(),
+}).omit({
   id: true,
   createdAt: true,
   revealedAt: true,
