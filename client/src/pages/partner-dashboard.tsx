@@ -309,7 +309,7 @@ export default function PartnerDashboard() {
       </div>
 
       {/* Info Banner - Stripe Connect Optional */}
-      {!stripeStatus?.connected && (
+      {stripeStatus !== undefined && !stripeStatus?.connected && (
         <div className="container mx-auto px-4 pt-6">
           <div className="bg-gradient-to-r from-blue-50 to-blue-100 border border-blue-200 rounded-lg p-4 mb-2">
             <div className="flex items-start gap-3">
