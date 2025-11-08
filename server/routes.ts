@@ -5,7 +5,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { db } from "./db";
 import { eq, and, inArray } from "drizzle-orm";
-import { purchases, activities, activityCompletions } from "@shared/schema";
+import { purchases, activities, activityCompletions, activityPurchases } from "@shared/schema";
 import { setupAuth, isAuthenticated, isAdmin, isBusiness } from "./replitAuth";
 import { insertCategorySchema, insertActivitySchema, insertFavoriteSchema, insertPackageFavoriteSchema, insertWishlistSchema, insertActivityCollectionSchema, insertReviewSchema, insertPackageSchema, insertGiftSchema, insertSuggestionSchema, insertPartnerContactSchema, insertPartnershipTierSchema, updateUserProfileSchema, type Category } from "@shared/schema";
 import Stripe from "stripe";
@@ -731,6 +731,101 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting collection:", error);
       res.status(500).json({ message: "Failed to delete collection" });
+    }
+  });
+
+  // Activity purchase checkout endpoint
+  app.post('/api/activities/:id/checkout', async (req, res) => {
+    try {
+      const { email, shareToken } = req.body;
+      
+      if (!email) {
+        return res.status(400).json({ message: "Email is required" });
+      }
+      
+      // Fetch activity
+      const activity = await db.query.activities.findFirst({
+        where: eq(activities.id, req.params.id),
+      });
+      
+      if (!activity) {
+        return res.status(404).json({ message: "Activity not found" });
+      }
+      
+      if (!activity.isPaid || !activity.price) {
+        return res.status(400).json({ message: "This activity is not available for purchase" });
+      }
+      
+      // Get business entity for revenue sharing
+      let revenueSharePercent = 0;
+      if (activity.businessEntityId) {
+        const business = await storage.getBusinessEntity(activity.businessEntityId);
+        revenueSharePercent = activity.revenueSharePercent ?? business?.defaultRevenueSharePercent ?? 80;
+      }
+      
+      // Calculate revenue split
+      const vendorPayoutCents = Math.round(activity.price * (revenueSharePercent / 100));
+      const platformFeeCents = activity.price - vendorPayoutCents;
+      
+      // Create pending activity purchase record
+      const purchaseData = {
+        activityId: activity.id,
+        purchaserEmail: email,
+        status: 'pending' as const,
+        amount: activity.price,
+        businessEntityId: activity.businessEntityId,
+        vendorPayoutCents,
+        platformFeeCents,
+        revenueSharePercent,
+        shareToken,
+      };
+      
+      const purchase = await db.insert(activityPurchases).values(purchaseData).returning();
+      const purchaseId = purchase[0].id;
+      
+      // Create Stripe checkout session
+      if (!stripe) {
+        return res.status(503).json({ message: "Payment processing is not available" });
+      }
+      
+      const session = await stripe.checkout.sessions.create({
+        mode: 'payment',
+        payment_method_types: ['card'],
+        line_items: [
+          {
+            price_data: {
+              currency: 'usd',
+              unit_amount: activity.price,
+              product_data: {
+                name: activity.title,
+                description: `${activity.location} - ${activity.description.substring(0, 200)}`,
+                images: activity.imageUrl ? [activity.imageUrl] : undefined,
+              },
+            },
+            quantity: 1,
+          },
+        ],
+        customer_email: email,
+        success_url: `${process.env.FRONTEND_URL || 'https://lovebirds.agency'}/collection/${shareToken}?purchase=success`,
+        cancel_url: `${process.env.FRONTEND_URL || 'https://lovebirds.agency'}/collection/${shareToken}?purchase=cancelled`,
+        metadata: {
+          purchaseId,
+          activityId: activity.id,
+          businessEntityId: activity.businessEntityId || '',
+          shareToken: shareToken || '',
+          type: 'activity_purchase',
+        },
+      });
+      
+      // Update purchase with session ID
+      await db.update(activityPurchases)
+        .set({ stripeSessionId: session.id })
+        .where(eq(activityPurchases.id, purchaseId));
+      
+      res.json({ checkoutUrl: session.url });
+    } catch (error: any) {
+      console.error("Error creating activity checkout:", error);
+      res.status(500).json({ message: "Failed to create checkout session", error: error?.message });
     }
   });
 
@@ -1506,7 +1601,88 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const session = event.data.object as any;
       
       try {
-        if (session.metadata?.type === 'partnership_tier') {
+        if (session.metadata?.type === 'activity_purchase') {
+          const purchaseId = session.metadata.purchaseId;
+          const activityId = session.metadata.activityId;
+          
+          if (!purchaseId || !activityId) {
+            console.error('Missing required metadata in activity purchase session');
+            return res.status(400).json({ error: 'Missing metadata' });
+          }
+          
+          // Generate redemption code
+          const redemptionCode = `LB-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
+          
+          // Update purchase status
+          await db.update(activityPurchases)
+            .set({
+              status: 'paid',
+              stripePaymentIntentId: session.payment_intent,
+              redemptionCode,
+              updatedAt: new Date(),
+            })
+            .where(eq(activityPurchases.id, purchaseId));
+          
+          // Get purchase details for email
+          const purchase = await db.query.activityPurchases.findFirst({
+            where: eq(activityPurchases.id, purchaseId),
+          });
+          
+          const activity = await db.query.activities.findFirst({
+            where: eq(activities.id, activityId),
+          });
+          
+          // Send confirmation email
+          if (resend && purchase && activity) {
+            try {
+              await resend.emails.send({
+                from: 'Lovebirds <connect@lovebirds.agency>',
+                to: purchase.purchaserEmail,
+                subject: 'Your Lovebirds Activity Purchase Confirmation',
+                html: `
+                  <!DOCTYPE html>
+                  <html>
+                  <head>
+                    <meta charset="UTF-8">
+                    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                  </head>
+                  <body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;">
+                    <div style="max-width: 600px; margin: 0 auto; padding: 40px 20px;">
+                      <div style="text-align: center; margin-bottom: 30px;">
+                        <h1 style="color: #E91E63; font-size: 32px; margin: 0; font-family: 'Georgia', serif;">Lovebirds</h1>
+                        <p style="color: #666; font-size: 14px; margin-top: 5px;">Your Activity Purchase Confirmation</p>
+                      </div>
+                      <div style="background: white; border-radius: 12px; padding: 30px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+                        <h2 style="color: #333; font-size: 24px; margin-top: 0;">Purchase Complete! 🎉</h2>
+                        <p style="color: #666; line-height: 1.6;">Thank you for your purchase! Your date night activity is ready.</p>
+                        <div style="background: #f9f9f9; border-radius: 8px; padding: 20px; margin: 20px 0;">
+                          <h3 style="color: #333; font-size: 18px; margin-top: 0;">${activity.title}</h3>
+                          <p style="color: #666; margin: 5px 0;"><strong>Location:</strong> ${activity.location}</p>
+                          <p style="color: #666; margin: 5px 0;"><strong>Amount Paid:</strong> $${(purchase.amount / 100).toFixed(2)}</p>
+                        </div>
+                        <div style="background: #E91E63; color: white; border-radius: 8px; padding: 20px; margin: 20px 0; text-align: center;">
+                          <p style="margin: 0; font-size: 14px;">Your Redemption Code</p>
+                          <p style="font-size: 24px; font-weight: bold; margin: 10px 0; letter-spacing: 2px;">${redemptionCode}</p>
+                          <p style="margin: 0; font-size: 12px; opacity: 0.9;">Present this code when you arrive</p>
+                        </div>
+                        <p style="color: #666; line-height: 1.6; margin-top: 20px;">Have a wonderful date night!</p>
+                      </div>
+                      <div style="text-align: center; margin-top: 30px; color: #999; font-size: 12px;">
+                        <p>© ${new Date().getFullYear()} Lovebirds. All rights reserved.</p>
+                      </div>
+                    </div>
+                  </body>
+                  </html>
+                `,
+              });
+              console.log(`Sent activity purchase confirmation to ${purchase.purchaserEmail}`);
+            } catch (emailError) {
+              console.error('Failed to send activity purchase confirmation email:', emailError);
+            }
+          }
+          
+          console.log(`Activity purchase ${purchaseId} marked as paid with redemption code ${redemptionCode}`);
+        } else if (session.metadata?.type === 'partnership_tier') {
           const userId = session.metadata.userId;
           const tierId = session.metadata.tierId;
           const businessName = session.metadata.businessName;
