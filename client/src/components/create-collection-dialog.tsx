@@ -24,7 +24,7 @@ export function CreateCollectionDialog({ selectedActivityIds, onSuccess, trigger
 
   const createMutation = useMutation({
     mutationFn: async () => {
-      return await apiRequest('/api/collections', 'POST', {
+      return await apiRequest('POST', '/api/collections', {
         name,
         message: message || null,
         activityIds: selectedActivityIds,
@@ -35,7 +35,7 @@ export function CreateCollectionDialog({ selectedActivityIds, onSuccess, trigger
       
       if (recipientEmail) {
         try {
-          await apiRequest(`/api/collections/${collection.id}/send-email`, 'POST', {
+          await apiRequest('POST', `/api/collections/${collection.id}/send-email`, {
             recipientEmail,
           });
           toast({
