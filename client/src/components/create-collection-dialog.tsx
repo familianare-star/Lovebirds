@@ -35,17 +35,26 @@ export function CreateCollectionDialog({ selectedActivityIds, onSuccess, trigger
       
       if (recipientEmail) {
         try {
-          await apiRequest('POST', `/api/collections/${collection.id}/send-email`, {
+          console.log('[CREATE DIALOG] Attempting to send email for collection:', collection.id);
+          console.log('[CREATE DIALOG] Recipient email:', recipientEmail);
+          const emailResult = await apiRequest('POST', `/api/collections/${collection.id}/send-email`, {
             recipientEmail,
           });
+          console.log('[CREATE DIALOG] Email send result:', emailResult);
           toast({
             title: "Collection created and sent!",
             description: `Your collection has been sent to ${recipientEmail}`,
           });
-        } catch (error) {
+        } catch (error: any) {
+          console.error('[CREATE DIALOG] Email send failed:', error);
+          console.error('[CREATE DIALOG] Error details:', {
+            message: error?.message,
+            response: error?.response,
+            status: error?.status,
+          });
           toast({
             title: "Collection created",
-            description: "Collection created but email failed to send. You can resend from your collections.",
+            description: `Collection created but email failed to send: ${error?.message || 'Unknown error'}. You can resend from your collections.`,
             variant: "destructive",
           });
         }
