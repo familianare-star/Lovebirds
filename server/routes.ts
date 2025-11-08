@@ -544,14 +544,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.post('/api/collections', isAuthenticated, async (req: any, res) => {
     console.log('[POST /api/collections] Request received');
     console.log('[POST /api/collections] Body:', JSON.stringify(req.body));
+    console.log('[POST /api/collections] User claims:', req.user?.claims);
     try {
       const userId = req.user.claims.sub;
       console.log('[POST /api/collections] User ID:', userId);
       
-      const data = insertActivityCollectionSchema.parse({
+      if (!userId) {
+        console.error('[POST /api/collections] User ID is missing!');
+        return res.status(401).json({ message: "User not authenticated" });
+      }
+      
+      const dataToValidate = {
         ...req.body,
         userId,
-      });
+      };
+      console.log('[POST /api/collections] Data to validate:', JSON.stringify(dataToValidate));
+      
+      const data = insertActivityCollectionSchema.parse(dataToValidate);
       console.log('[POST /api/collections] Parsed data:', JSON.stringify(data));
       
       const collection = await storage.createActivityCollection(data);
@@ -559,9 +568,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(201).json(collection);
     } catch (error) {
       console.error("[POST /api/collections] Error creating collection:", error);
-      if (error instanceof Error && error.message.includes('validation')) {
-        console.log('[POST /api/collections] Validation error');
-        return res.status(400).json({ message: "Invalid collection data" });
+      if (error instanceof z.ZodError) {
+        console.error('[POST /api/collections] Zod validation error:', JSON.stringify(error.errors));
+        return res.status(400).json({ message: "Invalid collection data", errors: error.errors });
+      }
+      if (error instanceof Error) {
+        console.error('[POST /api/collections] Error message:', error.message);
+        console.error('[POST /api/collections] Error stack:', error.stack);
       }
       res.status(500).json({ message: "Failed to create collection" });
     }
