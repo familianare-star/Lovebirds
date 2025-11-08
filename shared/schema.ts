@@ -348,6 +348,37 @@ export const insertActivityCompletionSchema = createInsertSchema(activityComplet
 export type InsertActivityCompletion = z.infer<typeof insertActivityCompletionSchema>;
 export type ActivityCompletion = typeof activityCompletions.$inferSelect;
 
+// Activity Purchases table for tracking individual activity purchases from collections
+export const activityPurchases = pgTable("activity_purchases", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  activityId: varchar("activity_id").notNull().references(() => activities.id, { onDelete: 'cascade' }),
+  buyerUserId: varchar("buyer_user_id").references(() => users.id, { onDelete: 'set null' }), // Nullable for guest purchases
+  purchaserEmail: varchar("purchaser_email", { length: 255 }).notNull(), // Email of purchaser
+  status: varchar("status", { length: 50 }).notNull().default('pending'), // 'pending', 'paid', 'fulfilled', 'refunded'
+  stripeSessionId: varchar("stripe_session_id", { length: 255 }), // Stripe Checkout Session ID
+  stripePaymentIntentId: varchar("stripe_payment_intent_id", { length: 255 }), // Stripe Payment Intent ID
+  amount: integer("amount").notNull(), // Amount paid in cents
+  businessEntityId: varchar("business_entity_id").references(() => businessEntities.id, { onDelete: 'set null' }), // Business that owns the activity
+  vendorPayoutCents: integer("vendor_payout_cents"), // Amount owed to business in cents
+  platformFeeCents: integer("platform_fee_cents"), // Platform's fee in cents
+  revenueSharePercent: integer("revenue_share_percent"), // Revenue share percentage used at purchase time
+  redemptionCode: varchar("redemption_code", { length: 20 }).unique(), // Unique code for redemption (e.g., "LB-ABC123")
+  isRedeemed: boolean("is_redeemed").default(false).notNull(),
+  redeemedAt: timestamp("redeemed_at"),
+  shareToken: varchar("share_token"), // Collection share token this purchase came from
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertActivityPurchaseSchema = createInsertSchema(activityPurchases).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertActivityPurchase = z.infer<typeof insertActivityPurchaseSchema>;
+export type ActivityPurchase = typeof activityPurchases.$inferSelect;
+
 // Gifts table for curated romantic gifts
 export const gifts = pgTable("gifts", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
