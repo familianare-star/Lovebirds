@@ -5,9 +5,10 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Building2, Package, CheckCircle2, Calendar, Mail, Phone, Globe, Info } from "lucide-react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { format } from "date-fns";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useEffect } from "react";
 
 type BusinessEntity = {
   id: string;
@@ -42,6 +43,7 @@ type Redemption = {
 
 export default function PartnerDashboard() {
   const { user, isLoading: authLoading } = useAuth();
+  const [, setLocation] = useLocation();
 
   // Fetch business entity
   const { data: business, isLoading: businessLoading } = useQuery<BusinessEntity>({
@@ -62,6 +64,13 @@ export default function PartnerDashboard() {
   });
 
   const isLoading = authLoading || businessLoading;
+
+  // Redirect to become-partner if user is flagged as business but has no business entity
+  useEffect(() => {
+    if (!isLoading && user?.isBusiness && !business) {
+      setLocation("/become-partner");
+    }
+  }, [isLoading, user, business, setLocation]);
 
   if (isLoading) {
     return (
@@ -94,16 +103,7 @@ export default function PartnerDashboard() {
   }
 
   if (!business) {
-    return (
-      <div className="container mx-auto p-6">
-        <Alert>
-          <Info className="h-4 w-4" />
-          <AlertDescription>
-            Setting up your partner account... Please contact support if this persists.
-          </AlertDescription>
-        </Alert>
-      </div>
-    );
+    return null; // Will redirect via useEffect
   }
 
   const formatPrice = (amount: number | null, billingPeriod: string | null) => {
