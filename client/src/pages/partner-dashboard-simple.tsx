@@ -83,10 +83,8 @@ export default function PartnerDashboard() {
 
   const connectStripeMutation = useMutation({
     mutationFn: async () => {
-      const response = await apiRequest<{ url: string }>("/api/partner/stripe-connect/start", {
-        method: "POST",
-      });
-      return response;
+      const response = await apiRequest("POST", "/api/partner/stripe-connect/start");
+      return await response.json();
     },
     onSuccess: (data) => {
       window.location.href = data.url;

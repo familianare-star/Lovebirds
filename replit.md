@@ -30,9 +30,25 @@ The frontend utilizes React with TypeScript, Vite, and shadcn/ui components buil
 - **Admin Features**: CRUD for content, filter metadata, user suggestion moderation, CRM, database seeding, payout management, and package management UI.
 - **Simplified Partner Program**: Streamlined partnership system featuring three tiers (Basic, Professional, Enterprise) with immediate Stripe checkout for paid tiers and contact form submission for commission-based partnerships. Partners are directly linked to their tier via `partnershipTierId` on business entities.
 - **Partner Onboarding**: Business profile information collected during Stripe checkout via metadata. Webhook automation creates business entity, assigns tier, and sets `user.isBusiness` flag after successful payment.
-- **Partner Dashboard**: Simplified dashboard showing partnership tier details, business information, and package redemption history. Access requires `isBusiness` flag. No campaigns, analytics dashboards, or complex features.
+- **Partner Dashboard**: Comprehensive dashboard featuring:
+  - **Stripe Connect Integration**: Partners can connect their Stripe accounts for automatic payment splitting. Once connected and verified, payments are instantly split with partners receiving 80% directly to their account and platform retaining 20% as fee.
+  - **Revenue Tracking**: Real-time earnings display showing total earnings, total sales, and revenue share breakdown from redemptions.
+  - **Payment Method Display**: Shows whether partner uses automatic split (via Stripe Connect) or manual payouts.
+  - **Partnership Tier Info**: Displays current tier benefits and pricing.
+  - **Business Profile**: Contact information and location details.
+  - **Redemption History**: Complete list of package redemptions with revenue share amounts.
+- **Stripe Connect Automation**: 
+  - Partners initiate connection through dashboard `/partner-dashboard`
+  - System creates Stripe Connect account and redirects to onboarding
+  - Upon successful verification, `useAutomaticSplit` flag is automatically enabled
+  - Future package purchases automatically split payments (80% to partner, 20% platform fee)
+  - Uses Stripe's `application_fee_amount` and `transfer_data.destination` for instant settlement
 - **Email-Based Communication**: Partner communications handled via Resend email service for welcome messages, notifications, and operational updates. No in-app messaging system.
-- **Commission Tracking**: Partner revenue tracked through existing redemption system by joining purchases to packages filtered by `businessEntityId`.
+- **Revenue Share Configuration**: Default 80% revenue share for partners (configurable per business entity or package override). Platform retains 20% as application fee.
+- **Dual Payment Model**:
+  - **Automatic Split**: Via Stripe Connect for instant payouts (80/20 split)
+  - **Manual Payout**: For partners without Stripe Connect, admin processes payouts manually via `/admin/payouts`
+- **Admin Payout Management**: Dedicated interface at `/admin/payouts` for viewing pending manual payouts and marking them as paid. Includes statistics on pending amounts and payout history.
 - **Redemption System**: Unique redemption codes (LB-XXXXXX) and QR codes generated for package purchases. User purchase history, partner redemption dashboard, Stripe webhook automation, and email confirmations (via Resend) are integrated. Codes are single-use with status tracking.
 - **Branded Member Checklist**: Interactive activity completion tracking system for purchased packages. Features public, shareable checklist pages via unique tokens, interactive checkboxes, a progress bar, and completion celebrations. Email delivery of checklist links is integrated.
 - **Gift Shop**: Curated romantic gifts with a dual monetization strategy (direct sales/affiliate marketing). Includes an admin CRUD interface for managing gifts and a public storefront with categories and featured items.

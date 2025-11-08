@@ -3595,12 +3595,70 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get partner's tier information
+  app.get('/api/partner/tier', isAuthenticated, isBusiness, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const business = await storage.getBusinessEntityByUserId(userId);
+      
+      if (!business || !business.partnershipTierId) {
+        return res.status(404).json({ message: "Partnership tier not found" });
+      }
+      
+      const tier = await storage.getPartnershipTier(business.partnershipTierId);
+      res.json(tier);
+    } catch (error) {
+      console.error("Error fetching partnership tier:", error);
+      res.status(500).json({ message: "Failed to fetch partnership tier" });
+    }
+  });
+
+  // Get partner's redemptions with revenue share data
+  app.get('/api/partner/redemptions', isAuthenticated, isBusiness, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const business = await storage.getBusinessEntityByUserId(userId);
+      
+      if (!business) {
+        return res.status(404).json({ message: "Business entity not found" });
+      }
+      
+      const redemptions = await storage.getPartnerRedemptions(business.id);
+      res.json(redemptions);
+    } catch (error) {
+      console.error("Error fetching redemptions:", error);
+      res.status(500).json({ message: "Failed to fetch redemptions" });
+    }
+  });
+
   // Admin: Get all payouts
   app.get('/api/admin/payouts', isAuthenticated, isAdmin, async (req, res) => {
     try {
       const status = req.query.status as string | undefined;
       const payouts = await storage.getAllPayouts(status);
-      res.json(payouts);
+      
+      // Transform to match frontend expectations
+      const transformed = payouts.map(p => ({
+        payout: {
+          id: p.id,
+          businessEntityId: p.businessEntityId,
+          purchaseId: p.purchaseId,
+          amount: p.amount,
+          status: p.status,
+          createdAt: p.createdAt,
+          paidAt: p.payoutDate,
+        },
+        business: p.businessEntity ? {
+          id: p.businessEntity.id,
+          businessName: p.businessEntity.businessName,
+        } : null,
+        purchase: p.purchase ? {
+          id: p.purchase.id,
+          amount: p.purchase.amount,
+        } : null,
+      }));
+      
+      res.json(transformed);
     } catch (error) {
       console.error("Error fetching payouts:", error);
       res.status(500).json({ message: "Failed to fetch payouts" });
@@ -3610,7 +3668,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Admin: Mark payout as paid
   app.patch('/api/admin/payouts/:id/paid', isAuthenticated, isAdmin, async (req, res) => {
     try {
-      const payout = await storage.updatePayoutStatus(req.params.id, 'paid');
+      const payout = await storage.updatePayoutStatus(req.params.id, 'paid', new Date());
       res.json(payout);
     } catch (error) {
       console.error("Error updating payout:", error);
@@ -3619,7 +3677,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Stripe Connect onboarding
-  app.get('/api/partner/stripe-connect/start', isAuthenticated, isBusiness, async (req: any, res) => {
+  app.post('/api/partner/stripe-connect/start', isAuthenticated, isBusiness, async (req: any, res) => {
     if (!stripe) {
       return res.status(503).json({ message: "Stripe not configured" });
     }
@@ -3679,12 +3737,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const account = await stripe.accounts.retrieve(business.stripeAccountId);
       const isActive = account.charges_enabled && account.details_submitted;
       
-      // Update status in database
+      // Update status in database and enable automatic split when active
       const newStatus = isActive ? 'active' : 'pending';
+      const updateData: any = {};
+      
       if (business.stripeAccountStatus !== newStatus) {
-        await storage.updateBusinessEntity(business.id, {
-          stripeAccountStatus: newStatus,
-        });
+        updateData.stripeAccountStatus = newStatus;
+      }
+      
+      // Enable automatic split when Stripe account becomes active
+      if (isActive && !business.useAutomaticSplit) {
+        updateData.useAutomaticSplit = true;
+      }
+      
+      if (Object.keys(updateData).length > 0) {
+        await storage.updateBusinessEntity(business.id, updateData);
       }
 
       res.json({
