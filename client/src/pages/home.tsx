@@ -34,6 +34,8 @@ import {
 import { SocialFooter } from "@/components/social-footer";
 import { SEO } from "@/components/SEO";
 import { DailyQuote } from "@/components/daily-quote";
+import { CreateCollectionDialog } from "@/components/create-collection-dialog";
+import { Checkbox } from "@/components/ui/checkbox";
 
 type ActivityWithDistance = ActivityWithCategory & { distance?: number | null };
 
@@ -49,6 +51,7 @@ export default function Home() {
   const [customLocation, setCustomLocation] = useState<string>("");
   const [debouncedLocation, setDebouncedLocation] = useState<string>("");
   const [radius, setRadius] = useState<string>("");
+  const [selectedActivityIds, setSelectedActivityIds] = useState<string[]>([]);
 
   // Get user's geolocation
   const { latitude, longitude, error: geoError, loading: geoLoading } = useGeolocation({ enableHighAccuracy: false });
@@ -771,13 +774,30 @@ export default function Home() {
             <div className="overflow-y-auto pr-2" style={{ maxHeight: '1100px' }}>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-6">
                 {activities.map(activity => (
-                  <ActivityCard
-                    key={activity.id}
-                    activity={activity}
-                    isFavorited={favoriteActivityIds.has(activity.id)}
-                    onFavoriteToggle={handleFavoriteToggle}
-                    onCardClick={handleCardClick}
-                  />
+                  <div key={activity.id} className="relative">
+                    <div 
+                      className="absolute top-2 left-2 z-10 bg-background/90 backdrop-blur-sm rounded-md p-1.5 hover-elevate"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <Checkbox
+                        checked={selectedActivityIds.includes(activity.id)}
+                        onCheckedChange={(checked) => {
+                          setSelectedActivityIds(prev => 
+                            checked 
+                              ? [...prev, activity.id]
+                              : prev.filter(id => id !== activity.id)
+                          );
+                        }}
+                        data-testid={`checkbox-select-activity-${activity.id}`}
+                      />
+                    </div>
+                    <ActivityCard
+                      activity={activity}
+                      isFavorited={favoriteActivityIds.has(activity.id)}
+                      onFavoriteToggle={handleFavoriteToggle}
+                      onCardClick={handleCardClick}
+                    />
+                  </div>
                 ))}
               </div>
             </div>
@@ -832,6 +852,16 @@ export default function Home() {
         ))
         }
       </main>
+      
+      {/* Floating Action Button for Creating Collection */}
+      {selectedActivityIds.length > 0 && (
+        <div className="fixed bottom-6 right-6 z-50">
+          <CreateCollectionDialog
+            selectedActivityIds={selectedActivityIds}
+            onSuccess={() => setSelectedActivityIds([])}
+          />
+        </div>
+      )}
       
       <SocialFooter />
     </div>

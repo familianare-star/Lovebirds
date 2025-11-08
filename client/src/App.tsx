@@ -35,6 +35,7 @@ import PrivacyPolicy from "@/pages/privacy-policy";
 import Premium from "@/pages/premium";
 import Purchases from "@/pages/purchases";
 import Checklist from "@/pages/checklist";
+import Collection from "@/pages/collection";
 import AdminPayouts from "@/pages/admin-payouts";
 import Gifts from "@/pages/gifts";
 import AdminGifts from "@/pages/admin-gifts";
@@ -56,6 +57,7 @@ function Router() {
       <Route path="/blog" component={Blog} />
       <Route path="/wishlist/:shareToken" component={SharedWishlist} />
       <Route path="/checklist/:token" component={Checklist} />
+      <Route path="/collection/:token" component={Collection} />
       <Route path="/terms" component={TermsOfService} />
       <Route path="/privacy" component={PrivacyPolicy} />
       <Route path="/premium" component={Premium} />

@@ -1,0 +1,179 @@
+import { useState } from "react";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
+import { Heart, Mail, Share2 } from "lucide-react";
+
+interface CreateCollectionDialogProps {
+  selectedActivityIds: string[];
+  onSuccess?: () => void;
+  trigger?: React.ReactNode;
+}
+
+export function CreateCollectionDialog({ selectedActivityIds, onSuccess, trigger }: CreateCollectionDialogProps) {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [message, setMessage] = useState("");
+  const [recipientEmail, setRecipientEmail] = useState("");
+  const { toast } = useToast();
+
+  const createMutation = useMutation({
+    mutationFn: async () => {
+      return await apiRequest('/api/collections', 'POST', {
+        name,
+        message: message || null,
+        activityIds: selectedActivityIds,
+      });
+    },
+    onSuccess: async (collection: any) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/collections'] });
+      
+      if (recipientEmail) {
+        try {
+          await apiRequest(`/api/collections/${collection.id}/send-email`, 'POST', {
+            recipientEmail,
+          });
+          toast({
+            title: "Collection created and sent!",
+            description: `Your collection has been sent to ${recipientEmail}`,
+          });
+        } catch (error) {
+          toast({
+            title: "Collection created",
+            description: "Collection created but email failed to send. You can resend from your collections.",
+            variant: "destructive",
+          });
+        }
+      } else {
+        toast({
+          title: "Collection created!",
+          description: "Your date night collection has been created successfully.",
+        });
+      }
+      
+      setOpen(false);
+      setName("");
+      setMessage("");
+      setRecipientEmail("");
+      onSuccess?.();
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to create collection. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) {
+      toast({
+        title: "Name required",
+        description: "Please enter a name for your collection",
+        variant: "destructive",
+      });
+      return;
+    }
+    createMutation.mutate();
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>
+        {trigger || (
+          <Button 
+            disabled={selectedActivityIds.length === 0}
+            data-testid="button-create-collection"
+          >
+            <Heart className="w-4 h-4 mr-2" />
+            Create Gift Collection ({selectedActivityIds.length})
+          </Button>
+        )}
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-[500px]">
+        <DialogHeader>
+          <DialogTitle className="flex items-center gap-2">
+            <Heart className="w-5 h-5 text-primary" />
+            Create Date Night Collection
+          </DialogTitle>
+          <DialogDescription>
+            Bundle {selectedActivityIds.length} activit{selectedActivityIds.length === 1 ? 'y' : 'ies'} into a shareable gift collection
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <Label htmlFor="collection-name">Collection Name *</Label>
+            <Input
+              id="collection-name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="e.g., Date Night Ideas for Us"
+              required
+              data-testid="input-collection-name"
+            />
+          </div>
+          
+          <div>
+            <Label htmlFor="collection-message">Personal Message (optional)</Label>
+            <Textarea
+              id="collection-message"
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              placeholder="Add a personal note for your recipient..."
+              rows={3}
+              data-testid="textarea-collection-message"
+            />
+          </div>
+          
+          <div>
+            <Label htmlFor="recipient-email">Send to Email (optional)</Label>
+            <Input
+              id="recipient-email"
+              type="email"
+              value={recipientEmail}
+              onChange={(e) => setRecipientEmail(e.target.value)}
+              placeholder="partner@example.com"
+              data-testid="input-recipient-email"
+            />
+            <p className="text-xs text-muted-foreground mt-1">
+              <Mail className="w-3 h-3 inline mr-1" />
+              Leave blank to save and share the link later
+            </p>
+          </div>
+
+          <div className="flex gap-2 pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setOpen(false)}
+              className="flex-1"
+              data-testid="button-cancel-collection"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              disabled={createMutation.isPending}
+              className="flex-1"
+              data-testid="button-submit-collection"
+            >
+              {createMutation.isPending ? "Creating..." : (
+                <>
+                  <Share2 className="w-4 h-4 mr-2" />
+                  {recipientEmail ? "Create & Send" : "Create Collection"}
+                </>
+              )}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

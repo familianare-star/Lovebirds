@@ -7,7 +7,7 @@ import { db } from "./db";
 import { eq, and, inArray } from "drizzle-orm";
 import { purchases, activities, activityCompletions } from "@shared/schema";
 import { setupAuth, isAuthenticated, isAdmin, isBusiness } from "./replitAuth";
-import { insertCategorySchema, insertActivitySchema, insertFavoriteSchema, insertPackageFavoriteSchema, insertWishlistSchema, insertReviewSchema, insertPackageSchema, insertGiftSchema, insertSuggestionSchema, insertPartnerContactSchema, insertPartnershipTierSchema, updateUserProfileSchema, type Category } from "@shared/schema";
+import { insertCategorySchema, insertActivitySchema, insertFavoriteSchema, insertPackageFavoriteSchema, insertWishlistSchema, insertActivityCollectionSchema, insertReviewSchema, insertPackageSchema, insertGiftSchema, insertSuggestionSchema, insertPartnerContactSchema, insertPartnershipTierSchema, updateUserProfileSchema, type Category } from "@shared/schema";
 import Stripe from "stripe";
 import { Resend } from "resend";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
@@ -480,6 +480,204 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error removing from wishlist:", error);
       res.status(500).json({ message: "Failed to remove from wishlist" });
+    }
+  });
+
+  // Activity Collection routes - for gifting/sharing multiple free activities
+  app.get('/api/collections', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const collections = await storage.getActivityCollectionsByUserId(userId);
+      res.json(collections);
+    } catch (error) {
+      console.error("Error fetching collections:", error);
+      res.status(500).json({ message: "Failed to fetch collections" });
+    }
+  });
+
+  app.get('/api/collections/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const collection = await storage.getActivityCollection(req.params.id);
+      
+      if (!collection) {
+        return res.status(404).json({ message: "Collection not found" });
+      }
+      
+      if (collection.userId !== userId) {
+        return res.status(403).json({ message: "Unauthorized" });
+      }
+      
+      res.json(collection);
+    } catch (error) {
+      console.error("Error fetching collection:", error);
+      res.status(500).json({ message: "Failed to fetch collection" });
+    }
+  });
+
+  app.get('/api/collections/share/:token', async (req, res) => {
+    try {
+      const collection = await storage.getActivityCollectionByShareToken(req.params.token);
+      
+      if (!collection) {
+        return res.status(404).json({ message: "Collection not found" });
+      }
+      
+      // Fetch activities for the collection
+      const activitiesData = await db.query.activities.findMany({
+        where: inArray(activities.id, collection.activityIds),
+        with: {
+          category: true,
+        },
+      });
+      
+      res.json({
+        ...collection,
+        activities: activitiesData,
+      });
+    } catch (error) {
+      console.error("Error fetching shared collection:", error);
+      res.status(500).json({ message: "Failed to fetch collection" });
+    }
+  });
+
+  app.post('/api/collections', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const data = insertActivityCollectionSchema.parse({
+        ...req.body,
+        userId,
+      });
+      
+      const collection = await storage.createActivityCollection(data);
+      res.status(201).json(collection);
+    } catch (error) {
+      console.error("Error creating collection:", error);
+      if (error instanceof Error && error.message.includes('validation')) {
+        return res.status(400).json({ message: "Invalid collection data" });
+      }
+      res.status(500).json({ message: "Failed to create collection" });
+    }
+  });
+
+  app.post('/api/collections/:id/send-email', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { recipientEmail } = req.body;
+      
+      if (!resend) {
+        return res.status(503).json({ message: "Email service not available" });
+      }
+      
+      const collection = await storage.getActivityCollection(req.params.id);
+      
+      if (!collection) {
+        return res.status(404).json({ message: "Collection not found" });
+      }
+      
+      if (collection.userId !== userId) {
+        return res.status(403).json({ message: "Unauthorized" });
+      }
+      
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      // Fetch activities for the collection
+      const activitiesData = await db.query.activities.findMany({
+        where: inArray(activities.id, collection.activityIds),
+      });
+      
+      const collectionUrl = `https://lovebirds.agency/collection/${collection.shareToken}`;
+      
+      const activityListHTML = activitiesData.map(activity => `
+        <div style="padding: 12px; background: #f9f9f9; border-radius: 8px; margin-bottom: 8px;">
+          <div style="font-weight: 600; color: #333;">${activity.title}</div>
+          <div style="font-size: 14px; color: #666;">${activity.location}</div>
+        </div>
+      `).join('');
+      
+      await resend.emails.send({
+        from: 'Lovebirds <connect@lovebirds.agency>',
+        to: recipientEmail || user.email!,
+        subject: `${user.firstName} sent you a date night collection! 💝`,
+        html: `
+          <!DOCTYPE html>
+          <html>
+          <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+          </head>
+          <body style="margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;">
+            <div style="max-width: 600px; margin: 0 auto; padding: 40px 20px;">
+              <div style="text-align: center; margin-bottom: 30px;">
+                <h1 style="color: #E91E63; font-size: 32px; margin: 0; font-family: 'Georgia', serif;">Lovebirds</h1>
+                <p style="color: #666; font-size: 14px; margin-top: 5px;">A Date Night Gift For You</p>
+              </div>
+
+              <div style="background: white; border-radius: 12px; padding: 30px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+                <h2 style="color: #333; font-size: 24px; margin-top: 0;">${user.firstName} picked these date ideas for you! 💝</h2>
+                
+                <div style="background: #FFF3F8; border-left: 4px solid #E91E63; padding: 15px; border-radius: 4px; margin: 20px 0;">
+                  <h3 style="margin-top: 0; color: #E91E63; font-size: 18px;">${collection.name}</h3>
+                  ${collection.message ? `<p style="color: #666; margin: 10px 0 0 0; font-style: italic;">"${collection.message}"</p>` : ''}
+                </div>
+
+                <div style="margin: 25px 0;">
+                  <h3 style="color: #333; font-size: 18px; margin-bottom: 15px;">Date Night Ideas:</h3>
+                  ${activityListHTML}
+                </div>
+
+                <div style="text-align: center; margin: 30px 0;">
+                  <a href="${collectionUrl}" 
+                     style="display: inline-block; background: #E91E63; color: white; padding: 14px 32px; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 16px;">
+                    View My Collection
+                  </a>
+                </div>
+
+                <div style="background: #f5f5f5; padding: 15px; border-radius: 4px; margin-top: 25px;">
+                  <p style="margin: 0; color: #666; font-size: 14px;">
+                    💡 Want to create your own date night collection? Visit <a href="https://lovebirds.agency" style="color: #E91E63;">Lovebirds</a> to get started!
+                  </p>
+                </div>
+              </div>
+
+              <div style="text-align: center; margin-top: 30px; color: #999; font-size: 12px;">
+                <p>Made with ❤️ by Lovebirds</p>
+                <p>Creating unforgettable date experiences, one adventure at a time</p>
+              </div>
+            </div>
+          </body>
+          </html>
+        `,
+      });
+      
+      res.json({ message: "Collection email sent successfully" });
+    } catch (error: any) {
+      console.error("Error sending collection email:", error);
+      res.status(500).json({ message: "Failed to send collection email" });
+    }
+  });
+
+  app.delete('/api/collections/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const collection = await storage.getActivityCollection(req.params.id);
+      
+      if (!collection) {
+        return res.status(404).json({ message: "Collection not found" });
+      }
+      
+      if (collection.userId !== userId) {
+        return res.status(403).json({ message: "Unauthorized" });
+      }
+      
+      await storage.deleteActivityCollection(req.params.id);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting collection:", error);
+      res.status(500).json({ message: "Failed to delete collection" });
     }
   });
 

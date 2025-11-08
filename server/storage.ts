@@ -6,6 +6,7 @@ import {
   favorites,
   packageFavorites,
   wishlists,
+  activityCollections,
   reviews,
   packages,
   purchases,
@@ -47,6 +48,8 @@ import {
   type InsertPackageFavorite,
   type Wishlist,
   type InsertWishlist,
+  type ActivityCollection,
+  type InsertActivityCollection,
   type Review,
   type InsertReview,
   type ReviewWithUser,
@@ -162,6 +165,13 @@ export interface IStorage {
   createWishlist(wishlist: InsertWishlist): Promise<Wishlist>;
   deleteWishlist(id: string): Promise<void>;
   updateWishlistNotes(id: string, notes: string): Promise<Wishlist | undefined>;
+  
+  // Activity Collection operations
+  getActivityCollectionsByUserId(userId: string): Promise<ActivityCollection[]>;
+  getActivityCollection(id: string): Promise<ActivityCollection | undefined>;
+  getActivityCollectionByShareToken(shareToken: string): Promise<ActivityCollection | undefined>;
+  createActivityCollection(collection: InsertActivityCollection): Promise<ActivityCollection>;
+  deleteActivityCollection(id: string): Promise<void>;
   
   // Review operations
   getReviewsByActivityId(activityId: string): Promise<ReviewWithUser[]>;
@@ -683,6 +693,8 @@ export class DatabaseStorage implements IStorage {
           price: activities.price,
           featured: activities.featured,
           featuredUntil: activities.featuredUntil,
+          businessEntityId: activities.businessEntityId,
+          revenueSharePercent: activities.revenueSharePercent,
           createdAt: activities.createdAt,
           updatedAt: activities.updatedAt,
         },
@@ -751,6 +763,30 @@ export class DatabaseStorage implements IStorage {
       .where(eq(wishlists.id, id))
       .returning();
     return updated;
+  }
+
+  // Activity Collection operations
+  async getActivityCollectionsByUserId(userId: string): Promise<ActivityCollection[]> {
+    return await db.select().from(activityCollections).where(eq(activityCollections.userId, userId)).orderBy(activityCollections.createdAt);
+  }
+
+  async getActivityCollection(id: string): Promise<ActivityCollection | undefined> {
+    const [collection] = await db.select().from(activityCollections).where(eq(activityCollections.id, id));
+    return collection;
+  }
+
+  async getActivityCollectionByShareToken(shareToken: string): Promise<ActivityCollection | undefined> {
+    const [collection] = await db.select().from(activityCollections).where(eq(activityCollections.shareToken, shareToken));
+    return collection;
+  }
+
+  async createActivityCollection(collection: InsertActivityCollection): Promise<ActivityCollection> {
+    const [newCollection] = await db.insert(activityCollections).values(collection).returning();
+    return newCollection;
+  }
+
+  async deleteActivityCollection(id: string): Promise<void> {
+    await db.delete(activityCollections).where(eq(activityCollections.id, id));
   }
 
   // Review operations

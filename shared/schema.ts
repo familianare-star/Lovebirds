@@ -165,6 +165,26 @@ export const insertWishlistSchema = createInsertSchema(wishlists).omit({
 export type InsertWishlist = z.infer<typeof insertWishlistSchema>;
 export type Wishlist = typeof wishlists.$inferSelect;
 
+// Activity Collections - custom date night collections that can be shared/gifted
+export const activityCollections = pgTable("activity_collections", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  name: varchar("name", { length: 200 }).notNull(),
+  message: text("message"), // Optional personal message for gift recipient
+  activityIds: text("activity_ids").array().notNull(),
+  shareToken: varchar("share_token").unique().default(sql`gen_random_uuid()`),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertActivityCollectionSchema = createInsertSchema(activityCollections).omit({
+  id: true,
+  shareToken: true,
+  createdAt: true,
+});
+
+export type InsertActivityCollection = z.infer<typeof insertActivityCollectionSchema>;
+export type ActivityCollection = typeof activityCollections.$inferSelect;
+
 // Relations for Drizzle ORM
 export const categoriesRelations = relations(categories, ({ many }) => ({
   activities: many(activities),
