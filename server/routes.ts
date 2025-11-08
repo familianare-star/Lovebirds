@@ -581,33 +581,49 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   app.post('/api/collections/:id/send-email', isAuthenticated, async (req: any, res) => {
+    console.log('[POST /api/collections/:id/send-email] Request received');
+    console.log('[POST /api/collections/:id/send-email] Collection ID:', req.params.id);
+    console.log('[POST /api/collections/:id/send-email] Body:', req.body);
     try {
       const userId = req.user.claims.sub;
       const { recipientEmail } = req.body;
       
+      console.log('[POST /api/collections/:id/send-email] User ID:', userId);
+      console.log('[POST /api/collections/:id/send-email] Recipient Email:', recipientEmail);
+      console.log('[POST /api/collections/:id/send-email] Resend available:', !!resend);
+      
       if (!resend) {
+        console.error('[POST /api/collections/:id/send-email] Resend not initialized!');
         return res.status(503).json({ message: "Email service not available" });
       }
       
       const collection = await storage.getActivityCollection(req.params.id);
+      console.log('[POST /api/collections/:id/send-email] Collection fetched:', collection);
       
       if (!collection) {
+        console.error('[POST /api/collections/:id/send-email] Collection not found');
         return res.status(404).json({ message: "Collection not found" });
       }
       
       if (collection.userId !== userId) {
+        console.error('[POST /api/collections/:id/send-email] Unauthorized - userId mismatch');
         return res.status(403).json({ message: "Unauthorized" });
       }
       
       const user = await storage.getUser(userId);
+      console.log('[POST /api/collections/:id/send-email] User fetched:', user);
+      
       if (!user) {
+        console.error('[POST /api/collections/:id/send-email] User not found');
         return res.status(404).json({ message: "User not found" });
       }
       
       // Fetch activities for the collection
+      console.log('[POST /api/collections/:id/send-email] Fetching activities for IDs:', collection.activityIds);
       const activitiesData = await db.query.activities.findMany({
         where: inArray(activities.id, collection.activityIds),
       });
+      console.log('[POST /api/collections/:id/send-email] Activities fetched:', activitiesData.length);
       
       const collectionUrl = `https://lovebirds.agency/collection/${collection.shareToken}`;
       
@@ -618,7 +634,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         </div>
       `).join('');
       
-      await resend.emails.send({
+      const emailPayload = {
         from: 'Lovebirds <connect@lovebirds.agency>',
         to: recipientEmail || user.email!,
         subject: `${user.firstName} sent you a date night collection! 💝`,
@@ -671,12 +687,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
           </body>
           </html>
         `,
+      };
+      
+      console.log('[POST /api/collections/:id/send-email] Sending email with payload:', {
+        from: emailPayload.from,
+        to: emailPayload.to,
+        subject: emailPayload.subject,
       });
+      
+      const result = await resend.emails.send(emailPayload);
+      console.log('[POST /api/collections/:id/send-email] Email sent successfully:', result);
       
       res.json({ message: "Collection email sent successfully" });
     } catch (error: any) {
-      console.error("Error sending collection email:", error);
-      res.status(500).json({ message: "Failed to send collection email" });
+      console.error("[POST /api/collections/:id/send-email] Error:", error);
+      console.error("[POST /api/collections/:id/send-email] Error message:", error?.message);
+      console.error("[POST /api/collections/:id/send-email] Error stack:", error?.stack);
+      res.status(500).json({ message: "Failed to send collection email", error: error?.message });
     }
   });
 
