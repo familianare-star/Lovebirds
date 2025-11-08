@@ -40,6 +40,7 @@ import AdminPayouts from "@/pages/admin-payouts";
 import Gifts from "@/pages/gifts";
 import AdminGifts from "@/pages/admin-gifts";
 import BecomePartner from "@/pages/become-partner";
+import MyCollections from "@/pages/my-collections";
 import { AIChatbot } from "@/components/ai-chatbot";
 
 function Router() {
@@ -79,6 +80,7 @@ function Router() {
           <Route path="/purchases" component={Purchases} />
           <Route path="/favorites" component={Favorites} />
           <Route path="/wishlist" component={Wishlist} />
+          <Route path="/my-collections" component={MyCollections} />
           <Route path="/rewards" component={Rewards} />
           <Route path="/packages" component={Packages} />
           <Route path="/package/:id" component={PackageDetail} />

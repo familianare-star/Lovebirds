@@ -338,6 +338,10 @@ export default function Home() {
                   <Bookmark className="w-4 h-4 mr-2" />
                   Wishlist
                 </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setLocation("/my-collections")} data-testid="menu-item-collections">
+                  <HeartIcon className="w-4 h-4 mr-2" />
+                  My Collections
+                </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setLocation("/suggest")} data-testid="menu-item-suggest">
                   <Lightbulb className="w-4 h-4 mr-2" />
                   Suggest
