@@ -515,6 +515,8 @@ export default function Admin() {
     name: "",
     description: "",
     price: undefined as number | undefined,
+    businessEntityId: undefined as string | undefined,
+    revenueSharePercent: undefined as number | undefined,
     imageUrl: "",
     imageUrls: [] as string[],
     activityIds: [] as string[],
@@ -583,6 +585,8 @@ export default function Admin() {
       name: "",
       description: "",
       price: undefined,
+      businessEntityId: undefined,
+      revenueSharePercent: undefined,
       imageUrl: "",
       imageUrls: [],
       activityIds: [],
@@ -1256,6 +1260,8 @@ export default function Admin() {
       name: pkg.name,
       description: pkg.description,
       price: pkg.price / 100,
+      businessEntityId: pkg.businessEntityId || undefined,
+      revenueSharePercent: pkg.revenueSharePercent || undefined,
       imageUrl: pkg.imageUrl || "",
       imageUrls: pkg.imageUrls || [],
       activityIds: pkg.activityIds,
@@ -3235,6 +3241,49 @@ export default function Admin() {
               placeholder="99.99"
               data-testid="input-package-price"
             />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <Label htmlFor="package-business">Partner Business (optional)</Label>
+              <Select
+                value={packageForm.businessEntityId || "none"}
+                onValueChange={(value) => setPackageForm({ ...packageForm, businessEntityId: value === "none" ? undefined : value })}
+              >
+                <SelectTrigger id="package-business" data-testid="select-package-business">
+                  <SelectValue placeholder="Select a partner" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">No Partner</SelectItem>
+                  {businessEntities.map((business) => (
+                    <SelectItem key={business.id} value={business.id}>
+                      {business.businessName}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground mt-1">
+                Assign this package to a partner for revenue sharing
+              </p>
+            </div>
+
+            <div>
+              <Label htmlFor="package-revenue-share">Revenue Share % (optional)</Label>
+              <Input
+                id="package-revenue-share"
+                type="number"
+                min="0"
+                max="100"
+                step="1"
+                value={packageForm.revenueSharePercent || ''}
+                onChange={(e) => setPackageForm({ ...packageForm, revenueSharePercent: e.target.value ? parseInt(e.target.value) : undefined })}
+                placeholder="80"
+                data-testid="input-package-revenue-share"
+              />
+              <p className="text-xs text-muted-foreground mt-1">
+                Override partner's default revenue share (0-100%)
+              </p>
+            </div>
           </div>
 
           <div>
