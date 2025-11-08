@@ -855,12 +855,20 @@ export default function Home() {
       
       {/* Floating Action Button for Creating Collection */}
       {selectedActivityIds.length > 0 && (
-        <div className="fixed bottom-6 right-6 z-50">
-          <CreateCollectionDialog
-            selectedActivityIds={selectedActivityIds}
-            onSuccess={() => setSelectedActivityIds([])}
-          />
-        </div>
+        <CreateCollectionDialog
+          selectedActivityIds={selectedActivityIds}
+          onSuccess={() => setSelectedActivityIds([])}
+          trigger={
+            <Button
+              size="lg"
+              className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 shadow-lg h-14 px-6"
+              data-testid="fab-open-collection"
+            >
+              <HeartIcon className="w-5 h-5 mr-2" />
+              Create Gift ({selectedActivityIds.length})
+            </Button>
+          }
+        />
       )}
       
       <SocialFooter />

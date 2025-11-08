@@ -542,18 +542,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   app.post('/api/collections', isAuthenticated, async (req: any, res) => {
+    console.log('[POST /api/collections] Request received');
+    console.log('[POST /api/collections] Body:', JSON.stringify(req.body));
     try {
       const userId = req.user.claims.sub;
+      console.log('[POST /api/collections] User ID:', userId);
+      
       const data = insertActivityCollectionSchema.parse({
         ...req.body,
         userId,
       });
+      console.log('[POST /api/collections] Parsed data:', JSON.stringify(data));
       
       const collection = await storage.createActivityCollection(data);
+      console.log('[POST /api/collections] Collection created successfully:', collection.id);
       res.status(201).json(collection);
     } catch (error) {
-      console.error("Error creating collection:", error);
+      console.error("[POST /api/collections] Error creating collection:", error);
       if (error instanceof Error && error.message.includes('validation')) {
+        console.log('[POST /api/collections] Validation error');
         return res.status(400).json({ message: "Invalid collection data" });
       }
       res.status(500).json({ message: "Failed to create collection" });
