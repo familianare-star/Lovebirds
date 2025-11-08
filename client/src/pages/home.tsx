@@ -776,7 +776,7 @@ export default function Home() {
                 {activities.map(activity => (
                   <div key={activity.id} className="relative">
                     <div 
-                      className="absolute top-2 left-2 z-10 bg-background/90 backdrop-blur-sm rounded-md p-1.5 hover-elevate"
+                      className="absolute top-12 right-2 z-10 bg-background/90 backdrop-blur-sm rounded-md p-1.5 hover-elevate"
                       onClick={(e) => e.stopPropagation()}
                     >
                       <Checkbox
