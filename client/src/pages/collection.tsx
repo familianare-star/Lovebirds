@@ -1,10 +1,16 @@
 import { useParams } from "wouter";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
-import { Heart, MapPin, Clock, DollarSign, Sun, MessageCircle } from "lucide-react";
+import { Heart, MapPin, Clock, DollarSign, Sun, MessageCircle, ShoppingCart } from "lucide-react";
+import { useState } from "react";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 
 interface CollectionData {
   id: string;
@@ -22,6 +28,10 @@ interface CollectionData {
     priceRange: string | null;
     timeOfDay: string | null;
     duration: string | null;
+    isPaid: boolean;
+    price: number | null;
+    priceFormatted: string | null;
+    businessEntityId: string | null;
     category: {
       name: string;
       icon: string;
@@ -31,10 +41,45 @@ interface CollectionData {
 
 export default function Collection() {
   const { token } = useParams();
+  const { toast } = useToast();
+  const [purchaseActivityId, setPurchaseActivityId] = useState<string | null>(null);
+  const [purchaseEmail, setPurchaseEmail] = useState("");
 
   const { data: collection, isLoading } = useQuery<CollectionData>({
     queryKey: [`/api/collections/share/${token}`],
     enabled: !!token,
+  });
+
+  const purchaseMutation = useMutation({
+    mutationFn: async ({ activityId, email }: { activityId: string; email: string }) => {
+      const response = await apiRequest('POST', `/api/activities/${activityId}/checkout`, {
+        email: email.trim(),
+        shareToken: token,
+      });
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to create checkout session');
+      }
+      return await response.json();
+    },
+    onSuccess: (data) => {
+      if (data?.checkoutUrl) {
+        window.location.href = data.checkoutUrl;
+      } else {
+        toast({
+          title: "Checkout failed",
+          description: "No checkout URL received. Please try again.",
+          variant: "destructive",
+        });
+      }
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Checkout failed",
+        description: error?.message || "Failed to start checkout. Please try again.",
+        variant: "destructive",
+      });
+    },
   });
 
   if (isLoading) {
@@ -110,7 +155,14 @@ export default function Collection() {
                   )}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-2 mb-2">
-                      <h3 className="font-semibold text-lg">{activity.title}</h3>
+                      <div className="flex-1">
+                        <h3 className="font-semibold text-lg">{activity.title}</h3>
+                        {activity.isPaid && (
+                          <Badge variant="outline" className="mt-1 border-primary text-primary">
+                            Requires Purchase
+                          </Badge>
+                        )}
+                      </div>
                       <Badge variant="secondary" className="flex-shrink-0">
                         {activity.category.icon} {activity.category.name}
                       </Badge>
@@ -142,6 +194,18 @@ export default function Collection() {
                         </div>
                       )}
                     </div>
+                    {activity.isPaid && activity.priceFormatted && (
+                      <div className="mt-4">
+                        <Button
+                          onClick={() => setPurchaseActivityId(activity.id)}
+                          className="w-full"
+                          data-testid={`button-purchase-${activity.id}`}
+                        >
+                          <ShoppingCart className="w-4 h-4 mr-2" />
+                          Purchase {activity.priceFormatted}
+                        </Button>
+                      </div>
+                    )}
                   </div>
                 </div>
               </CardContent>
@@ -163,6 +227,69 @@ export default function Collection() {
             </CardContent>
           </Card>
         </div>
+
+        <Dialog open={!!purchaseActivityId} onOpenChange={(open) => !open && setPurchaseActivityId(null)}>
+          <DialogContent data-testid="dialog-purchase-activity">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <ShoppingCart className="w-5 h-5 text-primary" />
+                Purchase Activity
+              </DialogTitle>
+              <DialogDescription>
+                Enter your email to complete the purchase
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+              <div>
+                <Label htmlFor="purchase-email">Your Email</Label>
+                <Input
+                  id="purchase-email"
+                  type="email"
+                  placeholder="you@example.com"
+                  value={purchaseEmail}
+                  onChange={(e) => setPurchaseEmail(e.target.value)}
+                  data-testid="input-purchase-email"
+                />
+                <p className="text-xs text-muted-foreground mt-1">
+                  We'll send your redemption code to this email
+                </p>
+              </div>
+            </div>
+            <DialogFooter>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setPurchaseActivityId(null);
+                  setPurchaseEmail("");
+                }}
+                data-testid="button-cancel-purchase"
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={() => {
+                  if (purchaseActivityId && purchaseEmail.trim()) {
+                    // Basic email validation
+                    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                    if (!emailRegex.test(purchaseEmail.trim())) {
+                      toast({
+                        title: "Invalid email",
+                        description: "Please enter a valid email address",
+                        variant: "destructive",
+                      });
+                      return;
+                    }
+                    purchaseMutation.mutate({ activityId: purchaseActivityId, email: purchaseEmail });
+                  }
+                }}
+                disabled={!purchaseEmail.trim() || purchaseMutation.isPending}
+                data-testid="button-confirm-purchase"
+              >
+                {purchaseMutation.isPending ? "Processing..." : "Continue to Checkout"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     </div>
   );
