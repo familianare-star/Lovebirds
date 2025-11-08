@@ -15,6 +15,16 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { ArrowLeft, Heart, Share2, Copy, Mail, Trash2, ExternalLink } from "lucide-react";
@@ -35,6 +45,8 @@ export default function MyCollections() {
   const { toast } = useToast();
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [shareId, setShareId] = useState<string | null>(null);
+  const [recipientEmail, setRecipientEmail] = useState("");
 
   const { data: collections, isLoading } = useQuery<Collection[]>({
     queryKey: ['/api/collections'],
@@ -56,6 +68,30 @@ export default function MyCollections() {
       toast({
         title: "Error",
         description: "Failed to delete collection. Please try again.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const sendEmailMutation = useMutation({
+    mutationFn: async ({ id, email }: { id: string; email: string }) => {
+      return await apiRequest('POST', `/api/collections/${id}/send-email`, {
+        recipientEmail: email,
+      });
+    },
+    onSuccess: () => {
+      toast({
+        title: "Email sent!",
+        description: `Collection has been sent to ${recipientEmail}`,
+      });
+      setShareId(null);
+      setRecipientEmail("");
+    },
+    onError: (error: any) => {
+      console.error('Send email error:', error);
+      toast({
+        title: "Failed to send email",
+        description: error?.message || "Please try again or copy the link to share manually.",
         variant: "destructive",
       });
     },
@@ -208,11 +244,11 @@ export default function MyCollections() {
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => setLocation(`/collection/${collection.shareToken}`)}
+                      onClick={() => setShareId(collection.id)}
                       data-testid={`button-share-${collection.id}`}
                     >
-                      <Share2 className="w-4 h-4 mr-2" />
-                      Share
+                      <Mail className="w-4 h-4 mr-2" />
+                      Send Email
                     </Button>
                     <Button
                       variant="outline"
@@ -252,6 +288,56 @@ export default function MyCollections() {
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
+
+        <Dialog open={!!shareId} onOpenChange={(open) => !open && setShareId(null)}>
+          <DialogContent data-testid="dialog-send-email">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <Mail className="w-5 h-5 text-primary" />
+                Send Collection via Email
+              </DialogTitle>
+              <DialogDescription>
+                Share this collection by sending it to an email address
+              </DialogDescription>
+            </DialogHeader>
+            <div className="space-y-4 py-4">
+              <div>
+                <Label htmlFor="recipient-email">Recipient Email</Label>
+                <Input
+                  id="recipient-email"
+                  type="email"
+                  placeholder="partner@example.com"
+                  value={recipientEmail}
+                  onChange={(e) => setRecipientEmail(e.target.value)}
+                  data-testid="input-recipient-email"
+                />
+              </div>
+            </div>
+            <DialogFooter>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setShareId(null);
+                  setRecipientEmail("");
+                }}
+                data-testid="button-cancel-send"
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={() => {
+                  if (shareId && recipientEmail) {
+                    sendEmailMutation.mutate({ id: shareId, email: recipientEmail });
+                  }
+                }}
+                disabled={!recipientEmail || sendEmailMutation.isPending}
+                data-testid="button-confirm-send"
+              >
+                {sendEmailMutation.isPending ? "Sending..." : "Send Email"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </div>
     </div>
   );
