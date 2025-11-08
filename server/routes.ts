@@ -22,6 +22,9 @@ import { partnerAnalyticsRouter } from "./routes/partner-analytics";
 import { partnerCampaignsRouter } from "./routes/partner-campaigns";
 import { partnerMessagingRouter } from "./routes/partner-messaging";
 import { partnerMilestonesRouter } from "./routes/partner-milestones";
+import { partnershipTiersRouter } from "./routes/partnership-tiers";
+import { partnerOnboardingRouter } from "./routes/partner-onboarding";
+import { partnerDashboardSimpleRouter } from "./routes/partner-dashboard-simple";
 import { verifyRecaptcha } from "./utils/recaptcha";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -144,7 +147,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.use('/api/activities', activitiesRouter);
   app.use('/api/packages', packagesRouter);
   
-  // Partner Growth Suite routes
+  // Public partner routes
+  app.use('/api/partnership-tiers', partnershipTiersRouter);
+  app.use('/api/partner', partnerOnboardingRouter); // /contact and /checkout
+  
+  // Simplified partner dashboard routes
+  app.use('/api/partner', partnerDashboardSimpleRouter); // /business, /tier, /redemptions
+  
+  // Partner Growth Suite routes (DEPRECATED - keeping for backwards compatibility)
   app.use('/api/partner/analytics', partnerAnalyticsRouter);
   app.use('/api/partner/campaigns', partnerCampaignsRouter);
   app.use('/api/partner', partnerMessagingRouter); // /messages and /announcements

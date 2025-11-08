@@ -483,6 +483,7 @@ export const businessEntities = pgTable("business_entities", {
   contactEmail: varchar("contact_email", { length: 200 }),
   contactPhone: varchar("contact_phone", { length: 50 }),
   isActive: boolean("is_active").default(true).notNull(),
+  partnershipTierId: varchar("partnership_tier_id").references(() => partnershipTiers.id, { onDelete: 'set null' }),
   stripeAccountId: varchar("stripe_account_id", { length: 100 }), // Stripe Connect account ID
   stripeAccountStatus: varchar("stripe_account_status", { length: 50 }), // 'pending', 'active', 'disabled'
   useAutomaticSplit: boolean("use_automatic_split").default(false), // Toggle for Stripe Connect split payments

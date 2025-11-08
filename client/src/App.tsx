@@ -25,7 +25,7 @@ import Card from "@/pages/card";
 import Rewards from "@/pages/rewards";
 import SharedWishlist from "@/pages/shared-wishlist";
 import Wishlist from "@/pages/wishlist";
-import PartnerDashboard from "@/pages/partner-dashboard";
+import PartnerDashboard from "@/pages/partner-dashboard-simple";
 import PartnerAnalytics from "@/pages/partner-analytics";
 import PartnerCampaigns from "@/pages/partner-campaigns";
 import PartnerCommunications from "@/pages/partner-communications";
@@ -38,6 +38,7 @@ import Checklist from "@/pages/checklist";
 import AdminPayouts from "@/pages/admin-payouts";
 import Gifts from "@/pages/gifts";
 import AdminGifts from "@/pages/admin-gifts";
+import BecomePartner from "@/pages/become-partner";
 import { AIChatbot } from "@/components/ai-chatbot";
 
 function Router() {
@@ -48,6 +49,7 @@ function Router() {
     <Switch>
       {/* Public routes available to everyone */}
       <Route path="/card" component={Card} />
+      <Route path="/become-partner" component={BecomePartner} />
       <Route path="/partners" component={Partners} />
       <Route path="/partnership" component={Partners} />
       <Route path="/partner" component={Partners} />
