@@ -1251,7 +1251,100 @@ export async function registerRoutes(app: Express): Promise<Server> {
       return res.status(400).send(`Webhook Error: ${err.message}`);
     }
 
-    if (event.type === 'payment_intent.succeeded') {
+    if (event.type === 'checkout.session.completed') {
+      const session = event.data.object as any;
+      
+      try {
+        if (session.metadata?.type === 'partnership_tier') {
+          const userId = session.metadata.userId;
+          const tierId = session.metadata.tierId;
+          const businessName = session.metadata.businessName;
+          const businessType = session.metadata.businessType;
+          const location = session.metadata.location;
+          const website = session.metadata.website;
+          const contactEmail = session.metadata.contactEmail;
+          const contactPhone = session.metadata.contactPhone;
+          
+          if (!userId || !tierId) {
+            console.error('Missing required metadata in checkout session');
+            return res.status(400).json({ error: 'Missing metadata' });
+          }
+          
+          const tier = await storage.getPartnershipTier(tierId);
+          if (!tier) {
+            console.error('Partnership tier not found:', tierId);
+            return res.status(404).json({ error: 'Tier not found' });
+          }
+          
+          const existingBusinessEntity = await storage.getBusinessEntityByUserId(userId);
+          if (existingBusinessEntity) {
+            await storage.updateBusinessEntity(existingBusinessEntity.id, {
+              partnershipTierId: tierId,
+              businessName: businessName || existingBusinessEntity.businessName,
+              businessType: businessType || existingBusinessEntity.businessType,
+              location: location || existingBusinessEntity.location,
+              website: website || existingBusinessEntity.website,
+              contactEmail: contactEmail || existingBusinessEntity.contactEmail,
+              contactPhone: contactPhone || existingBusinessEntity.contactPhone,
+            });
+          } else {
+            await storage.createBusinessEntity({
+              userId,
+              partnershipTierId: tierId,
+              businessName: businessName || 'New Partner',
+              businessType: businessType || 'Other',
+              location: location || 'Not specified',
+              website,
+              contactEmail,
+              contactPhone,
+            });
+          }
+          
+          await storage.updateUser(userId, { isBusiness: true });
+          
+          const user = await storage.getUser(userId);
+          if (user && user.email && resend) {
+            try {
+              await resend.emails.send({
+                from: 'connect@lovebirds.agency',
+                to: user.email,
+                subject: `Welcome to Lovebirds ${tier.name}!`,
+                html: `
+                  <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+                    <h1 style="color: #E91E63;">Welcome to the Lovebirds Partner Program!</h1>
+                    <p>Hi ${user.firstName},</p>
+                    <p>Thank you for joining our ${tier.name} program! We're excited to have you as a partner.</p>
+                    
+                    <div style="background: #f5f5f5; padding: 20px; border-radius: 8px; margin: 20px 0;">
+                      <h2 style="margin-top: 0;">${tier.name}</h2>
+                      <p>${tier.description}</p>
+                    </div>
+                    
+                    <div style="background: #fff3e0; padding: 20px; border-radius: 8px; margin: 20px 0;">
+                      <h3 style="margin-top: 0;">Next Steps</h3>
+                      <ol>
+                        <li>Access your partner dashboard at lovebirds.agency/partner-dashboard</li>
+                        <li>Complete your business profile</li>
+                        <li>Start creating amazing date experiences!</li>
+                      </ol>
+                    </div>
+                    
+                    <p style="color: #666; font-size: 14px; margin-top: 30px;">
+                      Questions? Contact us at connect@lovebirds.agency
+                    </p>
+                  </div>
+                `,
+              });
+            } catch (emailError) {
+              console.error('Failed to send welcome email:', emailError);
+            }
+          }
+        }
+      } catch (error) {
+        console.error('Error processing checkout session:', error);
+        return res.status(500).json({ error: 'Failed to process checkout' });
+      }
+    } else if (event.type === 'payment_intent.succeeded') {
       const paymentIntent = event.data.object as any;
       
       try {

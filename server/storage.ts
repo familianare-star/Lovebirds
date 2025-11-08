@@ -219,6 +219,7 @@ export interface IStorage {
   createBusinessEntity(entity: InsertBusinessEntity): Promise<BusinessEntity>;
   updateBusinessEntity(id: string, entity: Partial<InsertBusinessEntity>): Promise<BusinessEntity | undefined>;
   deleteBusinessEntity(id: string): Promise<void>;
+  getPartnerRedemptions(businessEntityId: string): Promise<PurchaseWithPackage[]>;
   
   // Partnership Tier operations
   getPartnershipTiers(): Promise<PartnershipTier[]>;
@@ -1133,6 +1134,23 @@ export class DatabaseStorage implements IStorage {
 
   async deleteBusinessEntity(id: string): Promise<void> {
     await db.delete(businessEntities).where(eq(businessEntities.id, id));
+  }
+
+  async getPartnerRedemptions(businessEntityId: string): Promise<PurchaseWithPackage[]> {
+    const results = await db
+      .select({
+        purchase: purchases,
+        package: packages,
+      })
+      .from(purchases)
+      .leftJoin(packages, eq(purchases.packageId, packages.id))
+      .where(eq(packages.businessEntityId, businessEntityId))
+      .orderBy(sql`${purchases.createdAt} DESC`);
+
+    return results.map(row => ({
+      ...row.purchase,
+      package: row.package!,
+    }));
   }
 
   // Partnership Tier operations

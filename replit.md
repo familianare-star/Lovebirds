@@ -28,9 +28,11 @@ The frontend utilizes React with TypeScript, Vite, and shadcn/ui components buil
 - **Push Notifications**: System for reminders and updates.
 - **SEO & Analytics**: Dynamic meta tags, Open Graph, Schema.org, and Google Analytics 4.
 - **Admin Features**: CRUD for content, filter metadata, user suggestion moderation, CRM, database seeding, payout management, and package management UI.
-- **Partner Dashboard**: Dedicated dashboard for business partners with revenue analytics, promo code management, transaction history, and editable profiles. Access requires `isBusiness` flag.
-- **Dual Revenue Distribution**: Partners can choose between automatic split payments (Stripe Connect) or manual payouts.
-- **Partner Growth Suite**: Comprehensive system with dedicated database schema, backend services, and enhanced analytics dashboard (conversion funnels, benchmarks, traffic, redemption patterns, customer insights, revenue trends). Includes a Campaign Builder, Communication Hub (two-way messaging, announcements), and Milestones & Goals tracking.
+- **Simplified Partner Program**: Streamlined partnership system featuring three tiers (Basic, Professional, Enterprise) with immediate Stripe checkout for paid tiers and contact form submission for commission-based partnerships. Partners are directly linked to their tier via `partnershipTierId` on business entities.
+- **Partner Onboarding**: Business profile information collected during Stripe checkout via metadata. Webhook automation creates business entity, assigns tier, and sets `user.isBusiness` flag after successful payment.
+- **Partner Dashboard**: Simplified dashboard showing partnership tier details, business information, and package redemption history. Access requires `isBusiness` flag. No campaigns, analytics dashboards, or complex features.
+- **Email-Based Communication**: Partner communications handled via Resend email service for welcome messages, notifications, and operational updates. No in-app messaging system.
+- **Commission Tracking**: Partner revenue tracked through existing redemption system by joining purchases to packages filtered by `businessEntityId`.
 - **Redemption System**: Unique redemption codes (LB-XXXXXX) and QR codes generated for package purchases. User purchase history, partner redemption dashboard, Stripe webhook automation, and email confirmations (via Resend) are integrated. Codes are single-use with status tracking.
 - **Branded Member Checklist**: Interactive activity completion tracking system for purchased packages. Features public, shareable checklist pages via unique tokens, interactive checkboxes, a progress bar, and completion celebrations. Email delivery of checklist links is integrated.
 - **Gift Shop**: Curated romantic gifts with a dual monetization strategy (direct sales/affiliate marketing). Includes an admin CRUD interface for managing gifts and a public storefront with categories and featured items.
