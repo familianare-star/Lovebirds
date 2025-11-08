@@ -138,6 +138,81 @@ export async function setupAuth(app: Express) {
       );
     });
   });
+
+  // DEV MODE ONLY: Bypass authentication for testing
+  if (process.env.NODE_ENV === 'development') {
+    app.get("/api/dev-login-partner", async (req, res) => {
+      try {
+        // Get the partner user from database
+        const partnerUser = await storage.getUserByEmail('connect@fuegoparrillamexicana.com');
+        
+        if (!partnerUser) {
+          return res.status(404).json({ message: "Partner user not found. Please ensure the test account exists." });
+        }
+
+        // Create a mock session
+        const mockUser = {
+          claims: {
+            sub: partnerUser.id,
+            email: partnerUser.email,
+            first_name: partnerUser.firstName,
+            last_name: partnerUser.lastName,
+            exp: Math.floor(Date.now() / 1000) + 3600, // 1 hour from now
+          },
+          access_token: 'dev-mode-token',
+          refresh_token: 'dev-mode-refresh',
+          expires_at: Math.floor(Date.now() / 1000) + 3600,
+        };
+
+        // Log the user in via passport
+        req.login(mockUser, (err) => {
+          if (err) {
+            return res.status(500).json({ message: "Failed to create dev session" });
+          }
+          res.redirect('/partner-dashboard');
+        });
+      } catch (error) {
+        console.error("Dev login error:", error);
+        res.status(500).json({ message: "Dev login failed" });
+      }
+    });
+
+    app.get("/api/dev-login-admin", async (req, res) => {
+      try {
+        // Get the admin user from database
+        const adminUser = await storage.getUserByEmail('familianare@gmail.com');
+        
+        if (!adminUser) {
+          return res.status(404).json({ message: "Admin user not found. Please ensure the test account exists." });
+        }
+
+        // Create a mock session
+        const mockUser = {
+          claims: {
+            sub: adminUser.id,
+            email: adminUser.email,
+            first_name: adminUser.firstName,
+            last_name: adminUser.lastName,
+            exp: Math.floor(Date.now() / 1000) + 3600, // 1 hour from now
+          },
+          access_token: 'dev-mode-token',
+          refresh_token: 'dev-mode-refresh',
+          expires_at: Math.floor(Date.now() / 1000) + 3600,
+        };
+
+        // Log the user in via passport
+        req.login(mockUser, (err) => {
+          if (err) {
+            return res.status(500).json({ message: "Failed to create dev session" });
+          }
+          res.redirect('/admin/payouts');
+        });
+      } catch (error) {
+        console.error("Dev login error:", error);
+        res.status(500).json({ message: "Dev login failed" });
+      }
+    });
+  }
 }
 
 export const isAuthenticated: RequestHandler = async (req, res, next) => {

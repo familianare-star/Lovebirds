@@ -118,6 +118,7 @@ export interface IStorage {
   // User operations (IMPORTANT: mandatory for Replit Auth)
   getUser(id: string): Promise<User | undefined>;
   getUserByShareToken(shareToken: string): Promise<User | undefined>;
+  getUserByEmail(email: string): Promise<User | undefined>;
   upsertUser(user: UpsertUser): Promise<User>;
   updateUser(id: string, data: Partial<UpsertUser>): Promise<User | undefined>;
   getAllUsersWithStats(): Promise<UserWithStats[]>;
@@ -347,6 +348,11 @@ export class DatabaseStorage implements IStorage {
 
   async getUserByShareToken(shareToken: string): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.wishlistShareToken, shareToken));
+    return user;
+  }
+
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.email, email));
     return user;
   }
 
