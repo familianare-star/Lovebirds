@@ -94,6 +94,8 @@ export const activities = pgTable("activities", {
   featuredUntil: timestamp("featured_until"), // When featured status expires
   isPaid: boolean("is_paid").default(false).notNull(), // Whether activity requires payment
   price: integer("price"), // Price in cents (null if free/isPaid=false)
+  businessEntityId: varchar("business_entity_id").references(() => businessEntities.id, { onDelete: 'set null' }), // Business that owns/provides this activity
+  revenueSharePercent: integer("revenue_share_percent"), // Override business default if set (0-100)
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

@@ -481,6 +481,8 @@ export default function Admin() {
     duration: "",
     isPaid: false,
     price: undefined as number | undefined,
+    businessEntityId: undefined as string | undefined,
+    revenueSharePercent: undefined as number | undefined,
     featured: false,
     featuredUntil: undefined as string | undefined,
   });
@@ -543,6 +545,8 @@ export default function Admin() {
       duration: "",
       isPaid: false,
       price: undefined,
+      businessEntityId: undefined,
+      revenueSharePercent: undefined,
       featured: false,
       featuredUntil: undefined,
     });
@@ -1182,6 +1186,8 @@ export default function Admin() {
       duration: activity.duration || "",
       isPaid: activity.isPaid || false,
       price: activity.price ?? undefined,
+      businessEntityId: activity.businessEntityId || undefined,
+      revenueSharePercent: activity.revenueSharePercent || undefined,
       featured: activity.featured || false,
       featuredUntil: featuredUntilLocal,
     });
@@ -2574,31 +2580,76 @@ export default function Admin() {
                       />
                     </div>
                     {activityForm.isPaid && (
-                      <div>
-                        <Label htmlFor="activity-actual-price">Price (in dollars)</Label>
-                        <Input
-                          id="activity-actual-price"
-                          type="number"
-                          step="0.01"
-                          min="0"
-                          value={activityForm.price !== undefined ? activityForm.price / 100 : ""}
-                          onChange={(e) => {
-                            const value = e.target.value;
-                            if (value === "") {
-                              setActivityForm({ ...activityForm, price: undefined });
-                            } else {
-                              const dollars = parseFloat(value);
-                              const cents = Math.round(dollars * 100);
-                              setActivityForm({ ...activityForm, price: cents });
-                            }
-                          }}
-                          placeholder="e.g., 29.99"
-                          data-testid="input-activity-price"
-                          required={activityForm.isPaid}
-                        />
-                        <p className="text-xs text-muted-foreground mt-1">
-                          Enter the purchase price for this activity
-                        </p>
+                      <div className="space-y-4">
+                        <div>
+                          <Label htmlFor="activity-actual-price">Price (in dollars)</Label>
+                          <Input
+                            id="activity-actual-price"
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            value={activityForm.price !== undefined ? activityForm.price / 100 : ""}
+                            onChange={(e) => {
+                              const value = e.target.value;
+                              if (value === "") {
+                                setActivityForm({ ...activityForm, price: undefined });
+                              } else {
+                                const dollars = parseFloat(value);
+                                const cents = Math.round(dollars * 100);
+                                setActivityForm({ ...activityForm, price: cents });
+                              }
+                            }}
+                            placeholder="e.g., 29.99"
+                            data-testid="input-activity-price"
+                            required={activityForm.isPaid}
+                          />
+                          <p className="text-xs text-muted-foreground mt-1">
+                            Enter the purchase price for this activity
+                          </p>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-4">
+                          <div>
+                            <Label htmlFor="activity-business">Partner Business (optional)</Label>
+                            <Select
+                              value={activityForm.businessEntityId || "none"}
+                              onValueChange={(value) => setActivityForm({ ...activityForm, businessEntityId: value === "none" ? undefined : value })}
+                            >
+                              <SelectTrigger id="activity-business" data-testid="select-activity-business">
+                                <SelectValue placeholder="Select a partner" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="none">No Partner</SelectItem>
+                                {businessEntities.map((business) => (
+                                  <SelectItem key={business.id} value={business.id}>
+                                    {business.businessName}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <p className="text-xs text-muted-foreground mt-1">
+                              Assign to a partner for revenue sharing
+                            </p>
+                          </div>
+
+                          <div>
+                            <Label htmlFor="activity-revenue-share">Revenue Share % (optional)</Label>
+                            <Input
+                              id="activity-revenue-share"
+                              type="number"
+                              min="0"
+                              max="100"
+                              step="1"
+                              value={activityForm.revenueSharePercent || ''}
+                              onChange={(e) => setActivityForm({ ...activityForm, revenueSharePercent: e.target.value ? parseInt(e.target.value) : undefined })}
+                              placeholder="80"
+                              data-testid="input-activity-revenue-share"
+                            />
+                            <p className="text-xs text-muted-foreground mt-1">
+                              Override partner's default (0-100%)
+                            </p>
+                          </div>
+                        </div>
                       </div>
                     )}
                   </div>
