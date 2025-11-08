@@ -534,6 +534,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Format activities with payment information
       const formattedActivities = activitiesData.map(activity => ({
         ...activity,
+        isPaid: activity.isPaid,
+        price: activity.price,
+        businessEntityId: activity.businessEntityId,
+        revenueSharePercent: activity.revenueSharePercent,
         priceFormatted: activity.price ? `$${(activity.price / 100).toFixed(2)}` : null,
       }));
       

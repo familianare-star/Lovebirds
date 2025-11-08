@@ -375,11 +375,10 @@ export class DatabaseStorage implements IStorage {
       .limit(1);
 
     if (existingUser.length > 0) {
-      // Update existing user
+      // Update existing user (NEVER update the id field to avoid foreign key violations)
       const [user] = await db
         .update(users)
         .set({
-          id: userData.id,
           email: userData.email,
           firstName: userData.firstName,
           lastName: userData.lastName,
