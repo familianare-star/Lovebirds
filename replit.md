@@ -52,7 +52,12 @@ The frontend utilizes React with TypeScript, Vite, and shadcn/ui components buil
 - **Redemption System**: Unique redemption codes (LB-XXXXXX) and QR codes generated for package purchases. User purchase history, partner redemption dashboard, Stripe webhook automation, and email confirmations (via Resend) are integrated. Codes are single-use with status tracking.
 - **Branded Member Checklist**: Interactive activity completion tracking system for purchased packages. Features public, shareable checklist pages via unique tokens, interactive checkboxes, a progress bar, and completion celebrations. Email delivery of checklist links is integrated.
 - **Gift Shop**: Curated romantic gifts with a dual monetization strategy (direct sales/affiliate marketing). Includes an admin CRUD interface for managing gifts and a public storefront with categories and featured items.
-- **Activity Collections**: Users can create curated collections of free activities to gift and share. Features include multi-select activity picker with checkboxes, floating action button for collection creation, personalized messages, unique share links, email delivery via Resend, and a management page (`/my-collections`) where users can view all their collections, copy share links, view collections, and delete them. Each collection has a public view page accessible via unique token.
+- **Activity Collections**: Users can create curated collections of activities (both free and paid) to gift and share. Collections support a **hybrid model** where:
+  - **Free activities**: Immediately accessible to recipients
+  - **Paid activities**: Display "Requires Purchase" badge with individual "Purchase ($X.XX)" buttons. Recipients can purchase paid activities directly through Stripe checkout with automatic revenue sharing.
+  - **Individual Purchase Flow**: Each paid activity in a collection can be purchased separately via POST /api/activities/:id/checkout endpoint. Creates activity_purchases record, generates unique LB-XXXXXX redemption code upon payment completion, and sends confirmation email via Resend.
+  - **Revenue Sharing**: Supports configurable revenue split (default 80% vendor / 20% platform) based on activity's businessEntityId and revenueSharePercent settings.
+  - **Collection Features**: Multi-select activity picker, personalized messages, unique share links, email delivery, management page (`/my-collections`) with copy/view/delete actions. Public view at `/collection/:token` with purchase UI for paid activities.
 
 ### System Design Choices
 - **Data Access**: Repository pattern via an `IStorage` interface.
