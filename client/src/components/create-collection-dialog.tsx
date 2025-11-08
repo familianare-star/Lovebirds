@@ -24,13 +24,15 @@ export function CreateCollectionDialog({ selectedActivityIds, onSuccess, trigger
 
   const createMutation = useMutation({
     mutationFn: async () => {
-      return await apiRequest('POST', '/api/collections', {
+      const response = await apiRequest('POST', '/api/collections', {
         name,
         message: message || null,
         activityIds: selectedActivityIds,
       });
+      return await response.json();
     },
     onSuccess: async (collection: any) => {
+      console.log('[CREATE DIALOG] Collection response received:', collection);
       queryClient.invalidateQueries({ queryKey: ['/api/collections'] });
       
       if (recipientEmail) {
