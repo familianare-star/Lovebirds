@@ -523,7 +523,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ message: "Collection not found" });
       }
       
-      // Fetch activities for the collection
+      // Fetch activities for the collection with payment metadata
       const activitiesData = await db.query.activities.findMany({
         where: inArray(activities.id, collection.activityIds),
         with: {
@@ -531,9 +531,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         },
       });
       
+      // Format activities with payment information
+      const formattedActivities = activitiesData.map(activity => ({
+        ...activity,
+        priceFormatted: activity.price ? `$${(activity.price / 100).toFixed(2)}` : null,
+      }));
+      
       res.json({
         ...collection,
-        activities: activitiesData,
+        activities: formattedActivities,
       });
     } catch (error) {
       console.error("Error fetching shared collection:", error);
