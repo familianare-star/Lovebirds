@@ -37,7 +37,7 @@ export default function Purchases() {
 
   const sendChecklistMutation = useMutation({
     mutationFn: async (purchaseId: string) => {
-      return await apiRequest('/api/checklist/send', 'POST', { purchaseId });
+      return await apiRequest('POST', '/api/checklist/send', { purchaseId });
     },
     onSuccess: () => {
       toast({

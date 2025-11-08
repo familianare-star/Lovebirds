@@ -54,7 +54,7 @@ export default function Checklist() {
 
   const toggleMutation = useMutation({
     mutationFn: async ({ purchaseId, activityId }: { purchaseId: string; activityId: string }) => {
-      return await apiRequest('/api/checklist/toggle', 'POST', { purchaseId, activityId, checklistToken: token });
+      return await apiRequest('POST', '/api/checklist/toggle', { purchaseId, activityId, checklistToken: token });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/checklist', token] });
