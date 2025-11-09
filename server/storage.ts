@@ -1957,6 +1957,75 @@ export class DatabaseStorage implements IStorage {
       })
       .where(and(eq(notifications.userId, userId), eq(notifications.isRead, false)));
   }
+
+  get db() {
+    return db;
+  }
+
+  async createItineraryInTransaction(tx: any, itinerary: InsertItinerary): Promise<Itinerary> {
+    const [result] = await tx.insert(itineraries).values(itinerary).returning();
+    return result;
+  }
+
+  async createItineraryStopsBatch(tx: any, stops: InsertItineraryStop[]): Promise<void> {
+    if (stops.length > 0) {
+      await tx.insert(itineraryStops).values(stops);
+    }
+  }
+
+  async updateMysteryDateItineraryInTransaction(tx: any, id: string, itineraryId: string): Promise<MysteryDate> {
+    const [result] = await tx
+      .update(mysteryDates)
+      .set({
+        itineraryId,
+        isRevealed: true,
+        revealedAt: new Date().toISOString(),
+      })
+      .where(eq(mysteryDates.id, id))
+      .returning();
+    return result;
+  }
+
+  async getItineraryInTransaction(tx: any, id: string): Promise<ItineraryWithStops | undefined> {
+    const itinerary = await tx
+      .select()
+      .from(itineraries)
+      .where(eq(itineraries.id, id))
+      .limit(1);
+
+    if (!itinerary || itinerary.length === 0) {
+      return undefined;
+    }
+
+    const stops = await tx
+      .select({
+        id: itineraryStops.id,
+        itineraryId: itineraryStops.itineraryId,
+        activityId: itineraryStops.activityId,
+        sortOrder: itineraryStops.sortOrder,
+        notes: itineraryStops.notes,
+        createdAt: itineraryStops.createdAt,
+        activity: {
+          id: activities.id,
+          title: activities.title,
+          description: activities.description,
+          imageUrl: activities.imageUrl,
+          location: activities.location,
+          priceRange: activities.priceRange,
+          duration: activities.duration,
+          categoryId: activities.categoryId,
+        },
+      })
+      .from(itineraryStops)
+      .innerJoin(activities, eq(itineraryStops.activityId, activities.id))
+      .where(eq(itineraryStops.itineraryId, id))
+      .orderBy(itineraryStops.sortOrder);
+
+    return {
+      ...itinerary[0],
+      stops,
+    };
+  }
 }
 
 export const storage = new DatabaseStorage();

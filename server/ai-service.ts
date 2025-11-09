@@ -1,8 +1,19 @@
 import OpenAI from 'openai';
+import { z } from 'zod';
 
 const openai = new OpenAI({
   baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
   apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
+});
+
+const mysteryDateItinerarySchema = z.object({
+  title: z.string().min(5).max(80),
+  description: z.string().min(50).max(400),
+  stops: z.array(z.object({
+    activityId: z.string(),
+    notes: z.string().optional(),
+    sortOrder: z.number(),
+  })).min(3).max(5),
 });
 
 export interface ChatMessage {
@@ -238,23 +249,27 @@ export async function generateMysteryDateItinerary(
     priceRange: string;
     vibe: string;
   },
-  availableActivities: any[]
+  availableActivities: any[],
+  maxRetries = 2
 ): Promise<{
   title: string;
   description: string;
   stops: { activityId: string; notes?: string; sortOrder: number }[];
 }> {
-  try {
-    const activitiesInfo = availableActivities.map(a => ({
-      id: a.id,
-      title: a.title,
-      description: a.description.substring(0, 150),
-      location: a.location,
-      priceRange: a.priceRange,
-      duration: a.duration,
-    }));
+  let lastError: Error | null = null;
+  
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    try {
+      const activitiesInfo = availableActivities.map(a => ({
+        id: a.id,
+        title: a.title,
+        description: a.description.substring(0, 150),
+        location: a.location,
+        priceRange: a.priceRange,
+        duration: a.duration,
+      }));
 
-    const prompt = `Create a romantic surprise date itinerary based on these preferences:
+      const prompt = `Create a romantic surprise date itinerary based on these preferences:
 - Budget: ${preferences.priceRange}
 - Vibe: ${preferences.vibe}
 
@@ -279,32 +294,38 @@ Respond in JSON format:
 
 IMPORTANT: Only use activityId values from the provided list. Create 3-5 stops in logical sequence.`;
 
-    const response = await openai.chat.completions.create({
-      model: 'gpt-4o-mini',
-      messages: [{ role: 'user', content: prompt }],
-      temperature: 0.9,
-      response_format: { type: 'json_object' },
-      max_tokens: 1000,
-    });
+      const response = await openai.chat.completions.create({
+        model: 'gpt-4o-mini',
+        messages: [{ role: 'user', content: prompt }],
+        temperature: 0.9,
+        response_format: { type: 'json_object' },
+        max_tokens: 1000,
+      });
 
-    const content = response.choices[0]?.message?.content || '{}';
-    const result = JSON.parse(content);
+      const content = response.choices[0]?.message?.content || '{}';
+      const parsed = JSON.parse(content);
 
-    if (!result.title || !result.description || !result.stops || !Array.isArray(result.stops)) {
-      throw new Error('Invalid AI response format');
+      const validated = mysteryDateItinerarySchema.parse(parsed);
+
+      return {
+        title: validated.title,
+        description: validated.description,
+        stops: validated.stops.map((stop, index) => ({
+          activityId: stop.activityId,
+          notes: stop.notes,
+          sortOrder: index,
+        })),
+      };
+    } catch (error) {
+      lastError = error instanceof Error ? error : new Error(String(error));
+      console.error(`Mystery date generation attempt ${attempt + 1} failed:`, error);
+      
+      if (attempt < maxRetries) {
+        console.log(`Retrying... (${attempt + 1}/${maxRetries})`);
+        await new Promise(resolve => setTimeout(resolve, 500));
+      }
     }
-
-    return {
-      title: result.title,
-      description: result.description,
-      stops: result.stops.map((stop: any, index: number) => ({
-        activityId: stop.activityId,
-        notes: stop.notes,
-        sortOrder: index,
-      })),
-    };
-  } catch (error) {
-    console.error('Mystery date itinerary generation error:', error);
-    throw new Error('Failed to generate mystery date itinerary');
   }
+
+  throw lastError || new Error('Failed to generate mystery date itinerary after retries');
 }

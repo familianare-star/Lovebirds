@@ -3546,8 +3546,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Access denied" });
       }
 
-      const stops = await storage.getItineraryStops(req.params.itineraryId);
-      res.json(stops);
+      res.json(itinerary.stops || []);
     } catch (error) {
       console.error("Error fetching itinerary stops:", error);
       res.status(500).json({ message: "Failed to fetch stops" });
@@ -3720,6 +3719,66 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  function filterActivitiesByPreferences(
+    activities: any[],
+    priceRange: string,
+    vibe?: string | null
+  ): any[] {
+    let filtered = [...activities];
+    
+    const priceMap: Record<string, number> = {
+      '$20 or less': 2000,
+      '$50 or less': 5000,
+      '$100 or less': 10000,
+      '$100+': Infinity,
+    };
+    
+    const maxPrice = priceMap[priceRange] || 10000;
+    
+    filtered = filtered.filter(a => {
+      const activityPrice = a.price || 0;
+      return maxPrice === Infinity ? activityPrice > 10000 : activityPrice <= maxPrice;
+    });
+    
+    console.log(`After price filter (${priceRange}): ${filtered.length} activities`);
+    
+    if (vibe && filtered.length > 0) {
+      const vibeFiltered = filtered.filter(a => {
+        const tags = a.tags || [];
+        const categoryName = a.category?.name?.toLowerCase() || '';
+        const vibeLower = vibe.toLowerCase();
+        
+        return tags.some((t: string) => t.toLowerCase().includes(vibeLower)) ||
+               categoryName.includes(vibeLower);
+      });
+      
+      if (vibeFiltered.length >= 12) {
+        filtered = vibeFiltered;
+        console.log(`After vibe filter (${vibe}): ${filtered.length} activities`);
+      } else {
+        console.log(`Vibe filter too restrictive (${vibeFiltered.length}), keeping price filter only`);
+      }
+    }
+    
+    if (filtered.length < 12 && vibe) {
+      console.log(`Relaxing budget filter, only ${filtered.length} activities found`);
+      filtered = activities.filter(a => {
+        const tags = a.tags || [];
+        const categoryName = a.category?.name?.toLowerCase() || '';
+        const vibeLower = vibe.toLowerCase();
+        return tags.some((t: string) => t.toLowerCase().includes(vibeLower)) ||
+               categoryName.includes(vibeLower);
+      });
+      
+      if (filtered.length < 12) {
+        console.log(`Still insufficient, using all activities: ${activities.length}`);
+        filtered = activities;
+      }
+    }
+    
+    return filtered;
+  }
+
   app.post('/api/mystery-dates/:id/reveal', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
@@ -3736,57 +3795,78 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       console.log('Generating AI itinerary for mystery date:', mysteryDate.id);
       
-      const activities = await storage.getActivities();
-      const shuffled = activities.sort(() => Math.random() - 0.5).slice(0, 15);
-      
-      console.log(`Found ${shuffled.length} activities for AI generation`);
-      
-      if (shuffled.length < 3) {
-        return res.status(422).json({ message: 'Not enough activities available' });
-      }
-
-      const aiPlan = await aiService.generateMysteryDateItinerary(
-        { priceRange: mysteryDate.priceRange, vibe: mysteryDate.vibe || 'romantic' },
-        shuffled
+      const allActivities = await storage.getActivities();
+      const filtered = filterActivitiesByPreferences(
+        allActivities,
+        mysteryDate.priceRange,
+        mysteryDate.vibe
       );
       
-      console.log('AI generated itinerary:', aiPlan.title);
+      if (filtered.length < 3) {
+        return res.status(422).json({ message: 'Not enough suitable activities available' });
+      }
+      
+      const candidateActivities = filtered.sort(() => Math.random() - 0.5).slice(0, 15);
+      console.log(`Selected ${candidateActivities.length} candidates for AI`);
 
-      const validActivityIds = new Set(shuffled.map(a => a.id));
-      const validStops = aiPlan.stops.filter(stop => validActivityIds.has(stop.activityId));
+      let aiPlan;
+      let validStops: any[];
       
-      console.log(`AI suggested ${aiPlan.stops.length} stops, ${validStops.length} are valid`);
-      
-      if (validStops.length < 3) {
-        console.error('Not enough valid stops from AI, using fallback');
-        const fallbackStops = shuffled.slice(0, 3).map((activity, index) => ({
+      try {
+        aiPlan = await aiService.generateMysteryDateItinerary(
+          { priceRange: mysteryDate.priceRange, vibe: mysteryDate.vibe || 'romantic' },
+          candidateActivities
+        );
+        
+        console.log('AI generated itinerary:', aiPlan.title);
+
+        const validActivityIds = new Set(candidateActivities.map(a => a.id));
+        validStops = aiPlan.stops.filter(stop => validActivityIds.has(stop.activityId));
+        
+        console.log(`AI suggested ${aiPlan.stops.length} stops, ${validStops.length} are valid`);
+        
+        if (validStops.length < 3) {
+          throw new Error('Insufficient valid stops from AI');
+        }
+      } catch (aiError) {
+        console.error('AI generation failed, using deterministic fallback:', aiError);
+        aiPlan = {
+          title: 'Curated Romance Experience',
+          description: `A thoughtfully selected date experience with ${candidateActivities.length > 3 ? 'multiple' : 'a few'} special stops, perfectly suited for ${mysteryDate.vibe || 'a romantic evening'}.`,
+        };
+        validStops = candidateActivities.slice(0, 3).map((activity, index) => ({
           activityId: activity.id,
           notes: undefined,
           sortOrder: index,
         }));
-        validStops.length = 0;
-        validStops.push(...fallbackStops);
       }
 
-      const itinerary = await storage.createItinerary({
-        userId,
-        title: aiPlan.title || 'Surprise Date Adventure',
-        description: aiPlan.description || 'A romantic date planned just for you!',
-      });
+      const result = await storage.db.transaction(async (tx) => {
+        const itinerary = await storage.createItineraryInTransaction(tx, {
+          userId,
+          title: aiPlan.title || 'Surprise Date Adventure',
+          description: aiPlan.description || 'A romantic date planned just for you!',
+        });
 
-      for (const stop of validStops) {
-        await storage.createItineraryStop({
+        await storage.createItineraryStopsBatch(tx, validStops.map(stop => ({
           itineraryId: itinerary.id,
           activityId: stop.activityId,
           notes: stop.notes,
           sortOrder: stop.sortOrder,
-        });
-      }
+        })));
 
-      const updatedMysteryDate = await storage.updateMysteryDateItinerary(mysteryDate.id, itinerary.id);
-      const fullItinerary = await storage.getItinerary(itinerary.id);
+        const updatedMysteryDate = await storage.updateMysteryDateItineraryInTransaction(
+          tx,
+          mysteryDate.id,
+          itinerary.id
+        );
 
-      res.json({ ...updatedMysteryDate, itinerary: fullItinerary });
+        const fullItinerary = await storage.getItineraryInTransaction(tx, itinerary.id);
+
+        return { ...updatedMysteryDate, itinerary: fullItinerary };
+      });
+
+      res.json(result);
     } catch (error) {
       console.error("Error revealing mystery date:", error);
       res.status(500).json({ message: "Failed to reveal mystery date" });
