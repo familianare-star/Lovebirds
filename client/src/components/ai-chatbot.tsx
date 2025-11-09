@@ -115,7 +115,11 @@ export function AIChatbot() {
                 {msg.activities && msg.activities.length > 0 && (
                   <div className="mt-2 space-y-2 w-full max-w-[85%]">
                     {msg.activities.map((activity) => (
-                      <Link key={activity.id} href={`/activity/${activity.id}`}>
+                      <Link 
+                        key={activity.id} 
+                        href={`/activity/${activity.id}`}
+                        onClick={() => setIsOpen(false)}
+                      >
                         <Card className="hover-elevate cursor-pointer" data-testid={`chat-activity-${activity.id}`}>
                           <CardHeader className="p-3">
                             <CardTitle className="text-sm">{activity.title}</CardTitle>
