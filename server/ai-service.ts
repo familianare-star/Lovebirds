@@ -242,18 +242,19 @@ IMPORTANT: Respond in JSON format with this structure:
     let { recommendedActivityIds } = parsed;
     const initialCount = recommendedActivityIds?.length || 0;
 
-    const locationMatch = extractLocation(userMessage);
-    if (recommendedActivityIds && recommendedActivityIds.length > 0 && locationMatch) {
+    const locationTokens = extractLocation(userMessage);
+    if (recommendedActivityIds && recommendedActivityIds.length > 0 && locationTokens.length > 0) {
       const before = recommendedActivityIds.length;
       recommendedActivityIds = recommendedActivityIds.filter(id => {
         const activity = activities.find(a => a.id === id);
-        return activity && activity.location && activity.location.toLowerCase().includes(locationMatch);
+        if (!activity || !activity.location) return false;
+        return matchesLocation(activity.location, locationTokens);
       });
-      console.log(`[Chatbot] Location filter (${locationMatch}): ${before} -> ${recommendedActivityIds.length} activities`);
+      console.log(`[Chatbot] Location filter [${locationTokens.join(', ')}]: ${before} -> ${recommendedActivityIds.length} activities`);
     }
 
     if (!recommendedActivityIds || recommendedActivityIds.length === 0) {
-      console.log(`[Chatbot] Using fallback selection. Initial AI count: ${initialCount}, Location: ${locationMatch || 'none'}`);
+      console.log(`[Chatbot] Using fallback selection. Initial AI count: ${initialCount}, Location tokens: [${locationTokens.join(', ')}]`);
       recommendedActivityIds = fallbackActivitySelection(userMessage, activities);
       console.log(`[Chatbot] Fallback returned ${recommendedActivityIds?.length || 0} activities`);
     }
@@ -268,45 +269,74 @@ IMPORTANT: Respond in JSON format with this structure:
   }
 }
 
-function extractLocation(userMessage: string): string {
+function extractLocation(userMessage: string): string[] {
   const messageLower = userMessage.toLowerCase();
   
-  const locationKeywords = [
-    'cincinnati', 'ohio', 'oh', 
-    'california', 'ca', 'san diego', 'san francisco', 'sf', 'los angeles', 'la', 'napa', 'temecula',
-    'texas', 'tx', 'dallas', 'houston', 'austin', 'san antonio',
-    'washington', 'wa', 'seattle', 
-    'oregon', 'or', 'portland',
-    'new york', 'ny', 'nyc', 'manhattan', 'brooklyn',
-    'illinois', 'il', 'chicago',
-    'florida', 'fl', 'miami', 'orlando', 'tampa',
-    'colorado', 'co', 'denver', 'boulder',
-    'massachusetts', 'ma', 'boston',
-    'pennsylvania', 'pa', 'philadelphia', 'pittsburgh',
-    'arizona', 'az', 'phoenix', 'scottsdale',
-    'nevada', 'nv', 'las vegas', 'vegas',
-    'indiana', 'in', 'indianapolis'
-  ];
+  const locationGroups: { [key: string]: string[] } = {
+    'ohio': ['ohio', 'cincinnati'],
+    'california': ['california', 'san diego', 'san francisco', 'los angeles', 'napa', 'temecula', 'sacramento'],
+    'texas': ['texas', 'dallas', 'houston', 'austin', 'san antonio'],
+    'washington': ['washington', 'seattle'],
+    'oregon': ['oregon', 'portland'],
+    'new york': ['new york', 'manhattan', 'brooklyn'],
+    'illinois': ['illinois', 'chicago'],
+    'florida': ['florida', 'miami', 'orlando', 'tampa'],
+    'colorado': ['colorado', 'denver', 'boulder'],
+    'massachusetts': ['massachusetts', 'boston'],
+    'pennsylvania': ['pennsylvania', 'philadelphia', 'pittsburgh'],
+    'arizona': ['arizona', 'phoenix', 'scottsdale'],
+    'nevada': ['nevada', 'las vegas'],
+    'indiana': ['indiana', 'indianapolis']
+  };
   
-  for (const keyword of locationKeywords) {
-    if (messageLower.includes(keyword)) {
-      return keyword;
+  for (const [state, keywords] of Object.entries(locationGroups)) {
+    for (const keyword of keywords) {
+      if (messageLower.includes(keyword)) {
+        return locationGroups[state];
+      }
     }
   }
   
-  return '';
+  return [];
+}
+
+function matchesLocation(activityLocation: string, locationTokens: string[]): boolean {
+  const locationLower = activityLocation.toLowerCase();
+  const locationWords = locationLower.split(/[,\s]+/).filter(w => w.length > 0);
+  
+  const stateAbbreviations: { [key: string]: string } = {
+    'ohio': 'oh', 'california': 'ca', 'texas': 'tx', 'washington': 'wa',
+    'oregon': 'or', 'new york': 'ny', 'illinois': 'il', 'florida': 'fl',
+    'colorado': 'co', 'massachusetts': 'ma', 'pennsylvania': 'pa',
+    'arizona': 'az', 'nevada': 'nv', 'indiana': 'in'
+  };
+  
+  for (const token of locationTokens) {
+    const abbrev = stateAbbreviations[token];
+    
+    if (locationWords.includes(token)) return true;
+    if (abbrev && locationWords.includes(abbrev)) return true;
+    
+    if (locationLower.includes(token + ',')) return true;
+    if (locationLower.includes(' ' + token + ' ')) return true;
+    if (locationLower.startsWith(token + ' ')) return true;
+    if (locationLower.endsWith(' ' + token)) return true;
+  }
+  
+  return false;
 }
 
 function fallbackActivitySelection(userMessage: string, activities: any[]): string[] | undefined {
   const messageLower = userMessage.toLowerCase();
-  const locationMatch = extractLocation(userMessage);
+  const locationTokens = extractLocation(userMessage);
   
   let filtered = activities;
-  if (locationMatch) {
-    filtered = activities.filter(a => 
-      a.location && a.location.toLowerCase().includes(locationMatch)
-    );
-    console.log(`[Fallback] Location match '${locationMatch}': found ${filtered.length}/${activities.length} activities`);
+  if (locationTokens.length > 0) {
+    filtered = activities.filter(a => {
+      if (!a.location) return false;
+      return matchesLocation(a.location, locationTokens);
+    });
+    console.log(`[Fallback] Location tokens [${locationTokens.join(', ')}]: found ${filtered.length}/${activities.length} activities`);
     
     if (filtered.length === 0) {
       console.log('[Fallback] No activities found for specified location - returning undefined to avoid wrong recommendations');
@@ -329,7 +359,7 @@ function fallbackActivitySelection(userMessage: string, activities: any[]): stri
     return filtered.slice(0, 3).map(a => a.id);
   }
   
-  if (filtered.length > 0 && !locationMatch) {
+  if (filtered.length > 0 && locationTokens.length === 0) {
     console.log(`[Fallback] Returning ${filtered.length} activities (no location specified)`);
     return filtered.slice(0, Math.min(3, filtered.length)).map(a => a.id);
   }
