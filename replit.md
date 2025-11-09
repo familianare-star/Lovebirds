@@ -24,7 +24,11 @@ The frontend utilizes React with TypeScript, Vite, and shadcn/ui components buil
 - **Itinerary Builder**: Allows users to create multi-stop date itineraries. Accessible via navigation menu at `/itineraries`.
 - **Premium Subscription**: A Stripe-powered tier ($9.99/month) unlocks exclusive features. **Launch Strategy**: All premium features are free for all users until February 1, 2026 to build user base before pre-Valentine's paywall activation. Implemented server-side via `isUserPremium()` check.
 - **Referral Program**: Users earn rewards through unique referral codes.
-- **Mystery Date Generator**: A premium feature for AI-powered surprise dates. Accessible via navigation menu at `/mystery-dates`. Allows users to create mystery dates with configurable reveal times, budget ranges, and date vibes. Features countdown timers, manual reveal functionality, and locked/revealed states.
+- **Mystery Date Generator**: A premium feature for AI-powered surprise dates. Accessible via navigation menu at `/mystery-dates`. Users create mystery dates by selecting budget range, vibe (e.g., "romantic", "adventurous"), and reveal time. Upon reveal, GPT-4o-mini AI automatically generates complete multi-stop itineraries including:
+  - **AI-Generated Itinerary**: Creative title, romantic description, and 3-5 curated activity stops based on user preferences
+  - **Validation & Fallback**: AI-suggested activities are validated against available activities; falls back to deterministic selection if <3 valid stops
+  - **Database Schema**: `mystery_dates` table with vibe field and nullable itineraryId (created on reveal, not creation)
+  - **Features**: Countdown timers, manual reveal button, locked/revealed states, timezone-aware reveal scheduling (timestamptz)
 - **Push Notifications**: System for reminders and updates.
 - **SEO & Analytics**: Dynamic meta tags, Open Graph, Schema.org, and Google Analytics 4.
 - **Admin Features**: CRUD for content, filter metadata, user suggestion moderation, CRM, database seeding, payout management, and package management UI.
