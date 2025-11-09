@@ -75,7 +75,7 @@ export function AIChatbot() {
   }
 
   return (
-    <Card className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-6 sm:w-96 h-[calc(100vh-2rem)] sm:h-[600px] shadow-2xl z-50 flex flex-col overflow-hidden">
+    <Card className="fixed top-4 bottom-4 left-4 right-4 sm:top-auto sm:bottom-6 sm:left-auto sm:right-6 sm:w-96 sm:h-[600px] shadow-2xl z-50 flex flex-col overflow-hidden">
       <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3 border-b shrink-0">
         <div className="flex items-center gap-2">
           <Sparkles className="w-5 h-5 text-primary" />
