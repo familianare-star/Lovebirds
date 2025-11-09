@@ -3546,7 +3546,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Access denied" });
       }
 
-      res.json(itinerary.stops || []);
+      const stops = Array.isArray(itinerary.stops) ? itinerary.stops : [];
+      res.json(stops);
     } catch (error) {
       console.error("Error fetching itinerary stops:", error);
       res.status(500).json({ message: "Failed to fetch stops" });
@@ -3688,7 +3689,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.claims.sub;
       const mysteryDates = await storage.getMysteryDatesByUserId(userId);
-      res.json(mysteryDates);
+      
+      const datesWithItineraries = await Promise.all(
+        mysteryDates.map(async (md) => {
+          if (md.itineraryId) {
+            const itinerary = await storage.getItinerary(md.itineraryId);
+            return { ...md, itinerary };
+          }
+          return md;
+        })
+      );
+      
+      res.json(datesWithItineraries);
     } catch (error) {
       console.error("Error fetching mystery dates:", error);
       res.status(500).json({ message: "Failed to fetch mystery dates" });
@@ -3716,6 +3728,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error creating mystery date:", error);
       res.status(500).json({ message: "Failed to create mystery date" });
+    }
+  });
+
+  app.get('/api/mystery-dates/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const mysteryDate = await storage.getMysteryDate(req.params.id);
+      
+      if (!mysteryDate || mysteryDate.userId !== userId) {
+        return res.status(404).json({ message: "Mystery date not found" });
+      }
+
+      if (mysteryDate.itineraryId) {
+        const itinerary = await storage.getItinerary(mysteryDate.itineraryId);
+        return res.json({ ...mysteryDate, itinerary });
+      }
+
+      res.json(mysteryDate);
+    } catch (error) {
+      console.error("Error fetching mystery date:", error);
+      res.status(500).json({ message: "Failed to fetch mystery date" });
     }
   });
 

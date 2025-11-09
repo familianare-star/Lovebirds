@@ -34,6 +34,17 @@ interface MysteryDateWithItinerary extends MysteryDate {
     id: string;
     title: string;
     description: string | null;
+    stops?: Array<{
+      id: string;
+      sortOrder: number;
+      activity: {
+        id: string;
+        title: string;
+        description: string | null;
+        location: string | null;
+        imageUrl: string | null;
+      };
+    }>;
   };
 }
 
@@ -358,7 +369,7 @@ export default function MysteryDatesPage() {
 
                   {isRevealed && mysteryDate.itinerary && (
                     <Button
-                      onClick={() => window.location.href = `/itinerary/${mysteryDate.itineraryId}`}
+                      onClick={() => window.location.href = `/itineraries/${mysteryDate.itineraryId}`}
                       variant="default"
                       className="w-full"
                       data-testid={`button-view-itinerary-${mysteryDate.id}`}
