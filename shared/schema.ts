@@ -1351,11 +1351,11 @@ export const mysteryDates = pgTable("mystery_dates", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
   itineraryId: varchar("itinerary_id").notNull().references(() => itineraries.id, { onDelete: 'cascade' }),
-  revealDate: timestamp("reveal_date").notNull(), // When to reveal the mystery
+  revealDate: timestamp("reveal_date", { mode: 'string' }).notNull(), // When to reveal the mystery
   isRevealed: boolean("is_revealed").default(false).notNull(),
-  revealedAt: timestamp("revealed_at"),
+  revealedAt: timestamp("revealed_at", { mode: 'string' }),
   priceRange: varchar("price_range", { length: 20 }).notNull(), // '$20', '$50', '$100+'
-  createdAt: timestamp("created_at").defaultNow(),
+  createdAt: timestamp("created_at", { mode: 'string' }).defaultNow(),
 });
 
 export const insertMysteryDateSchema = createInsertSchema(mysteryDates, {
