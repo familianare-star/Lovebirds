@@ -194,6 +194,10 @@ export default function ItineraryDetailPage() {
     );
   }
 
+  if (!itinerary) {
+    return null;
+  }
+
   return (
     <div className="container mx-auto p-6 max-w-7xl">
       <div className="flex items-center justify-between mb-8">
@@ -264,7 +268,7 @@ export default function ItineraryDetailPage() {
                     <SelectContent>
                       {activities.map((activity) => (
                         <SelectItem key={activity.id} value={activity.id!}>
-                          {activity.name}
+                          {activity.title}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -379,7 +383,7 @@ export default function ItineraryDetailPage() {
                       </div>
                       <div className="flex-1">
                         <CardTitle data-testid={`text-stop-title-${stop.id}`}>
-                          {activity ? activity.name : stop.customTitle}
+                          {activity ? activity.title : stop.customTitle}
                         </CardTitle>
                         {(activity?.location || stop.customLocation) && (
                           <CardDescription className="flex items-center gap-1 mt-1">

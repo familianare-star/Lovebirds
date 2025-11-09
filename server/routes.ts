@@ -3467,11 +3467,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.get('/api/itineraries/:id', isAuthenticated, async (req: any, res) => {
     try {
       const itinerary = await storage.getItinerary(req.params.id);
+      console.log('GET /api/itineraries/:id - Requested ID:', req.params.id);
+      console.log('GET /api/itineraries/:id - Found itinerary:', itinerary ? {id: itinerary.id, title: itinerary.title, userId: itinerary.userId, isPublic: itinerary.isPublic} : 'null');
+      
       if (!itinerary) {
         return res.status(404).json({ message: "Itinerary not found" });
       }
 
       const userId = req.user.claims.sub;
+      console.log('GET /api/itineraries/:id - User ID:', userId, 'Allowed:', itinerary.userId === userId || itinerary.isPublic);
+      
       if (itinerary.userId !== userId && !itinerary.isPublic) {
         return res.status(403).json({ message: "Access denied" });
       }
