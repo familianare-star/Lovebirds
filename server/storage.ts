@@ -1823,6 +1823,13 @@ export class DatabaseStorage implements IStorage {
   }
 
   async isUserPremium(userId: string): Promise<boolean> {
+    const launchDate = new Date('2026-02-01T00:00:00Z');
+    const now = new Date();
+    
+    if (now < launchDate) {
+      return true;
+    }
+    
     const [result] = await db
       .select()
       .from(subscriptions)
@@ -1886,7 +1893,7 @@ export class DatabaseStorage implements IStorage {
       .update(mysteryDates)
       .set({
         isRevealed: true,
-        revealedAt: new Date(),
+        revealedAt: new Date().toISOString(),
       })
       .where(eq(mysteryDates.id, id))
       .returning();

@@ -1359,7 +1359,7 @@ export const mysteryDates = pgTable("mystery_dates", {
 });
 
 export const insertMysteryDateSchema = createInsertSchema(mysteryDates, {
-  revealDate: z.coerce.date(),
+  revealDate: z.string(),
 }).omit({
   id: true,
   createdAt: true,
