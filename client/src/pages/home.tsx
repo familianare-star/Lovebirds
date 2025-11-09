@@ -342,6 +342,10 @@ export default function Home() {
                   <HeartIcon className="w-4 h-4 mr-2" />
                   My Collections
                 </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setLocation("/itineraries")} data-testid="menu-item-itineraries">
+                  <Route className="w-4 h-4 mr-2" />
+                  Itineraries
+                </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setLocation("/mystery-dates")} data-testid="menu-item-mystery-dates">
                   <Sparkles className="w-4 h-4 mr-2" />
                   Mystery Dates
