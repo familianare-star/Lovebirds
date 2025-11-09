@@ -4,7 +4,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Check, Crown, Sparkles, Zap, Heart } from "lucide-react";
+import { Check, Crown, Sparkles, Zap, Heart, Gift } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 
 export default function Premium() {
@@ -63,6 +63,39 @@ export default function Premium() {
           </p>
         </div>
 
+        {/* Launch Special Banner */}
+        <Card className="max-w-3xl mx-auto mb-8 border-primary/20 bg-gradient-to-r from-primary/5 to-primary/10" data-testid="card-launch-special">
+          <CardContent className="py-6">
+            <div className="flex items-start gap-4">
+              <div className="rounded-full bg-primary/20 p-3 flex-shrink-0">
+                <Gift className="w-6 h-6 text-primary" />
+              </div>
+              <div className="flex-1">
+                <h3 className="font-semibold text-lg mb-2 flex items-center gap-2">
+                  Launch Special: All Premium Features FREE Until February 2026!
+                </h3>
+                <p className="text-sm text-muted-foreground mb-3">
+                  As a thank you to our early users, enjoy unlimited access to all premium features including AI Mystery Dates, exclusive challenges, and unlimited collections at no cost until February 2026.
+                </p>
+                <div className="flex flex-wrap gap-2 text-xs">
+                  <Badge variant="secondary" className="bg-primary/10">
+                    <Sparkles className="w-3 h-3 mr-1" />
+                    Early Access
+                  </Badge>
+                  <Badge variant="secondary" className="bg-primary/10">
+                    <Heart className="w-3 h-3 mr-1" />
+                    Support Lovebirds
+                  </Badge>
+                  <Badge variant="secondary" className="bg-primary/10">
+                    <Crown className="w-3 h-3 mr-1" />
+                    Founder Benefits
+                  </Badge>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
         {/* Pricing Card */}
         <Card className="max-w-md mx-auto mb-12">
           <CardHeader className="text-center pb-8">
@@ -99,11 +132,11 @@ export default function Premium() {
               className="w-full h-12 text-lg"
               data-testid="button-subscribe-premium"
             >
-              {isLoading ? "Loading..." : "Subscribe Now"}
+              {isLoading ? "Loading..." : "Become an Early Supporter"}
             </Button>
 
             <p className="text-xs text-center text-muted-foreground">
-              Secure payment powered by Stripe
+              Support Lovebirds & lock in guaranteed access • Secure payment via Stripe
             </p>
           </CardContent>
         </Card>
