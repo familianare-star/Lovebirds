@@ -1,8 +1,10 @@
 import { Button } from "@/components/ui/button";
-import { Heart, MapPin, Calendar, Sparkles, ChevronRight } from "lucide-react";
+import { Heart, MapPin, Calendar, Sparkles, ChevronRight, Building2, Star, Trophy } from "lucide-react";
 import logoUrl from "@assets/generated_images/Lovebirds_heart_logo_transparent_3f490442.png";
 import { SEO } from "@/components/SEO";
 import { SocialFooter } from "@/components/social-footer";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 
 export default function Landing() {
   
@@ -113,24 +115,53 @@ export default function Landing() {
         </div>
       </div>
 
-      {/* CTA Section */}
-      <div className="bg-gradient-to-r from-primary/10 via-purple/10 to-orange/10 border-y border-border">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 text-center">
-          <h2 className="font-serif text-3xl md:text-4xl font-semibold mb-4">
-            Ready to Plan Your Next Date?
-          </h2>
-          <p className="text-lg text-muted-foreground mb-8 max-w-2xl mx-auto">
-            Join couples who are making every date night special
-          </p>
-          <Button
-            onClick={() => window.location.href = '/api/login'}
-            size="lg"
-            className="bg-gradient-to-r from-primary to-purple hover:from-primary/90 hover:to-purple/90"
-            data-testid="button-join-now"
-          >
-            Join Now
-          </Button>
-        </div>
+      {/* Partner CTA Section */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <Card className="bg-gradient-to-br from-primary/5 via-primary/10 to-primary/5 border-primary/20">
+          <CardContent className="p-6 sm:p-8">
+            <div className="flex flex-col sm:flex-row items-center gap-6">
+              <div className="flex-shrink-0">
+                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-primary/10 flex items-center justify-center">
+                  <Building2 className="w-8 h-8 sm:w-10 sm:h-10 text-primary" />
+                </div>
+              </div>
+              <div className="flex-1 text-center sm:text-left">
+                <h3 className="text-xl sm:text-2xl font-bold mb-2">
+                  Own a Date Spot or Experience?
+                </h3>
+                <p className="text-muted-foreground mb-4">
+                  Join our partner network and connect with couples looking for amazing experiences. 
+                  Get featured, increase bookings, and grow your business.
+                </p>
+                <div className="flex flex-wrap gap-2 justify-center sm:justify-start">
+                  <Badge variant="secondary" className="text-xs">
+                    <Star className="w-3 h-3 mr-1" />
+                    Featured Listings
+                  </Badge>
+                  <Badge variant="secondary" className="text-xs">
+                    <Trophy className="w-3 h-3 mr-1" />
+                    Increased Visibility
+                  </Badge>
+                  <Badge variant="secondary" className="text-xs">
+                    <Sparkles className="w-3 h-3 mr-1" />
+                    Promo Code System
+                  </Badge>
+                </div>
+              </div>
+              <div className="flex-shrink-0">
+                <Button
+                  onClick={() => window.location.href = '/api/login'}
+                  size="lg"
+                  className="w-full sm:w-auto"
+                  data-testid="button-become-partner-cta"
+                >
+                  <Building2 className="w-4 h-4 mr-2" />
+                  Become a Partner
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
       </div>
       
       <SocialFooter />
