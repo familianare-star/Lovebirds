@@ -64,10 +64,15 @@ export default function MysteryDatesPage() {
 
   const createMutation = useMutation({
     mutationFn: async (data: CreateMysteryDateForm) => {
+      const [datePart, timePart] = data.revealDate.split('T');
+      const [year, month, day] = datePart.split('-').map(Number);
+      const [hours, minutes] = timePart.split(':').map(Number);
+      const localDate = new Date(year, month - 1, day, hours, minutes);
+      
       const response = await apiRequest('POST', '/api/mystery-dates', {
         priceRange: data.priceRange,
         vibe: data.vibe,
-        revealDate: new Date(data.revealDate).toISOString(),
+        revealDate: localDate.toISOString(),
       });
 
       return response.json();
