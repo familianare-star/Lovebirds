@@ -150,7 +150,7 @@ export default function Landing() {
               </div>
               <div className="flex-shrink-0">
                 <Button
-                  onClick={() => window.location.href = '/api/login'}
+                  onClick={() => window.location.href = '/partners'}
                   size="lg"
                   className="w-full sm:w-auto"
                   data-testid="button-become-partner-cta"
