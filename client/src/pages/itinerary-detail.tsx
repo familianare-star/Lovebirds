@@ -38,10 +38,12 @@ export default function ItineraryDetailPage() {
     retry: false,
   });
 
-  const { data: stops = [] } = useQuery<ItineraryStop[]>({
+  const { data: stopsData = [] } = useQuery<ItineraryStop[]>({
     queryKey: ['/api/itineraries', itineraryId, 'stops'],
     enabled: !!itineraryId,
   });
+  
+  const stops = Array.isArray(stopsData) ? stopsData : [];
 
   const { data: activities = [] } = useQuery<Activity[]>({
     queryKey: ['/api/activities'],
