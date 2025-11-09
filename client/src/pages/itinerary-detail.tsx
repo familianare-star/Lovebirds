@@ -32,9 +32,10 @@ export default function ItineraryDetailPage() {
 
   const itineraryId = params?.id;
 
-  const { data: itinerary, isLoading: loadingItinerary } = useQuery<Itinerary>({
+  const { data: itinerary, isLoading: loadingItinerary, error: itineraryError } = useQuery<Itinerary>({
     queryKey: ['/api/itineraries', itineraryId],
     enabled: !!itineraryId,
+    retry: false,
   });
 
   const { data: stops = [] } = useQuery<ItineraryStop[]>({
@@ -163,7 +164,7 @@ export default function ItineraryDetailPage() {
     );
   }
 
-  if (!itinerary) {
+  if (itineraryError || (!loadingItinerary && !itinerary)) {
     return (
       <div className="container mx-auto p-6 max-w-7xl">
         <div className="flex items-center gap-2 mb-8">
@@ -178,8 +179,15 @@ export default function ItineraryDetailPage() {
         </div>
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-16">
-            <h3 className="text-xl font-semibold mb-2">Itinerary not found</h3>
-            <p className="text-muted-foreground">This itinerary may have been deleted.</p>
+            <h3 className="text-xl font-semibold mb-2">
+              {itineraryError ? "Access Denied" : "Itinerary not found"}
+            </h3>
+            <p className="text-muted-foreground">
+              {itineraryError 
+                ? "You don't have permission to view this itinerary."
+                : "This itinerary may have been deleted."
+              }
+            </p>
           </CardContent>
         </Card>
       </div>
