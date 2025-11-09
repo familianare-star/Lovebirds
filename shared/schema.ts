@@ -1350,11 +1350,12 @@ export const referralsRelations = relations(referrals, ({ one }) => ({
 export const mysteryDates = pgTable("mystery_dates", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
-  itineraryId: varchar("itinerary_id").notNull().references(() => itineraries.id, { onDelete: 'cascade' }),
+  itineraryId: varchar("itinerary_id").references(() => itineraries.id, { onDelete: 'cascade' }),
   revealDate: timestamp("reveal_date", { withTimezone: true, mode: 'string' }).notNull(), // When to reveal the mystery
   isRevealed: boolean("is_revealed").default(false).notNull(),
   revealedAt: timestamp("revealed_at", { withTimezone: true, mode: 'string' }),
   priceRange: varchar("price_range", { length: 20 }).notNull(), // '$20', '$50', '$100+'
+  vibe: varchar("vibe", { length: 50 }), // e.g., 'romantic', 'adventurous', 'relaxing'
   createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow(),
 });
 

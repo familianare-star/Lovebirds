@@ -3705,16 +3705,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(403).json({ message: "Premium subscription required" });
       }
 
-      const itinerary = await storage.createItinerary({
-        userId,
-        title: 'Mystery Date',
-        description: 'A surprise date created just for you!',
-      });
-
       const mysteryDate = await storage.createMysteryDate({
         userId,
-        itineraryId: itinerary.id,
         priceRange: req.body.priceRange,
+        vibe: req.body.vibe,
         revealDate: req.body.revealDate,
         isRevealed: false,
       });
@@ -3728,8 +3722,71 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/mystery-dates/:id/reveal', isAuthenticated, async (req: any, res) => {
     try {
-      const mysteryDate = await storage.revealMysteryDate(req.params.id);
-      res.json(mysteryDate);
+      const userId = req.user.claims.sub;
+      const mysteryDate = await storage.getMysteryDate(req.params.id);
+      
+      if (!mysteryDate || mysteryDate.userId !== userId) {
+        return res.status(404).json({ message: "Mystery date not found" });
+      }
+
+      if (mysteryDate.itineraryId) {
+        const itinerary = await storage.getItinerary(mysteryDate.itineraryId);
+        return res.json({ ...mysteryDate, itinerary });
+      }
+
+      console.log('Generating AI itinerary for mystery date:', mysteryDate.id);
+      
+      const activities = await storage.getActivities();
+      const shuffled = activities.sort(() => Math.random() - 0.5).slice(0, 15);
+      
+      console.log(`Found ${shuffled.length} activities for AI generation`);
+      
+      if (shuffled.length < 3) {
+        return res.status(422).json({ message: 'Not enough activities available' });
+      }
+
+      const aiPlan = await aiService.generateMysteryDateItinerary(
+        { priceRange: mysteryDate.priceRange, vibe: mysteryDate.vibe || 'romantic' },
+        shuffled
+      );
+      
+      console.log('AI generated itinerary:', aiPlan.title);
+
+      const validActivityIds = new Set(shuffled.map(a => a.id));
+      const validStops = aiPlan.stops.filter(stop => validActivityIds.has(stop.activityId));
+      
+      console.log(`AI suggested ${aiPlan.stops.length} stops, ${validStops.length} are valid`);
+      
+      if (validStops.length < 3) {
+        console.error('Not enough valid stops from AI, using fallback');
+        const fallbackStops = shuffled.slice(0, 3).map((activity, index) => ({
+          activityId: activity.id,
+          notes: undefined,
+          sortOrder: index,
+        }));
+        validStops.length = 0;
+        validStops.push(...fallbackStops);
+      }
+
+      const itinerary = await storage.createItinerary({
+        userId,
+        title: aiPlan.title || 'Surprise Date Adventure',
+        description: aiPlan.description || 'A romantic date planned just for you!',
+      });
+
+      for (const stop of validStops) {
+        await storage.createItineraryStop({
+          itineraryId: itinerary.id,
+          activityId: stop.activityId,
+          notes: stop.notes,
+          sortOrder: stop.sortOrder,
+        });
+      }
+
+      const updatedMysteryDate = await storage.updateMysteryDateItinerary(mysteryDate.id, itinerary.id);
+      const fullItinerary = await storage.getItinerary(itinerary.id);
+
+      res.json({ ...updatedMysteryDate, itinerary: fullItinerary });
     } catch (error) {
       console.error("Error revealing mystery date:", error);
       res.status(500).json({ message: "Failed to reveal mystery date" });

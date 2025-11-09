@@ -232,3 +232,79 @@ Only include IDs of activities that match the user's location preference!`;
     throw new Error('Failed to generate chatbot response');
   }
 }
+
+export async function generateMysteryDateItinerary(
+  preferences: {
+    priceRange: string;
+    vibe: string;
+  },
+  availableActivities: any[]
+): Promise<{
+  title: string;
+  description: string;
+  stops: { activityId: string; notes?: string; sortOrder: number }[];
+}> {
+  try {
+    const activitiesInfo = availableActivities.map(a => ({
+      id: a.id,
+      title: a.title,
+      description: a.description.substring(0, 150),
+      location: a.location,
+      priceRange: a.priceRange,
+      duration: a.duration,
+    }));
+
+    const prompt = `Create a romantic surprise date itinerary based on these preferences:
+- Budget: ${preferences.priceRange}
+- Vibe: ${preferences.vibe}
+
+Available activities to choose from:
+${JSON.stringify(activitiesInfo, null, 2)}
+
+Create a cohesive 3-5 stop date itinerary that flows naturally (e.g., dinner → dessert → activity → nightcap).
+Pick activities that match the vibe and budget.
+
+Respond in JSON format:
+{
+  "title": "Creative romantic title for this date (e.g., 'Sunset Romance Adventure')",
+  "description": "2-3 sentence overview of the date experience",
+  "stops": [
+    {
+      "activityId": "actual activity ID from the list",
+      "notes": "Brief note about why this fits the sequence (optional)",
+      "sortOrder": 0
+    }
+  ]
+}
+
+IMPORTANT: Only use activityId values from the provided list. Create 3-5 stops in logical sequence.`;
+
+    const response = await openai.chat.completions.create({
+      model: 'gpt-4o-mini',
+      messages: [{ role: 'user', content: prompt }],
+      temperature: 0.9,
+      response_format: { type: 'json_object' },
+      max_tokens: 1000,
+    });
+
+    const content = response.choices[0]?.message?.content || '{}';
+    const result = JSON.parse(content);
+
+    if (!result.title || !result.description || !result.stops || !Array.isArray(result.stops)) {
+      throw new Error('Invalid AI response format');
+    }
+
+    return {
+      title: result.title,
+      description: result.description,
+      stops: result.stops.map((stop: any, index: number) => ({
+        activityId: stop.activityId,
+        notes: stop.notes,
+        sortOrder: index,
+      })),
+    };
+  } catch (error) {
+    console.error('Mystery date itinerary generation error:', error);
+    throw new Error('Failed to generate mystery date itinerary');
+  }
+}

@@ -340,6 +340,7 @@ export interface IStorage {
   getMysteryDate(id: string): Promise<MysteryDate | undefined>;
   createMysteryDate(mysteryDate: InsertMysteryDate): Promise<MysteryDate>;
   revealMysteryDate(id: string): Promise<MysteryDate | undefined>;
+  updateMysteryDateItinerary(id: string, itineraryId: string): Promise<MysteryDate | undefined>;
 
   // Notification operations
   getNotificationsByUserId(userId: string): Promise<Notification[]>;
@@ -1892,6 +1893,19 @@ export class DatabaseStorage implements IStorage {
     const [result] = await db
       .update(mysteryDates)
       .set({
+        isRevealed: true,
+        revealedAt: new Date().toISOString(),
+      })
+      .where(eq(mysteryDates.id, id))
+      .returning();
+    return result;
+  }
+
+  async updateMysteryDateItinerary(id: string, itineraryId: string): Promise<MysteryDate | undefined> {
+    const [result] = await db
+      .update(mysteryDates)
+      .set({
+        itineraryId,
         isRevealed: true,
         revealedAt: new Date().toISOString(),
       })
