@@ -153,7 +153,7 @@ export default function ItinerariesPage() {
             <Card 
               key={itinerary.id} 
               className="hover-elevate cursor-pointer"
-              onClick={() => setLocation(`/itinerary/${itinerary.id}`)}
+              onClick={() => setLocation(`/itineraries/${itinerary.id}`)}
               data-testid={`card-itinerary-${itinerary.id}`}
             >
               <CardHeader>

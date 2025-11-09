@@ -42,6 +42,7 @@ import AdminGifts from "@/pages/admin-gifts";
 import BecomePartner from "@/pages/become-partner";
 import MyCollections from "@/pages/my-collections";
 import Itineraries from "@/pages/itineraries";
+import ItineraryDetail from "@/pages/itinerary-detail";
 import MysteryDates from "@/pages/mystery-dates";
 import { AIChatbot } from "@/components/ai-chatbot";
 
@@ -83,6 +84,7 @@ function Router() {
           <Route path="/favorites" component={Favorites} />
           <Route path="/wishlist" component={Wishlist} />
           <Route path="/my-collections" component={MyCollections} />
+          <Route path="/itineraries/:id" component={ItineraryDetail} />
           <Route path="/itineraries" component={Itineraries} />
           <Route path="/mystery-dates" component={MysteryDates} />
           <Route path="/rewards" component={Rewards} />
