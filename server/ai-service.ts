@@ -175,6 +175,11 @@ Return insights as a JSON array of strings, each insight being concise (1-2 sent
   }
 }
 
+const chatbotResponseSchema = z.object({
+  message: z.string(),
+  recommendedActivityIds: z.array(z.string()).optional(),
+});
+
 export async function chatbotAssistant(
   userMessage: string,
   activities: any[]
@@ -197,7 +202,7 @@ Your role:
 - Help users find perfect date activities based on their preferences
 - Be warm, enthusiastic, and romantic but not overly cheesy
 - Ask clarifying questions when needed (budget, location, interests, time)
-- Recommend 2-3 specific activities from the available options
+- ALWAYS recommend 2-3 specific activities from the available options when the user asks about date ideas
 - Keep responses concise (2-3 sentences max)
 
 CRITICAL LOCATION RULE:
@@ -210,8 +215,15 @@ CRITICAL LOCATION RULE:
 Available activities:
 ${JSON.stringify(activitiesSummary, null, 2)}
 
-When recommending activities, return activity IDs in your response like this: [ACTIVITIES: id1, id2, id3]
-Only include IDs of activities that match the user's location preference!`;
+IMPORTANT: Respond in JSON format with this structure:
+{
+  "message": "your friendly response text here",
+  "recommendedActivityIds": ["activity-id-1", "activity-id-2", "activity-id-3"]
+}
+
+- Include "recommendedActivityIds" array with 2-3 activity IDs when suggesting activities
+- If you need to ask for more information (like location), set "recommendedActivityIds" to an empty array []
+- Only include IDs of activities that match the user's location preference!`;
 
     const response = await openai.chat.completions.create({
       model: 'gpt-4o-mini',
@@ -221,27 +233,108 @@ Only include IDs of activities that match the user's location preference!`;
       ],
       temperature: 0.8,
       max_tokens: 500,
+      response_format: { type: 'json_object' },
     });
 
-    const aiResponse = response.choices[0]?.message?.content || 'Sorry, I could not generate a response.';
+    const aiResponse = response.choices[0]?.message?.content || '{"message": "Sorry, I could not generate a response."}';
+    const parsed = chatbotResponseSchema.parse(JSON.parse(aiResponse));
     
-    const activityIdMatch = aiResponse.match(/\[ACTIVITIES:\s*([^\]]+)\]/);
-    let recommendedActivityIds: string[] | undefined;
-    let cleanResponse = aiResponse;
+    let { recommendedActivityIds } = parsed;
+    const initialCount = recommendedActivityIds?.length || 0;
 
-    if (activityIdMatch) {
-      recommendedActivityIds = activityIdMatch[1].split(',').map(id => id.trim());
-      cleanResponse = aiResponse.replace(/\[ACTIVITIES:\s*[^\]]+\]/, '').trim();
+    const locationMatch = extractLocation(userMessage);
+    if (recommendedActivityIds && recommendedActivityIds.length > 0 && locationMatch) {
+      const before = recommendedActivityIds.length;
+      recommendedActivityIds = recommendedActivityIds.filter(id => {
+        const activity = activities.find(a => a.id === id);
+        return activity && activity.location && activity.location.toLowerCase().includes(locationMatch);
+      });
+      console.log(`[Chatbot] Location filter (${locationMatch}): ${before} -> ${recommendedActivityIds.length} activities`);
+    }
+
+    if (!recommendedActivityIds || recommendedActivityIds.length === 0) {
+      console.log(`[Chatbot] Using fallback selection. Initial AI count: ${initialCount}, Location: ${locationMatch || 'none'}`);
+      recommendedActivityIds = fallbackActivitySelection(userMessage, activities);
+      console.log(`[Chatbot] Fallback returned ${recommendedActivityIds?.length || 0} activities`);
     }
 
     return {
-      response: cleanResponse,
+      response: parsed.message,
       recommendedActivityIds
     };
   } catch (error) {
     console.error('Chatbot assistant error:', error);
     throw new Error('Failed to generate chatbot response');
   }
+}
+
+function extractLocation(userMessage: string): string {
+  const messageLower = userMessage.toLowerCase();
+  
+  const locationKeywords = [
+    'cincinnati', 'ohio', 'oh', 
+    'california', 'ca', 'san diego', 'san francisco', 'sf', 'los angeles', 'la', 'napa', 'temecula',
+    'texas', 'tx', 'dallas', 'houston', 'austin', 'san antonio',
+    'washington', 'wa', 'seattle', 
+    'oregon', 'or', 'portland',
+    'new york', 'ny', 'nyc', 'manhattan', 'brooklyn',
+    'illinois', 'il', 'chicago',
+    'florida', 'fl', 'miami', 'orlando', 'tampa',
+    'colorado', 'co', 'denver', 'boulder',
+    'massachusetts', 'ma', 'boston',
+    'pennsylvania', 'pa', 'philadelphia', 'pittsburgh',
+    'arizona', 'az', 'phoenix', 'scottsdale',
+    'nevada', 'nv', 'las vegas', 'vegas',
+    'indiana', 'in', 'indianapolis'
+  ];
+  
+  for (const keyword of locationKeywords) {
+    if (messageLower.includes(keyword)) {
+      return keyword;
+    }
+  }
+  
+  return '';
+}
+
+function fallbackActivitySelection(userMessage: string, activities: any[]): string[] | undefined {
+  const messageLower = userMessage.toLowerCase();
+  const locationMatch = extractLocation(userMessage);
+  
+  let filtered = activities;
+  if (locationMatch) {
+    filtered = activities.filter(a => 
+      a.location && a.location.toLowerCase().includes(locationMatch)
+    );
+    console.log(`[Fallback] Location match '${locationMatch}': found ${filtered.length}/${activities.length} activities`);
+    
+    if (filtered.length === 0) {
+      console.log('[Fallback] No activities found for specified location - returning undefined to avoid wrong recommendations');
+      return undefined;
+    }
+  }
+  
+  if (messageLower.includes('romantic') || messageLower.includes('date')) {
+    const romantic = filtered.filter(a => 
+      a.category.name && a.category.name.toLowerCase().includes('romantic')
+    );
+    if (romantic.length >= 2) {
+      console.log(`[Fallback] Returning ${Math.min(3, romantic.length)} romantic activities`);
+      return romantic.slice(0, 3).map(a => a.id);
+    }
+  }
+  
+  if (filtered.length >= 3) {
+    console.log(`[Fallback] Returning ${Math.min(3, filtered.length)} general activities`);
+    return filtered.slice(0, 3).map(a => a.id);
+  }
+  
+  if (filtered.length > 0 && !locationMatch) {
+    console.log(`[Fallback] Returning ${filtered.length} activities (no location specified)`);
+    return filtered.slice(0, Math.min(3, filtered.length)).map(a => a.id);
+  }
+  
+  return undefined;
 }
 
 export async function generateMysteryDateItinerary(
