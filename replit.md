@@ -21,10 +21,10 @@ The frontend utilizes React with TypeScript, Vite, and shadcn/ui components buil
   - **AI Analytics Insights**: Generates insights for the admin dashboard.
   - **AI Description Enhancer**: Improves activity descriptions.
 - **Gamification & Engagement**: Includes a points system, streaks, challenges, achievement badges, and a rewards dashboard.
-- **Itinerary Builder**: Allows users to create multi-stop date itineraries.
-- **Premium Subscription**: A Stripe-powered tier ($9.99/month) unlocks exclusive features.
+- **Itinerary Builder**: Allows users to create multi-stop date itineraries. Accessible via navigation menu at `/itineraries`.
+- **Premium Subscription**: A Stripe-powered tier ($9.99/month) unlocks exclusive features. **Launch Strategy**: All premium features are free for all users until February 1, 2026 to build user base before pre-Valentine's paywall activation. Implemented server-side via `isUserPremium()` check.
 - **Referral Program**: Users earn rewards through unique referral codes.
-- **Mystery Date Generator**: A premium, AI-powered feature for surprise dates.
+- **Mystery Date Generator**: A premium feature for AI-powered surprise dates. Accessible via navigation menu at `/mystery-dates`. Allows users to create mystery dates with configurable reveal times, budget ranges, and date vibes. Features countdown timers, manual reveal functionality, and locked/revealed states.
 - **Push Notifications**: System for reminders and updates.
 - **SEO & Analytics**: Dynamic meta tags, Open Graph, Schema.org, and Google Analytics 4.
 - **Admin Features**: CRUD for content, filter metadata, user suggestion moderation, CRM, database seeding, payout management, and package management UI.
@@ -64,6 +64,7 @@ The frontend utilizes React with TypeScript, Vite, and shadcn/ui components buil
 - **UI Component System**: `shadcn/ui` on `Radix UI` primitives with `Tailwind CSS`.
 - **Responsive Design**: Mobile-first approach.
 - **Geocoding**: OpenStreetMap Nominatim API with memoization caching.
+- **Timestamp Handling**: All timestamp columns use `{ mode: 'string' }` in Drizzle schema for consistency between frontend and backend. Timestamps are serialized as ISO strings across the API boundary.
 
 ## External Dependencies
 
