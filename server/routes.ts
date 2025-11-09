@@ -3530,6 +3530,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Itinerary Stops
+  app.get('/api/itineraries/:itineraryId/stops', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const itinerary = await storage.getItinerary(req.params.itineraryId);
+      if (!itinerary) {
+        return res.status(404).json({ message: "Itinerary not found" });
+      }
+      if (itinerary.userId !== userId && !itinerary.isPublic) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const stops = await storage.getItineraryStops(req.params.itineraryId);
+      res.json(stops);
+    } catch (error) {
+      console.error("Error fetching itinerary stops:", error);
+      res.status(500).json({ message: "Failed to fetch stops" });
+    }
+  });
+
   app.post('/api/itineraries/:itineraryId/stops', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
