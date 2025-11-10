@@ -37,8 +37,8 @@ export function getSession() {
     proxy: true, // Required for Replit's TLS proxy to properly handle secure cookies
     cookie: {
       httpOnly: true,
-      secure: 'auto', // Auto-detect based on req.secure or x-forwarded-proto header
-      sameSite: 'lax',
+      secure: true, // Always use secure cookies (HTTPS)
+      sameSite: 'none', // Required for cookies to work in Replit's iframe environment
       maxAge: sessionTtl,
     },
   });
