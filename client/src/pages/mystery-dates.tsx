@@ -69,8 +69,13 @@ export default function MysteryDatesPage() {
     },
   });
 
-  const { data: mysteryDates = [] } = useQuery<MysteryDateWithItinerary[]>({
+  const { data: user } = useQuery({
+    queryKey: ['/api/auth/user'],
+  });
+
+  const { data: mysteryDates = [], isLoading } = useQuery<MysteryDateWithItinerary[]>({
     queryKey: ['/api/mystery-dates'],
+    enabled: !!user,
   });
 
   const createMutation = useMutation({
@@ -196,6 +201,36 @@ export default function MysteryDatesPage() {
       </div>
     );
   };
+
+  if (!user) {
+    return (
+      <div className="container mx-auto p-6 max-w-7xl">
+        <Card className="max-w-md mx-auto mt-20" data-testid="card-login-required">
+          <CardHeader>
+            <div className="flex items-center gap-3 mb-2">
+              <Sparkles className="h-8 w-8 text-primary" />
+              <CardTitle>Mystery Dates</CardTitle>
+            </div>
+            <CardDescription>
+              AI-powered surprise date experiences
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-muted-foreground">
+              Sign in to create personalized mystery dates powered by AI.
+            </p>
+            <Button 
+              onClick={() => window.location.href = '/api/login'}
+              className="w-full"
+              data-testid="button-login-mystery-dates"
+            >
+              Sign In to Continue
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="container mx-auto p-6 max-w-7xl">
