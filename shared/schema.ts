@@ -38,6 +38,9 @@ export const users = pgTable("users", {
   isAdmin: boolean("is_admin").default(false).notNull(),
   isBusiness: boolean("is_business").default(false).notNull(),
   wishlistShareToken: varchar("wishlist_share_token").unique().default(sql`gen_random_uuid()`),
+  isActive: boolean("is_active").default(true).notNull(),
+  deactivatedAt: timestamp("deactivated_at", { mode: 'string' }),
+  suspendedAt: timestamp("suspended_at", { mode: 'string' }),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
