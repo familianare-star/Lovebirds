@@ -384,7 +384,7 @@ export const gifts = pgTable("gifts", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   name: varchar("name", { length: 200 }).notNull(),
   description: text("description").notNull(),
-  price: integer("price").notNull(), // Price in cents
+  price: integer("price"), // Price in cents (optional)
   imageUrl: varchar("image_url", { length: 500 }),
   affiliateLink: varchar("affiliate_link", { length: 500 }), // Optional affiliate purchase link
   category: varchar("category", { length: 100 }).notNull(), // e.g., "Jewelry", "Flowers", "Chocolates"

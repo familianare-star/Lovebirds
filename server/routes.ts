@@ -1127,6 +1127,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Gift image upload endpoint
+  app.post('/api/upload/gift-image', isAuthenticated, isAdmin, async (req, res) => {
+    const objectStorageService = new ObjectStorageService();
+    try {
+      const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+      res.json({ uploadURL });
+    } catch (error) {
+      console.error("Error generating gift image upload URL:", error);
+      res.status(500).json({ message: "Failed to generate upload URL" });
+    }
+  });
+
   app.post('/api/admin/gifts', isAuthenticated, isAdmin, async (req, res) => {
     try {
       const data = insertGiftSchema.parse(req.body);

@@ -13,14 +13,14 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertGiftSchema, type Gift } from "@shared/schema";
 import { z } from "zod";
-import { Plus, Pencil, Trash2, ExternalLink } from "lucide-react";
+import { Plus, Pencil, Trash2, ExternalLink, Upload, X } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 const formSchema = insertGiftSchema.extend({
-  price: z.number().min(1, "Price must be at least $0.01"),
+  price: z.number().optional().nullable(),
 }).transform((data) => ({
   ...data,
-  price: Math.round(data.price * 100),
+  price: data.price ? Math.round(data.price * 100) : null,
 }));
 
 type FormValues = z.infer<typeof formSchema>;
@@ -28,6 +28,8 @@ type FormValues = z.infer<typeof formSchema>;
 export default function AdminGifts() {
   const [editingGift, setEditingGift] = useState<Gift | null>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [uploadedImageUrl, setUploadedImageUrl] = useState<string>("");
+  const [isUploading, setIsUploading] = useState(false);
   const { toast } = useToast();
 
   const { data: gifts = [], isLoading, error } = useQuery<Gift[]>({
@@ -39,7 +41,7 @@ export default function AdminGifts() {
     defaultValues: {
       name: "",
       description: "",
-      price: 0,
+      price: null,
       imageUrl: "",
       affiliateLink: "",
       category: "",
@@ -47,6 +49,58 @@ export default function AdminGifts() {
       isActive: true,
     },
   });
+
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      toast({
+        title: "Invalid file",
+        description: "Please upload an image file",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsUploading(true);
+
+    try {
+      const response = await apiRequest("POST", "/api/upload/gift-image", {});
+      const { uploadURL } = await response.json() as { uploadURL: string };
+
+      const uploadResponse = await fetch(uploadURL, {
+        method: "PUT",
+        body: file,
+        headers: {
+          "Content-Type": file.type,
+        },
+      });
+
+      if (!uploadResponse.ok) {
+        throw new Error("Failed to upload image");
+      }
+
+      const imageURL = uploadResponse.url.split("?")[0];
+
+      setUploadedImageUrl(imageURL);
+      form.setValue('imageUrl', imageURL);
+      toast({ title: "Image uploaded successfully" });
+    } catch (error) {
+      toast({
+        title: "Upload failed",
+        description: "Failed to upload image. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const handleRemoveImage = () => {
+    setUploadedImageUrl("");
+    form.setValue('imageUrl', "");
+  };
 
   const createMutation = useMutation({
     mutationFn: async (data: FormValues) => {
@@ -120,10 +174,11 @@ export default function AdminGifts() {
 
   const handleEdit = (gift: Gift) => {
     setEditingGift(gift);
+    setUploadedImageUrl(gift.imageUrl || "");
     form.reset({
       name: gift.name,
       description: gift.description,
-      price: gift.price / 100,
+      price: gift.price ? gift.price / 100 : null,
       imageUrl: gift.imageUrl || "",
       affiliateLink: gift.affiliateLink || "",
       category: gift.category,
@@ -142,6 +197,7 @@ export default function AdminGifts() {
   const handleDialogClose = () => {
     setDialogOpen(false);
     setEditingGift(null);
+    setUploadedImageUrl("");
     form.reset();
   };
 
@@ -225,14 +281,14 @@ export default function AdminGifts() {
                     name="price"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Price (USD)</FormLabel>
+                        <FormLabel>Price (USD) - Optional</FormLabel>
                         <FormControl>
                           <Input
                             type="number"
                             step="0.01"
-                            {...field}
-                            onChange={(e) => field.onChange(parseFloat(e.target.value))}
-                            placeholder="49.99"
+                            value={field.value ?? ""}
+                            onChange={(e) => field.onChange(e.target.value ? parseFloat(e.target.value) : null)}
+                            placeholder="49.99 (optional)"
                             data-testid="input-gift-price"
                           />
                         </FormControl>
@@ -266,19 +322,69 @@ export default function AdminGifts() {
                     )}
                   />
                 </div>
-                <FormField
-                  control={form.control}
-                  name="imageUrl"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Image URL</FormLabel>
-                      <FormControl>
-                        <Input {...field} value={field.value || ""} placeholder="https://..." data-testid="input-gift-image" />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
+                <div className="space-y-4">
+                  <FormLabel>Gift Image</FormLabel>
+                  
+                  {uploadedImageUrl && (
+                    <div className="relative inline-block">
+                      <img
+                        src={uploadedImageUrl}
+                        alt="Gift preview"
+                        className="w-32 h-32 object-cover rounded border"
+                      />
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="icon"
+                        className="absolute -top-2 -right-2 h-6 w-6"
+                        onClick={handleRemoveImage}
+                        data-testid="button-remove-image"
+                      >
+                        <X className="w-4 h-4" />
+                      </Button>
+                    </div>
                   )}
-                />
+                  
+                  <div className="flex gap-2">
+                    <div className="flex-1">
+                      <Input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleImageUpload}
+                        disabled={isUploading}
+                        className="cursor-pointer"
+                        data-testid="input-gift-image-file"
+                      />
+                      {isUploading && (
+                        <p className="text-xs text-muted-foreground mt-1">Uploading...</p>
+                      )}
+                    </div>
+                  </div>
+                  
+                  <div className="text-xs text-muted-foreground text-center">OR</div>
+                  
+                  <FormField
+                    control={form.control}
+                    name="imageUrl"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormControl>
+                          <Input
+                            {...field}
+                            value={field.value || ""}
+                            placeholder="Or paste image URL (https://...)"
+                            data-testid="input-gift-image-url"
+                            onChange={(e) => {
+                              field.onChange(e);
+                              setUploadedImageUrl(e.target.value);
+                            }}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                </div>
                 <FormField
                   control={form.control}
                   name="affiliateLink"
@@ -362,7 +468,10 @@ export default function AdminGifts() {
                         <span className="text-xs bg-muted text-muted-foreground px-2 py-1 rounded">Inactive</span>
                       )}
                     </div>
-                    <CardDescription>{gift.category} • ${(gift.price / 100).toFixed(2)}</CardDescription>
+                    <CardDescription>
+                      {gift.category}
+                      {gift.price && ` • $${(gift.price / 100).toFixed(2)}`}
+                    </CardDescription>
                   </div>
                   <div className="flex gap-2">
                     <Button variant="ghost" size="icon" onClick={() => handleEdit(gift)} data-testid={`button-edit-gift-${gift.id}`}>
