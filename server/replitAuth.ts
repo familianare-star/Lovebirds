@@ -258,25 +258,46 @@ export const isAuthenticated: RequestHandler = async (req, res, next) => {
   }
 
   const now = Math.floor(Date.now() / 1000);
-  if (now <= user.expires_at) {
-    return next();
+  const tokenValid = now <= user.expires_at;
+  
+  if (!tokenValid) {
+    const refreshToken = user.refresh_token;
+    if (!refreshToken) {
+      res.status(401).json({ message: "Unauthorized" });
+      return;
+    }
+
+    try {
+      const config = await getOidcConfig();
+      const tokenResponse = await client.refreshTokenGrant(config, refreshToken);
+      updateUserSession(user, tokenResponse);
+    } catch (error) {
+      res.status(401).json({ message: "Unauthorized" });
+      return;
+    }
   }
 
-  const refreshToken = user.refresh_token;
-  if (!refreshToken) {
-    res.status(401).json({ message: "Unauthorized" });
-    return;
+  if (user.claims?.sub) {
+    const dbUser = await storage.getUser(user.claims.sub);
+    if (dbUser) {
+      if (!dbUser.isActive) {
+        console.log('[Auth Check] FAILED - User account is deactivated');
+        req.logout((err) => {
+          if (err) console.error('Logout error:', err);
+        });
+        return res.status(403).json({ message: "Account deactivated. Please contact support." });
+      }
+      if (dbUser.suspendedAt) {
+        console.log('[Auth Check] FAILED - User account is suspended');
+        req.logout((err) => {
+          if (err) console.error('Logout error:', err);
+        });
+        return res.status(403).json({ message: "Account suspended. Please contact support." });
+      }
+    }
   }
 
-  try {
-    const config = await getOidcConfig();
-    const tokenResponse = await client.refreshTokenGrant(config, refreshToken);
-    updateUserSession(user, tokenResponse);
-    return next();
-  } catch (error) {
-    res.status(401).json({ message: "Unauthorized" });
-    return;
-  }
+  return next();
 };
 
 export const isAdmin: RequestHandler = async (req, res, next) => {
