@@ -34,73 +34,73 @@ export default function Partners() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedTier, setSelectedTier] = useState<PartnershipTier | null>(null);
   const [isRedirectingToCheckout, setIsRedirectingToCheckout] = useState(false);
+  const [showBusinessInfoForm, setShowBusinessInfoForm] = useState(false);
+  const [onboardingToken, setOnboardingToken] = useState<string | null>(null);
 
   // Fetch partnership tiers from API
   const { data: partnershipTiers = [], isLoading: tiersLoading } = useQuery<PartnershipTier[]>({
     queryKey: ["/api/partner-tiers"],
   });
 
-  // Fetch current user to check authentication
-  const { data: user } = useQuery<any>({
-    queryKey: ["/api/auth/user"],
-    retry: false,
-  });
-
-  // Resume checkout after login if there's a pending tier
-  useEffect(() => {
-    const pendingTierId = sessionStorage.getItem('pendingPartnerTier');
-    
-    if (pendingTierId && user && partnershipTiers.length > 0) {
-      // Clear the flag
-      sessionStorage.removeItem('pendingPartnerTier');
-      
-      // Find the tier
-      const tier = partnershipTiers.find(t => t.id === pendingTierId);
-      if (tier) {
-        // Automatically trigger the checkout
-        handleTierSelection(tier);
-      }
-    }
-  }, [user, partnershipTiers]);
-
   const handleTierSelection = async (tier: PartnershipTier) => {
     setSelectedTier(tier);
     
-    // If it's a paid tier (flat pricing with amount), redirect to Stripe checkout
+    // If it's a paid tier (flat pricing with amount), show business info form first
     if (tier.priceType === 'flat' && tier.priceAmount) {
-      // Check if user is authenticated
-      if (!user) {
-        toast({
-          title: "Login required",
-          description: "Please sign in to continue with partner registration. You'll be redirected back here after login.",
-        });
-        // Store the selected tier in session storage so we can resume after login
-        sessionStorage.setItem('pendingPartnerTier', tier.id);
-        // Redirect to login with returnTo parameter - passport will redirect back to /partners
-        window.location.href = '/api/login?returnTo=/partners';
-        return;
-      }
-
-      setIsRedirectingToCheckout(true);
-      try {
-        const response = await apiRequest("POST", "/api/partner/checkout", { tierId: tier.id });
-        const data = await response.json();
-        if (data.url) {
-          window.location.href = data.url;
-        } else {
-          throw new Error("No checkout URL received");
-        }
-      } catch (error: any) {
-        toast({
-          title: "Checkout error",
-          description: error?.message || "Failed to start checkout process",
-          variant: "destructive",
-        });
-        setIsRedirectingToCheckout(false);
-      }
+      setShowBusinessInfoForm(true);
+      // Scroll to form
+      setTimeout(() => {
+        document.getElementById("business-info-form")?.scrollIntoView({ behavior: "smooth" });
+      }, 100);
     } else {
       // For custom/rev_share tiers, scroll to contact form
       document.getElementById("partner-form")?.scrollIntoView({ behavior: "smooth" });
+    }
+  };
+
+  const handleBusinessInfoSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (isSubmitting || !selectedTier) {
+      return;
+    }
+    
+    setIsSubmitting(true);
+    setIsRedirectingToCheckout(true);
+    
+    try {
+      // STEP 1: Create onboarding session
+      const startResponse = await apiRequest("POST", "/api/partner/start", {
+        tierId: selectedTier.id,
+        businessName: formData.businessName,
+        contactName: formData.contactName,
+        contactEmail: formData.email,
+        contactPhone: formData.phone,
+        businessType: formData.businessType,
+        location: formData.location,
+        website: formData.website,
+      });
+      const { token } = await startResponse.json();
+      setOnboardingToken(token);
+      
+      // STEP 2: Create Stripe checkout session
+      const checkoutResponse = await apiRequest("POST", "/api/partner/checkout", { token });
+      const { url } = await checkoutResponse.json();
+      
+      if (url) {
+        // Redirect to Stripe checkout
+        window.location.href = url;
+      } else {
+        throw new Error("No checkout URL received");
+      }
+    } catch (error: any) {
+      toast({
+        title: "Checkout error",
+        description: error?.message || "Failed to start checkout process",
+        variant: "destructive",
+      });
+      setIsRedirectingToCheckout(false);
+      setIsSubmitting(false);
     }
   };
 
@@ -345,6 +345,128 @@ export default function Partners() {
           )}
         </div>
       </div>
+
+      {/* Business Info Form - Shown for paid tier selection */}
+      {showBusinessInfoForm && selectedTier && selectedTier.priceType === 'flat' && (
+        <div id="business-info-form" className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
+          <div className="text-center mb-8">
+            <h2 className="font-serif text-3xl font-semibold mb-4">Business Information</h2>
+            <p className="text-lg text-muted-foreground">
+              Tell us about your business to continue with {selectedTier.name} 
+            </p>
+          </div>
+
+          <Card className="p-8">
+            <form onSubmit={handleBusinessInfoSubmit} className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                  <Label htmlFor="businessName">Business Name *</Label>
+                  <Input
+                    id="businessName"
+                    required
+                    value={formData.businessName}
+                    onChange={(e) => setFormData({ ...formData, businessName: e.target.value })}
+                    data-testid="input-business-name"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="contactName">Contact Name *</Label>
+                  <Input
+                    id="contactName"
+                    required
+                    value={formData.contactName}
+                    onChange={(e) => setFormData({ ...formData, contactName: e.target.value })}
+                    data-testid="input-contact-name"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                  <Label htmlFor="email">Email *</Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    required
+                    value={formData.email}
+                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                    data-testid="input-email"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="phone">Phone</Label>
+                  <Input
+                    id="phone"
+                    type="tel"
+                    value={formData.phone}
+                    onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                    data-testid="input-phone"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                  <Label htmlFor="businessType">Business Type *</Label>
+                  <Input
+                    id="businessType"
+                    required
+                    placeholder="e.g., Restaurant, Activity Center"
+                    value={formData.businessType}
+                    onChange={(e) => setFormData({ ...formData, businessType: e.target.value })}
+                    data-testid="input-business-type"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="location">Location *</Label>
+                  <Input
+                    id="location"
+                    required
+                    placeholder="City, State"
+                    value={formData.location}
+                    onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+                    data-testid="input-location"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <Label htmlFor="website">Website</Label>
+                <Input
+                  id="website"
+                  type="url"
+                  placeholder="https://yourwebsite.com"
+                  value={formData.website}
+                  onChange={(e) => setFormData({ ...formData, website: e.target.value })}
+                  data-testid="input-website"
+                />
+              </div>
+
+              <div className="flex gap-4">
+                <Button 
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setShowBusinessInfoForm(false);
+                    setSelectedTier(null);
+                  }}
+                  className="flex-1"
+                >
+                  Back
+                </Button>
+                <Button 
+                  type="submit" 
+                  className="flex-1" 
+                  disabled={isSubmitting || isRedirectingToCheckout}
+                  data-testid="button-continue-to-payment"
+                >
+                  {isRedirectingToCheckout ? "Redirecting..." : "Continue to Payment"}
+                </Button>
+              </div>
+            </form>
+          </Card>
+        </div>
+      )}
 
       {/* Contact Form - Only shown for custom/rev_share tiers */}
       {!submitted && selectedTier && selectedTier.priceType !== 'flat' ? (

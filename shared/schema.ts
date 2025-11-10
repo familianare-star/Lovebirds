@@ -616,16 +616,16 @@ export const partnerOnboardingSessions = pgTable("partner_onboarding_sessions", 
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   token: varchar("token", { length: 100 }).notNull().unique(), // Opaque token for URL params
   tierId: varchar("tier_id").notNull().references(() => partnershipTiers.id),
-  businessName: varchar("business_name", { length: 200 }),
-  contactName: varchar("contact_name", { length: 200 }),
-  contactEmail: varchar("contact_email", { length: 200 }),
+  businessName: varchar("business_name", { length: 200 }).notNull(),
+  contactName: varchar("contact_name", { length: 200 }).notNull(),
+  contactEmail: varchar("contact_email", { length: 200 }).notNull(),
   contactPhone: varchar("contact_phone", { length: 50 }),
-  businessType: varchar("business_type", { length: 100 }),
-  location: varchar("location", { length: 200 }),
+  businessType: varchar("business_type", { length: 100 }).notNull(),
+  location: varchar("location", { length: 200 }).notNull(),
   website: varchar("website", { length: 500 }),
   stripeSessionId: varchar("stripe_session_id", { length: 200 }), // Set after checkout creation
   userId: varchar("user_id").references(() => users.id, { onDelete: 'set null' }), // Set after auth or creation
-  status: varchar("status", { length: 50 }).default('pending').notNull(), // 'pending', 'authenticated', 'checkout_created', 'paid', 'completed'
+  status: varchar("status", { length: 50 }).default('pending').notNull(), // 'pending', 'checkout_created', 'paid', 'completed'
   createdAt: timestamp("created_at", { mode: 'string' }).defaultNow(),
   expiresAt: timestamp("expires_at", { mode: 'string' }).notNull(), // Sessions expire after 24 hours
 });

@@ -145,9 +145,18 @@ partnerOnboardingRouter.post('/checkout', async (req, res) => {
       return res.status(404).json({ message: "Invalid or expired onboarding session" });
     }
 
-    // Check expiry
+    // SECURITY: Check expiry
     if (new Date(session.expiresAt) < new Date()) {
       return res.status(400).json({ message: "Onboarding session has expired" });
+    }
+
+    // SECURITY: Only allow checkout from 'pending' status (prevents multiple checkout sessions)
+    if (session.status !== 'pending') {
+      if (session.status === 'completed') {
+        return res.status(400).json({ message: "This session has already been completed" });
+      }
+      // If checkout_created, return error - they should complete existing checkout
+      return res.status(400).json({ message: "Checkout already in progress. Please complete or start a new session." });
     }
 
     // Get tier
@@ -329,11 +338,40 @@ partnerOnboardingRouter.post('/complete', async (req, res) => {
         console.error("Failed to send welcome email:", emailError);
       }
     }
-    
-    res.json({ 
-      message: "Partner setup completed successfully",
-      businessEntityId: businessEntity.id,
-      userId: user.id,
+
+    // AUTO-LOGIN: Create authenticated session for the newly created user
+    const sessionExpiresAt = Math.floor(Date.now() / 1000) + (7 * 24 * 60 * 60); // 7 days to match session cookie TTL
+    const sessionUser = {
+      claims: {
+        sub: user.id,
+        email: user.email,
+        first_name: user.firstName || onboardingSession.contactName.split(' ')[0],
+        last_name: user.lastName || onboardingSession.contactName.split(' ').slice(1).join(' '),
+        exp: sessionExpiresAt,
+      },
+      access_token: crypto.randomBytes(32).toString('hex'),
+      expires_at: sessionExpiresAt,
+    };
+
+    // Attempt to create authenticated session
+    req.login(sessionUser, (err) => {
+      if (err) {
+        console.error("Failed to create authenticated session:", err);
+        // Account was created successfully, but session creation failed
+        // Return 500 with instructions for manual login
+        return res.status(500).json({ 
+          message: "Account created successfully, but automatic login failed. Please log in manually to access your dashboard.",
+          accountCreated: true,
+          requiresManualLogin: true,
+        });
+      }
+      
+      // Success: account created and user logged in
+      res.json({ 
+        message: "Partner setup completed successfully",
+        businessEntityId: businessEntity.id,
+        userId: user.id,
+      });
     });
   } catch (error) {
     console.error("Error completing partner setup:", error);
