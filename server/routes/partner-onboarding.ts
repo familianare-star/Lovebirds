@@ -155,6 +155,13 @@ const completeSetupSchema = z.object({
 
 partnerOnboardingRouter.post('/complete-setup', isAuthenticated, async (req, res) => {
   try {
+    console.log('[Partner Setup] Request received:', {
+      hasUser: !!req.user,
+      hasSession: !!req.session,
+      sessionID: req.sessionID,
+      cookies: req.headers.cookie ? 'present' : 'missing'
+    });
+    
     const user = req.user as any;
     const data = completeSetupSchema.parse(req.body);
     

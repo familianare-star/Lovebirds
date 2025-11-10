@@ -228,7 +228,18 @@ export async function setupAuth(app: Express) {
 export const isAuthenticated: RequestHandler = async (req, res, next) => {
   const user = req.user as any;
 
-  if (!req.isAuthenticated() || !user.expires_at) {
+  console.log('[Auth Check]', {
+    path: req.path,
+    isAuthenticated: req.isAuthenticated(),
+    hasUser: !!user,
+    hasExpiresAt: !!user?.expires_at,
+    hasSession: !!req.session,
+    sessionID: req.sessionID,
+    hasCookie: !!req.headers.cookie
+  });
+
+  if (!req.isAuthenticated() || !user?.expires_at) {
+    console.log('[Auth Check] FAILED - Returning 401');
     return res.status(401).json({ message: "Unauthorized" });
   }
 
