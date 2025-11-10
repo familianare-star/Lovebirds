@@ -128,6 +128,11 @@ export interface IStorage {
   upsertUser(user: UpsertUser): Promise<User>;
   updateUser(id: string, data: Partial<UpsertUser>): Promise<User | undefined>;
   getAllUsersWithStats(): Promise<UserWithStats[]>;
+  suspendUser(id: string): Promise<User | undefined>;
+  unsuspendUser(id: string): Promise<User | undefined>;
+  deactivateUser(id: string): Promise<User | undefined>;
+  reactivateUser(id: string): Promise<User | undefined>;
+  deleteUserAndDependents(id: string): Promise<void>;
   
   // Category operations
   getCategories(): Promise<Category[]>;
@@ -455,6 +460,63 @@ export class DatabaseStorage implements IStorage {
       .orderBy(users.createdAt);
     
     return result as UserWithStats[];
+  }
+
+  async suspendUser(id: string): Promise<User | undefined> {
+    const [updatedUser] = await db
+      .update(users)
+      .set({ 
+        suspendedAt: new Date().toISOString(),
+        updatedAt: new Date()
+      })
+      .where(eq(users.id, id))
+      .returning();
+    return updatedUser;
+  }
+
+  async unsuspendUser(id: string): Promise<User | undefined> {
+    const [updatedUser] = await db
+      .update(users)
+      .set({ 
+        suspendedAt: null,
+        updatedAt: new Date()
+      })
+      .where(eq(users.id, id))
+      .returning();
+    return updatedUser;
+  }
+
+  async deactivateUser(id: string): Promise<User | undefined> {
+    const [updatedUser] = await db
+      .update(users)
+      .set({ 
+        isActive: false,
+        deactivatedAt: new Date().toISOString(),
+        updatedAt: new Date()
+      })
+      .where(eq(users.id, id))
+      .returning();
+    return updatedUser;
+  }
+
+  async reactivateUser(id: string): Promise<User | undefined> {
+    const [updatedUser] = await db
+      .update(users)
+      .set({ 
+        isActive: true,
+        deactivatedAt: null,
+        suspendedAt: null,
+        updatedAt: new Date()
+      })
+      .where(eq(users.id, id))
+      .returning();
+    return updatedUser;
+  }
+
+  async deleteUserAndDependents(id: string): Promise<void> {
+    await db.transaction(async (tx) => {
+      await tx.delete(users).where(eq(users.id, id));
+    });
   }
 
   // Category operations
