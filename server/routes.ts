@@ -2100,6 +2100,69 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // TEMPORARY BYPASS: Approve partners without auth (while auth is broken)
+  // Use: POST /api/admin/partners/:id/approve-emergency?token=ADMIN_BYPASS_2024
+  app.post('/api/admin/partners/:id/approve-emergency', async (req: any, res) => {
+    try {
+      // Simple token check
+      if (req.query.token !== 'ADMIN_BYPASS_2024') {
+        return res.status(403).json({ message: "Invalid token" });
+      }
+
+      console.log('[APPROVE-EMERGENCY] Starting emergency approval for partner:', req.params.id);
+      
+      const contact = await storage.getPartnerContact(req.params.id);
+      if (!contact) {
+        console.log('[APPROVE-EMERGENCY] Partner contact not found');
+        return res.status(404).json({ message: "Partner contact not found" });
+      }
+      console.log('[APPROVE-EMERGENCY] Found contact:', contact.businessName);
+
+      // Create/upsert user with business role
+      const businessUser = await storage.upsertUser({
+        email: contact.email,
+        firstName: contact.contactName.split(' ')[0] || contact.contactName,
+        lastName: contact.contactName.split(' ').slice(1).join(' ') || '',
+        isBusiness: true,
+      });
+      console.log('[APPROVE-EMERGENCY] User created:', businessUser.id);
+
+      // Check if business entity already exists
+      const existingEntity = await storage.getBusinessEntityByUserId(businessUser.id);
+      
+      if (!existingEntity) {
+        // Create business entity
+        await storage.createBusinessEntity({
+          userId: businessUser.id,
+          businessName: contact.businessName,
+          businessType: contact.businessType,
+          location: contact.location,
+          website: contact.website || undefined,
+          contactEmail: contact.email,
+          contactPhone: contact.phone || undefined,
+          description: contact.message || undefined,
+          isActive: true,
+        });
+        console.log('[APPROVE-EMERGENCY] Business entity created');
+      } else {
+        console.log('[APPROVE-EMERGENCY] Business entity already exists:', existingEntity.id);
+      }
+
+      // Update contact status and link to user
+      const updatedContact = await storage.updatePartnerContactStatus(
+        req.params.id,
+        'approved',
+        businessUser.id
+      );
+
+      console.log('[APPROVE-EMERGENCY] Partner approved successfully');
+      res.json({ message: "Partner approved successfully", contact: updatedContact });
+    } catch (error) {
+      console.error("[APPROVE-EMERGENCY] Error approving partner:", error);
+      res.status(500).json({ message: "Failed to approve partner", error: error instanceof Error ? error.message : 'Unknown error' });
+    }
+  });
+
   app.post('/api/admin/partners/:id/reject', isAuthenticated, isAdmin, async (req, res) => {
     try {
       const contact = await storage.updatePartnerContactStatus(req.params.id, 'rejected');

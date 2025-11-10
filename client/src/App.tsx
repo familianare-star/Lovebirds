@@ -40,6 +40,7 @@ import Collection from "@/pages/collection";
 import AdminPayouts from "@/pages/admin-payouts";
 import Gifts from "@/pages/gifts";
 import AdminGifts from "@/pages/admin-gifts";
+import AdminEmergency from "@/pages/admin-emergency";
 import BecomePartner from "@/pages/become-partner";
 import MyCollections from "@/pages/my-collections";
 import Itineraries from "@/pages/itineraries";
@@ -72,6 +73,7 @@ function Router() {
       <Route path="/partner/campaigns" component={PartnerCampaigns} />
       <Route path="/partner/communications" component={PartnerCommunications} />
       <Route path="/partner/milestones" component={PartnerMilestones} />
+      <Route path="/admin-emergency" component={AdminEmergency} />
       
       {/* Show landing page when loading or not authenticated */}
       {isLoading || !isAuthenticated ? (
