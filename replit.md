@@ -33,13 +33,19 @@ The frontend utilizes React with TypeScript, Vite, and shadcn/ui components buil
 - **SEO & Analytics**: Dynamic meta tags, Open Graph, Schema.org, and Google Analytics 4.
 - **Admin Features**: CRUD for content, filter metadata, user suggestion moderation, CRM, database seeding, payout management, and package management UI.
 - **Simplified Partner Program**: Streamlined partnership system featuring three tiers (Basic, Professional, Enterprise) with immediate Stripe checkout for paid tiers and contact form submission for commission-based partnerships. Partners are directly linked to their tier via `partnershipTierId` on business entities.
-- **Partner Onboarding & Payment Flow**: 
-  - **Paid Tiers**: Clicking "Get Started" on Professional/Enterprise tiers redirects authenticated users to Stripe checkout (requires login). After successful payment, users are redirected to `/partner-setup` to collect business information.
-  - **Custom Tier**: Contact form submission for revenue-share partnerships (existing flow).
-  - **Business Setup Page**: Post-payment form at `/partner-setup?session_id=XXX` collects business details (name, contact, type, location, website).
-  - **Security Features**: Session ownership verification (userId/userEmail metadata), replay attack prevention (session ID tracking in stripeAccountId), authentication required for both checkout and setup endpoints.
-  - **Automation**: After setup completion, creates business entity, marks user as business (`isBusiness: true`), and sends welcome email via Resend.
-  - **API Endpoints**: `POST /api/partner/checkout` (creates Stripe session), `POST /api/partner/complete-setup` (verifies payment & creates business).
+- **Combined Partner Onboarding Flow** (Updated Nov 2024):
+  - **No Auth Required**: Users can sign up for partner accounts WITHOUT creating a regular account first
+  - **Flow**: Browse tiers → Fill business info → Stripe checkout → Auto-account creation + auto-login → Dashboard access
+  - **Tokenized Sessions**: Each signup creates a 24-hour session with crypto-secure token for state persistence
+  - **API Endpoints**: 
+    - `POST /api/partner/start` - Creates onboarding session with token (no auth)
+    - `POST /api/partner/checkout` - Creates Stripe session using token (no auth)
+    - `POST /api/partner/complete` - Verifies payment, creates account, establishes auth session via req.login() (no auth required for call)
+  - **Auto-Login**: After payment verification, server calls req.login() to establish authenticated session automatically
+  - **Security**: 64-char random tokens, 24hr expiry, status enforcement (pending→checkout_created→completed), Stripe validation, replay protection
+  - **Session Cookies**: HttpOnly, SameSite=lax, secure in production (HTTPS), 7-day TTL
+  - **Database**: `partner_onboarding_sessions` table tracks flow, auto-creates user account with isBusiness=true
+  - **Custom Tier**: Contact form submission for commission-based partnerships (existing flow)
 - **Partner Dashboard**: Comprehensive dashboard featuring:
   - **Stripe Connect Integration**: Partners can connect their Stripe accounts for automatic payment splitting. Once connected and verified, payments are instantly split with partners receiving 80% directly to their account and platform retaining 20% as fee.
   - **Revenue Tracking**: Real-time earnings display showing total earnings, total sales, and revenue share breakdown from redemptions.

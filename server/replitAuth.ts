@@ -28,6 +28,11 @@ export function getSession() {
     ttl: sessionTtl,
     tableName: "sessions",
   });
+  
+  // Use secure cookies (HTTPS) unless explicitly in development mode
+  // In Replit production, NODE_ENV is typically not set, but we're always on HTTPS
+  const isDevelopment = process.env.NODE_ENV === 'development';
+  
   return session({
     secret: process.env.SESSION_SECRET!,
     store: sessionStore,
@@ -35,7 +40,7 @@ export function getSession() {
     saveUninitialized: false,
     cookie: {
       httpOnly: true,
-      secure: true,
+      secure: !isDevelopment, // Secure in production (HTTPS), not secure only in explicit dev mode
       sameSite: 'lax',
       maxAge: sessionTtl,
     },

@@ -353,10 +353,12 @@ partnerOnboardingRouter.post('/complete', async (req, res) => {
       expires_at: sessionExpiresAt,
     };
 
+    console.log('[Partner Onboarding] Attempting to create session for user:', user.email);
+
     // Attempt to create authenticated session
     req.login(sessionUser, (err) => {
       if (err) {
-        console.error("Failed to create authenticated session:", err);
+        console.error("[Partner Onboarding] Failed to create authenticated session:", err);
         // Account was created successfully, but session creation failed
         // Return 500 with instructions for manual login
         return res.status(500).json({ 
@@ -365,6 +367,10 @@ partnerOnboardingRouter.post('/complete', async (req, res) => {
           requiresManualLogin: true,
         });
       }
+      
+      console.log('[Partner Onboarding] Session created successfully. Cookie should be set.');
+      console.log('[Partner Onboarding] Session ID:', req.sessionID);
+      console.log('[Partner Onboarding] User authenticated:', req.isAuthenticated());
       
       // Success: account created and user logged in
       res.json({ 
