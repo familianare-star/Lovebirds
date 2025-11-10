@@ -137,7 +137,19 @@ export async function setupAuth(app: Express) {
     passport.authenticate(`replitauth:${req.hostname}`, {
       successReturnToOrRedirect: "/",
       failureRedirect: "/api/login",
-    })(req, res, next);
+    })((req as any), res, (err?: any) => {
+      if (err) {
+        console.error('[CALLBACK] Auth error:', err);
+        return next(err);
+      }
+      console.log('[CALLBACK] Success - Session:', {
+        sessionID: req.sessionID,
+        isAuthenticated: req.isAuthenticated(),
+        hasUser: !!req.user,
+      });
+      console.log('[CALLBACK] Response headers:', res.getHeaders());
+      next();
+    });
   });
 
   app.get("/api/logout", (req, res) => {
