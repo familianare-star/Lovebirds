@@ -3689,11 +3689,17 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const userId = req.user.claims.sub;
       const mysteryDates = await storage.getMysteryDatesByUserId(userId);
+      console.log(`[Mystery Dates GET] Found ${mysteryDates.length} mystery dates for user ${userId}`);
       
       const datesWithItineraries = await Promise.all(
         mysteryDates.map(async (md) => {
           if (md.itineraryId) {
             const itinerary = await storage.getItinerary(md.itineraryId);
+            console.log(`[Mystery Dates GET] Loaded itinerary ${md.itineraryId}:`, {
+              title: itinerary?.title,
+              stops: itinerary?.stops?.length || 0,
+              stopDetails: itinerary?.stops?.map(s => ({ id: s.id, activityId: s.activityId, hasActivity: !!s.activity }))
+            });
             return { ...md, itinerary };
           }
           return md;
@@ -3880,25 +3886,32 @@ export async function registerRoutes(app: Express): Promise<Server> {
           title: aiPlan.title || 'Surprise Date Adventure',
           description: aiPlan.description || 'A romantic date planned just for you!',
         });
+        console.log(`[Mystery Reveal] Created itinerary ${itinerary.id} with title "${itinerary.title}"`);
 
-        await storage.createItineraryStopsBatch(tx, validStops.map(stop => ({
+        const stopsToCreate = validStops.map(stop => ({
           itineraryId: itinerary.id,
           activityId: stop.activityId,
           notes: stop.notes,
           sortOrder: stop.sortOrder,
-        })));
+        }));
+        console.log(`[Mystery Reveal] Creating ${stopsToCreate.length} stops:`, stopsToCreate.map(s => s.activityId));
+        
+        await storage.createItineraryStopsBatch(tx, stopsToCreate);
 
         const updatedMysteryDate = await storage.updateMysteryDateItineraryInTransaction(
           tx,
           mysteryDate.id,
           itinerary.id
         );
+        console.log(`[Mystery Reveal] Updated mystery date ${mysteryDate.id} with itinerary ${itinerary.id}`);
 
         const fullItinerary = await storage.getItineraryInTransaction(tx, itinerary.id);
+        console.log(`[Mystery Reveal] Loaded full itinerary with ${fullItinerary?.stops?.length || 0} stops`);
 
         return { ...updatedMysteryDate, itinerary: fullItinerary };
       });
 
+      console.log(`[Mystery Reveal] Transaction complete. Result itinerary has ${result.itinerary?.stops?.length || 0} stops`);
       res.json(result);
     } catch (error) {
       console.error("Error revealing mystery date:", error);
