@@ -26,6 +26,7 @@ import Rewards from "@/pages/rewards";
 import SharedWishlist from "@/pages/shared-wishlist";
 import Wishlist from "@/pages/wishlist";
 import PartnerDashboard from "@/pages/partner-dashboard-simple";
+import PartnerSetup from "@/pages/partner-setup";
 import PartnerAnalytics from "@/pages/partner-analytics";
 import PartnerCampaigns from "@/pages/partner-campaigns";
 import PartnerCommunications from "@/pages/partner-communications";
@@ -65,6 +66,7 @@ function Router() {
       <Route path="/terms" component={TermsOfService} />
       <Route path="/privacy" component={PrivacyPolicy} />
       <Route path="/premium" component={Premium} />
+      <Route path="/partner-setup" component={PartnerSetup} />
       <Route path="/partner-dashboard" component={PartnerDashboard} />
       <Route path="/partner/analytics" component={PartnerAnalytics} />
       <Route path="/partner/campaigns" component={PartnerCampaigns} />

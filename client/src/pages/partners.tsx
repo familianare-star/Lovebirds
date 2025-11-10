@@ -33,11 +33,37 @@ export default function Partners() {
   const [submitted, setSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [selectedTier, setSelectedTier] = useState<PartnershipTier | null>(null);
+  const [isRedirectingToCheckout, setIsRedirectingToCheckout] = useState(false);
 
   // Fetch partnership tiers from API
   const { data: partnershipTiers = [], isLoading: tiersLoading } = useQuery<PartnershipTier[]>({
     queryKey: ["/api/partner-tiers"],
   });
+
+  const handleTierSelection = async (tier: PartnershipTier) => {
+    setSelectedTier(tier);
+    
+    // If it's a paid tier (flat pricing with amount), redirect to Stripe checkout
+    if (tier.priceType === 'flat' && tier.priceAmount) {
+      setIsRedirectingToCheckout(true);
+      try {
+        const response = await apiRequest("POST", "/api/partner-onboarding/checkout", { tierId: tier.id });
+        if (response.url) {
+          window.location.href = response.url;
+        }
+      } catch (error: any) {
+        toast({
+          title: "Checkout error",
+          description: error?.message || "Failed to start checkout process",
+          variant: "destructive",
+        });
+        setIsRedirectingToCheckout(false);
+      }
+    } else {
+      // For custom/rev_share tiers, scroll to contact form
+      document.getElementById("partner-form")?.scrollIntoView({ behavior: "smooth" });
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -229,10 +255,7 @@ export default function Partners() {
                     className={`p-4 sm:p-6 md:p-8 cursor-pointer hover-elevate active-elevate-2 transition-all ${
                       tier.isFeatured ? 'border-primary' : ''
                     } ${selectedTier?.id === tier.id ? 'ring-2 ring-primary' : ''}`}
-                    onClick={() => {
-                      setSelectedTier(tier);
-                      document.getElementById("partner-form")?.scrollIntoView({ behavior: "smooth" });
-                    }}
+                    onClick={() => handleTierSelection(tier)}
                     data-testid={`card-tier-${tier.slug}`}
                   >
                     {tier.badgeLabel && (
@@ -266,12 +289,16 @@ export default function Partners() {
                       className="w-full"
                       onClick={(e) => {
                         e.stopPropagation();
-                        setSelectedTier(tier);
-                        document.getElementById("partner-form")?.scrollIntoView({ behavior: "smooth" });
+                        handleTierSelection(tier);
                       }}
+                      disabled={isRedirectingToCheckout}
                       data-testid={`button-select-tier-${tier.slug}`}
                     >
-                      Select {tier.name}
+                      {isRedirectingToCheckout && selectedTier?.id === tier.id 
+                        ? "Redirecting to checkout..." 
+                        : tier.priceType === 'flat' && tier.priceAmount 
+                          ? `Get Started - $${(tier.priceAmount / 100).toFixed(0)}/${tier.billingPeriod}`
+                          : `Contact Us`}
                     </Button>
                   </Card>
                 ))}
@@ -280,12 +307,12 @@ export default function Partners() {
         </div>
       </div>
 
-      {/* Contact Form */}
-      {!submitted ? (
+      {/* Contact Form - Only shown for custom/rev_share tiers */}
+      {!submitted && selectedTier && selectedTier.priceType !== 'flat' ? (
         <div id="partner-form" className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
-          <h2 className="font-serif text-3xl font-semibold mb-4 text-center">Become a Partner</h2>
+          <h2 className="font-serif text-3xl font-semibold mb-4 text-center">Request Custom Partnership</h2>
           <p className="text-lg text-muted-foreground mb-8 text-center">
-            Fill out the form below and we'll be in touch within 2 business days
+            Fill out the form below and we'll be in touch within 2 business days to discuss your custom partnership
           </p>
 
           {selectedTier ? (
@@ -305,15 +332,7 @@ export default function Partners() {
                 </Button>
               </div>
             </Card>
-          ) : (
-            <Card className="p-4 mb-6 bg-destructive/5 border-destructive/20">
-              <div className="flex items-center gap-2">
-                <span className="text-sm text-muted-foreground">
-                  ⚠️ Please select a partnership option above to continue
-                </span>
-              </div>
-            </Card>
-          )}
+          ) : null}
 
           <Card className="p-8">
             <form onSubmit={handleSubmit} className="space-y-6">
