@@ -1908,6 +1908,100 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.patch('/api/admin/users/:id/status', isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const userId = req.params.id;
+      const currentUserId = req.user.claims.sub;
+      const { action } = req.body;
+
+      if (userId === currentUserId) {
+        return res.status(403).json({ message: "You cannot modify your own account status" });
+      }
+
+      if (!['suspend', 'unsuspend', 'deactivate', 'reactivate'].includes(action)) {
+        return res.status(400).json({ message: "Invalid action. Must be 'suspend', 'unsuspend', 'deactivate', or 'reactivate'" });
+      }
+
+      let updatedUser;
+      switch (action) {
+        case 'suspend':
+          updatedUser = await storage.suspendUser(userId);
+          break;
+        case 'unsuspend':
+          updatedUser = await storage.unsuspendUser(userId);
+          break;
+        case 'deactivate':
+          updatedUser = await storage.deactivateUser(userId);
+          break;
+        case 'reactivate':
+          updatedUser = await storage.reactivateUser(userId);
+          break;
+      }
+
+      if (!updatedUser) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      res.json(updatedUser);
+    } catch (error) {
+      console.error("Error updating user status:", error);
+      res.status(500).json({ message: "Failed to update user status" });
+    }
+  });
+
+  app.patch('/api/admin/users/:id/role', isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const userId = req.params.id;
+      const currentUserId = req.user.claims.sub;
+      const { isAdmin, isBusiness } = req.body;
+
+      if (userId === currentUserId) {
+        return res.status(403).json({ message: "You cannot modify your own role" });
+      }
+
+      if (typeof isAdmin !== 'boolean' && typeof isBusiness !== 'boolean') {
+        return res.status(400).json({ message: "Must provide isAdmin or isBusiness boolean value" });
+      }
+
+      const updateData: Partial<UpsertUser> = { updatedAt: new Date() };
+      if (typeof isAdmin === 'boolean') updateData.isAdmin = isAdmin;
+      if (typeof isBusiness === 'boolean') updateData.isBusiness = isBusiness;
+
+      const updatedUser = await storage.updateUser(userId, updateData);
+      
+      if (!updatedUser) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      res.json(updatedUser);
+    } catch (error) {
+      console.error("Error updating user role:", error);
+      res.status(500).json({ message: "Failed to update user role" });
+    }
+  });
+
+  app.delete('/api/admin/users/:id', isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const userId = req.params.id;
+      const currentUserId = req.user.claims.sub;
+
+      if (userId === currentUserId) {
+        return res.status(403).json({ message: "You cannot delete your own account" });
+      }
+
+      const user = await storage.getUser(userId);
+      if (!user) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      await storage.deleteUserAndDependents(userId);
+      res.status(204).send();
+    } catch (error) {
+      console.error("Error deleting user:", error);
+      res.status(500).json({ message: "Failed to delete user" });
+    }
+  });
+
   // Admin suggestion routes
   app.get('/api/admin/suggestions', isAuthenticated, isAdmin, async (req, res) => {
     try {
