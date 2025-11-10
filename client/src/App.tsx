@@ -41,6 +41,7 @@ import AdminPayouts from "@/pages/admin-payouts";
 import Gifts from "@/pages/gifts";
 import AdminGifts from "@/pages/admin-gifts";
 import AdminEmergency from "@/pages/admin-emergency";
+import AdminUsers from "@/pages/admin-users";
 import BecomePartner from "@/pages/become-partner";
 import MyCollections from "@/pages/my-collections";
 import Itineraries from "@/pages/itineraries";
@@ -99,6 +100,7 @@ function Router() {
           <Route path="/suggest" component={Suggest} />
           <Route path="/profile" component={Profile} />
           <Route path="/admin" component={Admin} />
+          <Route path="/admin/users" component={AdminUsers} />
           <Route path="/admin/payouts" component={AdminPayouts} />
           <Route path="/admin/gifts" component={AdminGifts} />
         </>

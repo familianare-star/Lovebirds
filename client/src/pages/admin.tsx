@@ -1359,6 +1359,14 @@ export default function Admin() {
             <div className="flex items-center gap-2">
               <Button
                 variant="outline"
+                onClick={() => setLocation("/admin/users")}
+                data-testid="button-manage-users"
+              >
+                <User className="w-4 h-4 mr-2" />
+                Users
+              </Button>
+              <Button
+                variant="outline"
                 onClick={() => setLocation("/admin/gifts")}
                 data-testid="button-manage-gifts"
               >
