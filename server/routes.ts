@@ -3758,6 +3758,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.delete('/api/mystery-dates/:id', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      await storage.deleteMysteryDate(req.params.id, userId);
+      res.json({ success: true });
+    } catch (error) {
+      console.error("Error deleting mystery date:", error);
+      const message = error instanceof Error ? error.message : "Failed to delete mystery date";
+      const status = message.includes("Not authorized") ? 403 : 
+                     message.includes("not found") ? 404 : 500;
+      res.status(status).json({ message });
+    }
+  });
+
   function filterActivitiesByPreferences(
     activities: any[],
     priceRange: string,
@@ -3880,6 +3894,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }));
       }
 
+      if (!validStops || validStops.length < 3) {
+        console.error(`[Mystery Reveal] Insufficient valid stops: ${validStops?.length || 0}`);
+        return res.status(409).json({ 
+          message: 'Unable to generate a mystery date itinerary. We need at least 3 activities that match your criteria. Try adjusting your budget or vibe preferences.' 
+        });
+      }
+
+      console.log(`[Mystery Reveal] About to create itinerary with ${validStops.length} stops`);
+
       const result = await storage.db.transaction(async (tx) => {
         const itinerary = await storage.createItineraryInTransaction(tx, {
           userId,
@@ -3888,15 +3911,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
         console.log(`[Mystery Reveal] Created itinerary ${itinerary.id} with title "${itinerary.title}"`);
 
-        const stopsToCreate = validStops.map(stop => ({
+        const stopsToCreate = validStops.map((stop, index) => ({
           itineraryId: itinerary.id,
           activityId: stop.activityId,
-          notes: stop.notes,
-          sortOrder: stop.sortOrder,
+          notes: stop.notes || undefined,
+          sortOrder: stop.sortOrder !== undefined ? stop.sortOrder : index,
         }));
-        console.log(`[Mystery Reveal] Creating ${stopsToCreate.length} stops:`, stopsToCreate.map(s => s.activityId));
+        console.log(`[Mystery Reveal] Creating ${stopsToCreate.length} stops:`, stopsToCreate.map((s, i) => ({ activityId: s.activityId, sortOrder: s.sortOrder })));
         
         await storage.createItineraryStopsBatch(tx, stopsToCreate);
+
+        const fullItinerary = await storage.getItineraryInTransaction(tx, itinerary.id);
+        console.log(`[Mystery Reveal] Loaded itinerary with ${fullItinerary?.stops?.length || 0} stops after batch insert`);
+
+        if (!fullItinerary || !fullItinerary.stops || fullItinerary.stops.length !== stopsToCreate.length) {
+          throw new Error(`Stop insertion failed: expected ${stopsToCreate.length} stops but got ${fullItinerary?.stops?.length || 0}`);
+        }
 
         const updatedMysteryDate = await storage.updateMysteryDateItineraryInTransaction(
           tx,
@@ -3904,9 +3934,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
           itinerary.id
         );
         console.log(`[Mystery Reveal] Updated mystery date ${mysteryDate.id} with itinerary ${itinerary.id}`);
-
-        const fullItinerary = await storage.getItineraryInTransaction(tx, itinerary.id);
-        console.log(`[Mystery Reveal] Loaded full itinerary with ${fullItinerary?.stops?.length || 0} stops`);
 
         return { ...updatedMysteryDate, itinerary: fullItinerary };
       });

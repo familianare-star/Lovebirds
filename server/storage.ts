@@ -351,6 +351,7 @@ export interface IStorage {
   createMysteryDate(mysteryDate: InsertMysteryDate): Promise<MysteryDate>;
   revealMysteryDate(id: string): Promise<MysteryDate | undefined>;
   updateMysteryDateItinerary(id: string, itineraryId: string): Promise<MysteryDate | undefined>;
+  deleteMysteryDate(id: string, userId: string): Promise<void>;
 
   // Notification operations
   getNotificationsByUserId(userId: string): Promise<Notification[]>;
@@ -1961,6 +1962,23 @@ export class DatabaseStorage implements IStorage {
       .where(eq(mysteryDates.id, id))
       .returning();
     return result;
+  }
+
+  async deleteMysteryDate(id: string, userId: string): Promise<void> {
+    const mysteryDate = await this.getMysteryDate(id);
+    if (!mysteryDate) {
+      throw new Error("Mystery date not found");
+    }
+    if (mysteryDate.userId !== userId) {
+      throw new Error("Not authorized to delete this mystery date");
+    }
+
+    if (mysteryDate.itineraryId) {
+      await db.delete(itineraryStops).where(eq(itineraryStops.itineraryId, mysteryDate.itineraryId));
+      await db.delete(itineraries).where(eq(itineraries.id, mysteryDate.itineraryId));
+    }
+
+    await db.delete(mysteryDates).where(eq(mysteryDates.id, id));
   }
 
   // Notification operations

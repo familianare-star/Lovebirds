@@ -3,7 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Plus, Sparkles, Lock, Unlock, Clock, Calendar, DollarSign, Heart } from "lucide-react";
+import { Plus, Sparkles, Lock, Unlock, Clock, Calendar, DollarSign, Heart, Trash2 } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useState, useEffect } from "react";
@@ -127,12 +127,39 @@ export default function MysteryDatesPage() {
     },
   });
 
+  const deleteMutation = useMutation({
+    mutationFn: async (mysteryDateId: string) => {
+      const response = await apiRequest('DELETE', `/api/mystery-dates/${mysteryDateId}`);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/mystery-dates'] });
+      toast({
+        title: "Mystery Date Deleted",
+        description: "The mystery date has been removed.",
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to delete mystery date",
+        variant: "destructive",
+      });
+    },
+  });
+
   const handleCreate = (data: CreateMysteryDateForm) => {
     createMutation.mutate(data);
   };
 
   const handleReveal = (mysteryDateId: string) => {
     revealMutation.mutate(mysteryDateId);
+  };
+
+  const handleDelete = (mysteryDateId: string) => {
+    if (window.confirm("Are you sure you want to delete this mystery date?")) {
+      deleteMutation.mutate(mysteryDateId);
+    }
   };
 
   useEffect(() => {
@@ -378,6 +405,18 @@ export default function MysteryDatesPage() {
                       View Full Date Plan
                     </Button>
                   )}
+
+                  <Button
+                    onClick={() => handleDelete(mysteryDate.id)}
+                    disabled={deleteMutation.isPending}
+                    variant="ghost"
+                    size="sm"
+                    className="w-full text-destructive hover:text-destructive"
+                    data-testid={`button-delete-${mysteryDate.id}`}
+                  >
+                    <Trash2 className="w-4 h-4 mr-2" />
+                    {deleteMutation.isPending ? "Deleting..." : "Delete Mystery Date"}
+                  </Button>
                 </CardContent>
               </Card>
             );
