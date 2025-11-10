@@ -1958,20 +1958,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/admin/partners/:id/approve', isAuthenticated, isAdmin, async (req: any, res) => {
     try {
+      console.log('[APPROVE] Starting approval for partner:', req.params.id);
+      
       const contact = await storage.getPartnerContact(req.params.id);
       if (!contact) {
+        console.log('[APPROVE] Partner contact not found');
         return res.status(404).json({ message: "Partner contact not found" });
       }
+      console.log('[APPROVE] Found contact:', contact.businessName);
 
       // Create/upsert user with business role
+      console.log('[APPROVE] Creating/upserting user for email:', contact.email);
       const businessUser = await storage.upsertUser({
         email: contact.email,
         firstName: contact.contactName.split(' ')[0] || contact.contactName,
         lastName: contact.contactName.split(' ').slice(1).join(' ') || '',
         isBusiness: true,
       });
+      console.log('[APPROVE] User created:', businessUser.id);
 
       // Create business entity
+      console.log('[APPROVE] Creating business entity');
       await storage.createBusinessEntity({
         userId: businessUser.id,
         businessName: contact.businessName,
@@ -1983,6 +1990,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         description: contact.message || undefined,
         isActive: true,
       });
+      console.log('[APPROVE] Business entity created');
 
       // Update contact status and link to user
       const updatedContact = await storage.updatePartnerContactStatus(
