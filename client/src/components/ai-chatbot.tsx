@@ -65,7 +65,7 @@ export function AIChatbot() {
       <Button
         onClick={() => setIsOpen(true)}
         size="lg"
-        className="fixed bottom-24 right-4 sm:bottom-6 sm:right-6 rounded-full shadow-lg z-50"
+        className="fixed bottom-6 right-4 sm:right-6 rounded-full shadow-lg z-50"
         data-testid="button-open-chat"
       >
         <MessageCircle className="w-5 h-5 mr-2" />
