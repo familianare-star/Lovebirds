@@ -114,6 +114,16 @@ export async function setupAuth(app: Express) {
 
   app.get("/api/login", (req, res, next) => {
     ensureStrategy(req.hostname);
+    
+    // Handle returnTo parameter for post-login redirect
+    const returnTo = req.query.returnTo as string;
+    if (returnTo) {
+      // Validate: must be internal path (starts with /) and no protocol/domain
+      if (returnTo.startsWith('/') && !returnTo.includes('://') && !returnTo.includes('//')) {
+        (req.session as any).returnTo = returnTo;
+      }
+    }
+    
     passport.authenticate(`replitauth:${req.hostname}`, {
       prompt: "login consent",
       scope: ["openid", "email", "profile", "offline_access"],

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -46,6 +46,23 @@ export default function Partners() {
     retry: false,
   });
 
+  // Resume checkout after login if there's a pending tier
+  useEffect(() => {
+    const pendingTierId = sessionStorage.getItem('pendingPartnerTier');
+    
+    if (pendingTierId && user && partnershipTiers.length > 0) {
+      // Clear the flag
+      sessionStorage.removeItem('pendingPartnerTier');
+      
+      // Find the tier
+      const tier = partnershipTiers.find(t => t.id === pendingTierId);
+      if (tier) {
+        // Automatically trigger the checkout
+        handleTierSelection(tier);
+      }
+    }
+  }, [user, partnershipTiers]);
+
   const handleTierSelection = async (tier: PartnershipTier) => {
     setSelectedTier(tier);
     
@@ -55,12 +72,12 @@ export default function Partners() {
       if (!user) {
         toast({
           title: "Login required",
-          description: "Please log in to continue with partner registration",
+          description: "Please sign in to continue with partner registration. You'll be redirected back here after login.",
         });
         // Store the selected tier in session storage so we can resume after login
         sessionStorage.setItem('pendingPartnerTier', tier.id);
-        // Redirect to home page where user can log in
-        setLocation('/');
+        // Redirect to login with returnTo parameter - passport will redirect back to /partners
+        window.location.href = '/api/login?returnTo=/partners';
         return;
       }
 
