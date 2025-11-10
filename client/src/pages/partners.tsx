@@ -40,16 +40,38 @@ export default function Partners() {
     queryKey: ["/api/partner-tiers"],
   });
 
+  // Fetch current user to check authentication
+  const { data: user } = useQuery<any>({
+    queryKey: ["/api/auth/user"],
+    retry: false,
+  });
+
   const handleTierSelection = async (tier: PartnershipTier) => {
     setSelectedTier(tier);
     
     // If it's a paid tier (flat pricing with amount), redirect to Stripe checkout
     if (tier.priceType === 'flat' && tier.priceAmount) {
+      // Check if user is authenticated
+      if (!user) {
+        toast({
+          title: "Login required",
+          description: "Please log in to continue with partner registration",
+        });
+        // Store the selected tier in session storage so we can resume after login
+        sessionStorage.setItem('pendingPartnerTier', tier.id);
+        // Redirect to home page where user can log in
+        setLocation('/');
+        return;
+      }
+
       setIsRedirectingToCheckout(true);
       try {
-        const response = await apiRequest("POST", "/api/partner-onboarding/checkout", { tierId: tier.id });
-        if (response.url) {
-          window.location.href = response.url;
+        const response = await apiRequest("POST", "/api/partner/checkout", { tierId: tier.id });
+        const data = await response.json();
+        if (data.url) {
+          window.location.href = data.url;
+        } else {
+          throw new Error("No checkout URL received");
         }
       } catch (error: any) {
         toast({

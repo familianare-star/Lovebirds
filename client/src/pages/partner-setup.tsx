@@ -53,7 +53,7 @@ export default function PartnerSetup() {
     setIsSubmitting(true);
     
     try {
-      await apiRequest("POST", "/api/partner-onboarding/complete-setup", {
+      await apiRequest("POST", "/api/partner/complete-setup", {
         sessionId,
         ...formData,
       });

@@ -33,7 +33,13 @@ The frontend utilizes React with TypeScript, Vite, and shadcn/ui components buil
 - **SEO & Analytics**: Dynamic meta tags, Open Graph, Schema.org, and Google Analytics 4.
 - **Admin Features**: CRUD for content, filter metadata, user suggestion moderation, CRM, database seeding, payout management, and package management UI.
 - **Simplified Partner Program**: Streamlined partnership system featuring three tiers (Basic, Professional, Enterprise) with immediate Stripe checkout for paid tiers and contact form submission for commission-based partnerships. Partners are directly linked to their tier via `partnershipTierId` on business entities.
-- **Partner Onboarding**: Business profile information collected during Stripe checkout via metadata. Webhook automation creates business entity, assigns tier, and sets `user.isBusiness` flag after successful payment.
+- **Partner Onboarding & Payment Flow**: 
+  - **Paid Tiers**: Clicking "Get Started" on Professional/Enterprise tiers redirects authenticated users to Stripe checkout (requires login). After successful payment, users are redirected to `/partner-setup` to collect business information.
+  - **Custom Tier**: Contact form submission for revenue-share partnerships (existing flow).
+  - **Business Setup Page**: Post-payment form at `/partner-setup?session_id=XXX` collects business details (name, contact, type, location, website).
+  - **Security Features**: Session ownership verification (userId/userEmail metadata), replay attack prevention (session ID tracking in stripeAccountId), authentication required for both checkout and setup endpoints.
+  - **Automation**: After setup completion, creates business entity, marks user as business (`isBusiness: true`), and sends welcome email via Resend.
+  - **API Endpoints**: `POST /api/partner/checkout` (creates Stripe session), `POST /api/partner/complete-setup` (verifies payment & creates business).
 - **Partner Dashboard**: Comprehensive dashboard featuring:
   - **Stripe Connect Integration**: Partners can connect their Stripe accounts for automatic payment splitting. Once connected and verified, payments are instantly split with partners receiving 80% directly to their account and platform retaining 20% as fee.
   - **Revenue Tracking**: Real-time earnings display showing total earnings, total sales, and revenue share breakdown from redemptions.
