@@ -34,6 +34,7 @@ export function getSession() {
     store: sessionStore,
     resave: false,
     saveUninitialized: false,
+    proxy: true, // Required for Replit's TLS proxy to properly handle secure cookies
     cookie: {
       httpOnly: true,
       secure: 'auto', // Auto-detect based on req.secure or x-forwarded-proto header
