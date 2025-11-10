@@ -4,8 +4,14 @@ import { z } from "zod";
 import Stripe from "stripe";
 import { Resend } from "resend";
 import { isAuthenticated } from "../replitAuth";
+import crypto from "crypto";
 
 export const partnerOnboardingRouter = Router();
+
+// Helper function to generate secure random token
+function generateOnboardingToken(): string {
+  return crypto.randomBytes(32).toString('hex');
+}
 
 const contactFormSchema = z.object({
   businessName: z.string().min(1),
@@ -65,25 +71,89 @@ partnerOnboardingRouter.post('/contact', async (req, res) => {
   }
 });
 
-// Create Stripe checkout session for partnership purchase
-partnerOnboardingRouter.post('/checkout', isAuthenticated, async (req, res) => {
-  try {
-    const user = req.user as any;
-    const { tierId } = req.body;
-    
-    if (!tierId) {
-      return res.status(400).json({ message: "Partnership tier ID is required" });
-    }
+// STEP 1: Start onboarding - Create session with business info
+const startOnboardingSchema = z.object({
+  tierId: z.string(),
+  businessName: z.string().min(1),
+  contactName: z.string().min(1),
+  contactEmail: z.string().email(),
+  contactPhone: z.string().optional(),
+  businessType: z.string().min(1),
+  location: z.string().min(1),
+  website: z.string().url().optional().or(z.literal("")),
+});
 
-    const tiers = await storage.getPartnershipTiers();
-    const tier = tiers.find(t => t.id === tierId);
+partnerOnboardingRouter.post('/start', async (req, res) => {
+  try {
+    const data = startOnboardingSchema.parse(req.body);
     
+    // Verify tier exists
+    const tier = await storage.getPartnershipTier(data.tierId);
     if (!tier) {
       return res.status(404).json({ message: "Partnership tier not found" });
     }
 
     if (tier.priceType !== 'flat' || !tier.priceAmount) {
       return res.status(400).json({ message: "This tier requires custom pricing. Please use the contact form." });
+    }
+
+    // Create onboarding session with 24hr expiry
+    const token = generateOnboardingToken();
+    const expiresAt = new Date();
+    expiresAt.setHours(expiresAt.getHours() + 24);
+
+    const session = await storage.createOnboardingSession({
+      token,
+      tierId: data.tierId,
+      businessName: data.businessName,
+      contactName: data.contactName,
+      contactEmail: data.contactEmail,
+      contactPhone: data.contactPhone || null,
+      businessType: data.businessType,
+      location: data.location,
+      website: data.website || null,
+      stripeSessionId: null,
+      userId: null,
+      expiresAt: expiresAt.toISOString(),
+    });
+
+    res.json({ 
+      token: session.token,
+      message: "Onboarding session created" 
+    });
+  } catch (error) {
+    console.error("Error starting onboarding:", error);
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ message: "Invalid data", errors: error.errors });
+    }
+    res.status(500).json({ message: "Failed to start onboarding" });
+  }
+});
+
+// STEP 2: Create Stripe checkout using onboarding token
+partnerOnboardingRouter.post('/checkout', async (req, res) => {
+  try {
+    const { token } = req.body;
+    
+    if (!token) {
+      return res.status(400).json({ message: "Onboarding token is required" });
+    }
+
+    // Get onboarding session
+    const session = await storage.getOnboardingSessionByToken(token);
+    if (!session) {
+      return res.status(404).json({ message: "Invalid or expired onboarding session" });
+    }
+
+    // Check expiry
+    if (new Date(session.expiresAt) < new Date()) {
+      return res.status(400).json({ message: "Onboarding session has expired" });
+    }
+
+    // Get tier
+    const tier = await storage.getPartnershipTier(session.tierId);
+    if (!tier || tier.priceType !== 'flat' || !tier.priceAmount) {
+      return res.status(400).json({ message: "Invalid tier configuration" });
     }
 
     // Get Stripe instance
@@ -95,7 +165,7 @@ partnerOnboardingRouter.post('/checkout', isAuthenticated, async (req, res) => {
     const stripe = new Stripe(stripeKey);
 
     // Create checkout session
-    const session = await stripe.checkout.sessions.create({
+    const checkoutSession = await stripe.checkout.sessions.create({
       mode: 'subscription',
       payment_method_types: ['card'],
       line_items: [
@@ -114,57 +184,59 @@ partnerOnboardingRouter.post('/checkout', isAuthenticated, async (req, res) => {
           quantity: 1,
         },
       ],
-      customer_email: user.email,
-      success_url: `${process.env.VITE_PUBLIC_URL || 'http://localhost:5000'}/partner-setup?session_id={CHECKOUT_SESSION_ID}`,
+      customer_email: session.contactEmail,
+      success_url: `${process.env.VITE_PUBLIC_URL || 'http://localhost:5000'}/partner-setup?token=${token}`,
       cancel_url: `${process.env.VITE_PUBLIC_URL || 'http://localhost:5000'}/partners`,
       metadata: {
+        onboardingToken: token,
         tierId: tier.id,
         tierName: tier.name,
         type: 'partner_subscription',
-        userId: user.id,
-        userEmail: user.email,
-      },
-      subscription_data: {
-        metadata: {
-          tierId: tier.id,
-          tierName: tier.name,
-          userId: user.id,
-          userEmail: user.email,
-        },
       },
     });
 
-    res.json({ url: session.url });
+    // Update onboarding session with Stripe session ID
+    await storage.updateOnboardingSession(session.id, {
+      stripeSessionId: checkoutSession.id,
+      status: 'checkout_created',
+    } as any);
+
+    res.json({ url: checkoutSession.url });
   } catch (error) {
     console.error("Error creating checkout session:", error);
     res.status(500).json({ message: "Failed to create checkout session" });
   }
 });
 
-// Complete partner setup after successful payment
-const completeSetupSchema = z.object({
-  sessionId: z.string(),
-  businessName: z.string().min(1),
-  contactName: z.string().min(1),
-  contactEmail: z.string().email(),
-  contactPhone: z.string().optional(),
-  businessType: z.string().min(1),
-  location: z.string().min(1),
-  website: z.string().url().optional().or(z.literal("")),
-});
-
-partnerOnboardingRouter.post('/complete-setup', isAuthenticated, async (req, res) => {
+// STEP 3: Complete partner setup after successful payment
+partnerOnboardingRouter.post('/complete', async (req, res) => {
   try {
-    console.log('[Partner Setup] Request received:', {
-      hasUser: !!req.user,
-      hasSession: !!req.session,
-      sessionID: req.sessionID,
-      cookies: req.headers.cookie ? 'present' : 'missing'
-    });
+    const { token } = req.body;
     
-    const user = req.user as any;
-    const data = completeSetupSchema.parse(req.body);
-    
+    if (!token) {
+      return res.status(400).json({ message: "Onboarding token is required" });
+    }
+
+    // Get onboarding session
+    const onboardingSession = await storage.getOnboardingSessionByToken(token);
+    if (!onboardingSession) {
+      return res.status(404).json({ message: "Invalid or expired onboarding session" });
+    }
+
+    // SECURITY: Check expiry
+    if (new Date(onboardingSession.expiresAt) < new Date()) {
+      return res.status(400).json({ message: "Onboarding session has expired" });
+    }
+
+    // SECURITY: Enforce status transitions - prevent re-completion
+    if (onboardingSession.status === 'completed') {
+      return res.status(400).json({ message: "This onboarding session has already been completed" });
+    }
+
+    if (!onboardingSession.stripeSessionId) {
+      return res.status(400).json({ message: "No payment session found. Please complete checkout first." });
+    }
+
     // Get Stripe instance
     const stripeKey = process.env.STRIPE_SECRET_KEY || process.env.TESTING_STRIPE_SECRET_KEY;
     if (!stripeKey) {
@@ -173,71 +245,80 @@ partnerOnboardingRouter.post('/complete-setup', isAuthenticated, async (req, res
     
     const stripe = new Stripe(stripeKey);
     
-    // Verify the session
-    const session = await stripe.checkout.sessions.retrieve(data.sessionId);
+    // SECURITY: Verify payment was completed
+    const stripeSession = await stripe.checkout.sessions.retrieve(onboardingSession.stripeSessionId);
     
-    if (!session || session.payment_status !== 'paid') {
-      return res.status(400).json({ message: "Invalid or unpaid session" });
+    if (!stripeSession || stripeSession.payment_status !== 'paid') {
+      return res.status(400).json({ message: "Payment not completed" });
     }
-    
-    // SECURITY: Verify session belongs to the authenticated user
-    const sessionUserId = session.metadata?.userId;
-    const sessionUserEmail = session.metadata?.userEmail;
-    
-    if (!sessionUserId || !sessionUserEmail) {
-      return res.status(400).json({ message: "Session missing user information" });
+
+    // SECURITY: Verify Stripe session metadata matches onboarding token
+    if (stripeSession.metadata?.onboardingToken !== token) {
+      return res.status(403).json({ message: "Payment session does not match onboarding session" });
     }
-    
-    if (sessionUserId !== user.id || sessionUserEmail !== user.email) {
-      return res.status(403).json({ message: "Session does not belong to this user" });
-    }
-    
-    // Get tier from session metadata
-    const tierId = session.metadata?.tierId;
-    if (!tierId) {
-      return res.status(400).json({ message: "Session missing tier information" });
-    }
-    
-    // SECURITY: Check if this session has already been used (replay protection)
+
+    // SECURITY: Check if Stripe session ID already used (replay protection)
     const existingBusinesses = await storage.getBusinessEntities();
-    const sessionAlreadyUsed = existingBusinesses.some(b => 
-      b.stripeAccountId === session.id || 
-      (b.contactEmail === data.contactEmail && b.businessName === data.businessName)
+    const stripeSessionAlreadyUsed = existingBusinesses.some(b => 
+      b.stripeAccountId === onboardingSession.stripeSessionId
     );
     
-    if (sessionAlreadyUsed) {
-      return res.status(400).json({ message: "This payment session has already been used" });
+    if (stripeSessionAlreadyUsed) {
+      return res.status(400).json({ message: "This payment has already been used" });
     }
+
+    // Get or create user account
+    let user = await storage.getUserByEmail(onboardingSession.contactEmail);
     
-    // Create business entity with session tracking to prevent replay
+    if (!user) {
+      // Auto-create user account with email from onboarding session
+      const nameParts = onboardingSession.contactName.split(' ');
+      const firstName = nameParts[0] || onboardingSession.contactName;
+      const lastName = nameParts.slice(1).join(' ') || '';
+      
+      user = await storage.upsertUser({
+        email: onboardingSession.contactEmail,
+        firstName,
+        lastName,
+        isBusiness: true,
+      });
+    } else {
+      // Link existing user to business
+      await storage.updateUser(user.id, { isBusiness: true });
+    }
+
+    // Create business entity with Stripe session ID for replay protection
     const businessEntity = await storage.createBusinessEntity({
-      businessName: data.businessName,
-      businessType: data.businessType,
-      location: data.location,
+      businessName: onboardingSession.businessName,
+      businessType: onboardingSession.businessType,
+      location: onboardingSession.location,
       userId: user.id,
-      contactEmail: data.contactEmail,
-      contactPhone: data.contactPhone || null,
-      website: data.website || null,
-      partnershipTierId: tierId,
-      stripeAccountId: session.id, // Store session ID to prevent replay
+      contactEmail: onboardingSession.contactEmail,
+      contactPhone: onboardingSession.contactPhone || null,
+      website: onboardingSession.website || null,
+      partnershipTierId: onboardingSession.tierId,
+      stripeAccountId: onboardingSession.stripeSessionId, // Store for replay protection
       isActive: true,
     });
-    
-    // Update user to mark as business
-    await storage.updateUser(user.id, { isBusiness: true });
-    
+
+    // ATOMIC: Mark onboarding session as completed
+    await storage.updateOnboardingSession(onboardingSession.id, {
+      userId: user.id,
+      status: 'completed',
+    } as any);
+
     // Send welcome email
     const resend = new Resend(process.env.RESEND_API_KEY);
     if (process.env.RESEND_API_KEY) {
       try {
         await resend.emails.send({
           from: 'Lovebirds <noreply@lovebirds.agency>',
-          to: data.contactEmail,
+          to: onboardingSession.contactEmail,
           subject: 'Welcome to Lovebirds Partners!',
           html: `
             <h2>Welcome to Lovebirds Partners!</h2>
-            <p>Hi ${data.contactName},</p>
-            <p>Thank you for joining the Lovebirds partner network. Your account for <strong>${data.businessName}</strong> has been successfully created.</p>
+            <p>Hi ${onboardingSession.contactName},</p>
+            <p>Thank you for joining the Lovebirds partner network. Your account for <strong>${onboardingSession.businessName}</strong> has been successfully created.</p>
             <p>You can now access your partner dashboard to manage your listings, track performance, and connect with couples looking for amazing date night experiences.</p>
             <p><a href="${process.env.VITE_PUBLIC_URL || 'http://localhost:5000'}/partner-dashboard">Go to Partner Dashboard</a></p>
             <p>If you have any questions, feel free to reach out to us at partners@lovebirds.agency.</p>
@@ -252,12 +333,10 @@ partnerOnboardingRouter.post('/complete-setup', isAuthenticated, async (req, res
     res.json({ 
       message: "Partner setup completed successfully",
       businessEntityId: businessEntity.id,
+      userId: user.id,
     });
   } catch (error) {
     console.error("Error completing partner setup:", error);
-    if (error instanceof z.ZodError) {
-      return res.status(400).json({ message: "Invalid setup data", errors: error.errors });
-    }
     res.status(500).json({ message: "Failed to complete partner setup" });
   }
 });

@@ -16,6 +16,7 @@ import {
   partnerContacts,
   businessEntities,
   partnershipTiers,
+  partnerOnboardingSessions,
   partnerPromoCodes,
   partnerTransactions,
   partnerPayouts,
@@ -72,6 +73,8 @@ import {
   type InsertBusinessEntity,
   type PartnershipTier,
   type InsertPartnershipTier,
+  type PartnerOnboardingSession,
+  type InsertPartnerOnboardingSession,
   type PartnerPromoCode,
   type InsertPartnerPromoCode,
   type PartnerTransaction,
@@ -239,6 +242,13 @@ export interface IStorage {
   createPartnershipTier(tier: InsertPartnershipTier): Promise<PartnershipTier>;
   updatePartnershipTier(id: string, tier: Partial<InsertPartnershipTier>): Promise<PartnershipTier | undefined>;
   deletePartnershipTier(id: string): Promise<void>;
+  
+  // Partner Onboarding Session operations
+  createOnboardingSession(session: InsertPartnerOnboardingSession): Promise<PartnerOnboardingSession>;
+  getOnboardingSession(id: string): Promise<PartnerOnboardingSession | undefined>;
+  getOnboardingSessionByToken(token: string): Promise<PartnerOnboardingSession | undefined>;
+  updateOnboardingSession(id: string, session: Partial<InsertPartnerOnboardingSession>): Promise<PartnerOnboardingSession | undefined>;
+  deleteOnboardingSession(id: string): Promise<void>;
   
   // Partner Promo Code operations
   getPromoCodesByBusinessId(businessEntityId: string): Promise<PartnerPromoCode[]>;
@@ -1229,6 +1239,45 @@ export class DatabaseStorage implements IStorage {
 
   async deletePartnershipTier(id: string): Promise<void> {
     await db.delete(partnershipTiers).where(eq(partnershipTiers.id, id));
+  }
+
+  // Partner Onboarding Session operations
+  async createOnboardingSession(session: InsertPartnerOnboardingSession): Promise<PartnerOnboardingSession> {
+    const [newSession] = await db.insert(partnerOnboardingSessions).values(session).returning();
+    return newSession;
+  }
+
+  async getOnboardingSession(id: string): Promise<PartnerOnboardingSession | undefined> {
+    const result = await db
+      .select()
+      .from(partnerOnboardingSessions)
+      .where(eq(partnerOnboardingSessions.id, id));
+    return result.at(0);
+  }
+
+  async getOnboardingSessionByToken(token: string): Promise<PartnerOnboardingSession | undefined> {
+    const result = await db
+      .select()
+      .from(partnerOnboardingSessions)
+      .where(eq(partnerOnboardingSessions.token, token));
+    return result.at(0);
+  }
+
+  async updateOnboardingSession(id: string, session: Partial<InsertPartnerOnboardingSession>): Promise<PartnerOnboardingSession | undefined> {
+    const updateData = Object.fromEntries(
+      Object.entries(session).filter(([_, v]) => v !== undefined)
+    );
+    
+    const [updated] = await db
+      .update(partnerOnboardingSessions)
+      .set(updateData)
+      .where(eq(partnerOnboardingSessions.id, id))
+      .returning();
+    return updated;
+  }
+
+  async deleteOnboardingSession(id: string): Promise<void> {
+    await db.delete(partnerOnboardingSessions).where(eq(partnerOnboardingSessions.id, id));
   }
 
   // Partner Promo Code operations
