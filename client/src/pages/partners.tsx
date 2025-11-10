@@ -157,16 +157,16 @@ export default function Partners() {
   const schema = {
     "@context": "https://schema.org",
     "@type": "WebPage",
-    "name": "Business Partnership - Lovebirds",
-    "description": "Partner with Lovebirds to reach couples actively searching for date night experiences. Drive foot traffic and sales with our featured partnership program.",
+    "name": "Exclusive Partnership Opportunities - Lovebirds",
+    "description": "Join an exclusive network of premium date-night destinations. Limited launch partnerships available for qualified businesses. Early bird rates ending soon.",
     "url": typeof window !== "undefined" ? window.location.href : "",
   };
 
   return (
     <div className="min-h-screen bg-background">
       <SEO
-        title="Business Partnership Opportunities"
-        description="Partner with Lovebirds to reach couples actively searching for date night experiences. Drive foot traffic and sales with our featured partnership program."
+        title="Exclusive Partnership Opportunities - Apply Now"
+        description="Join an exclusive network of premium date-night destinations. Limited launch partnerships available for qualified businesses. Early bird rates ending soon."
         schema={schema}
       />
 
@@ -196,19 +196,20 @@ export default function Partners() {
       <div className="bg-gradient-to-br from-primary/5 via-background to-accent/5 border-b border-border">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
           <div className="max-w-3xl">
+            <Badge variant="default" className="mb-4">Limited Launch Opportunity</Badge>
             <h1 className="font-serif text-4xl md:text-5xl font-semibold mb-6">
-              {"Partner with Lovebirds"}
+              {"Join an Exclusive Network of Premium Date Night Destinations"}
             </h1>
             <p className="text-lg text-muted-foreground mb-8">
-              {"Drive foot traffic and sales by featuring your venue or service on Lovebirds"}
+              {"We're selectively partnering with exceptional venues and experiences to build the premier platform for couples. Applications are currently being reviewed on a case-by-case basis."}
             </p>
             <div className="flex gap-4">
               <Button 
                 size="lg"
-                onClick={() => document.getElementById("partner-form")?.scrollIntoView({ behavior: "smooth" })}
+                onClick={() => document.getElementById("partnership-tiers")?.scrollIntoView({ behavior: "smooth" })}
                 data-testid="button-get-started"
               >
-                {"Get Started"}
+                {"Apply Now"}
               </Button>
               <Button 
                 size="lg"
@@ -225,9 +226,9 @@ export default function Partners() {
 
       {/* Benefits Section */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
-        <h2 className="font-serif text-3xl font-semibold mb-4 text-center">{"Why Partner with Us?"}</h2>
+        <h2 className="font-serif text-3xl font-semibold mb-4 text-center">{"The Lovebirds Advantage"}</h2>
         <p className="text-lg text-muted-foreground mb-12 text-center max-w-2xl mx-auto">
-          {"Reach Couples Actively Searching for Date Night Experiences"}
+          {"Connect with high-intent couples actively planning and booking premium date experiences"}
         </p>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
@@ -235,9 +236,9 @@ export default function Partners() {
             <div className="w-12 h-12 rounded-md bg-primary/10 flex items-center justify-center mb-4">
               <Users className="w-6 h-6 text-primary" />
             </div>
-            <h3 className="font-serif text-xl font-medium mb-2">{"Targeted Audience"}</h3>
+            <h3 className="font-serif text-xl font-medium mb-2">{"Premium Clientele"}</h3>
             <p className="text-muted-foreground">
-              {"Reach couples actively planning date nights with disposable income"}
+              {"Access couples actively planning special occasions with strong purchasing intent"}
             </p>
           </Card>
 
@@ -245,9 +246,9 @@ export default function Partners() {
             <div className="w-12 h-12 rounded-md bg-primary/10 flex items-center justify-center mb-4">
               <TrendingUp className="w-6 h-6 text-primary" />
             </div>
-            <h3 className="font-serif text-xl font-medium mb-2">{"Increase Revenue"}</h3>
+            <h3 className="font-serif text-xl font-medium mb-2">{"Proven Performance"}</h3>
             <p className="text-muted-foreground">
-              {"Drive foot traffic during peak and off-peak hours with exclusive deals"}
+              {"Drive measurable revenue growth with optimized placement and high-converting traffic"}
             </p>
           </Card>
 
@@ -255,9 +256,9 @@ export default function Partners() {
             <div className="w-12 h-12 rounded-md bg-primary/10 flex items-center justify-center mb-4">
               <BarChart3 className="w-6 h-6 text-primary" />
             </div>
-            <h3 className="font-serif text-xl font-medium mb-2">{"Track Performance"}</h3>
+            <h3 className="font-serif text-xl font-medium mb-2">{"Data-Driven Insights"}</h3>
             <p className="text-muted-foreground">
-              {"Real-time analytics showing views, clicks, and customer engagement"}
+              {"Comprehensive analytics dashboard tracking conversion metrics and ROI in real-time"}
             </p>
           </Card>
 
@@ -265,19 +266,22 @@ export default function Partners() {
             <div className="w-12 h-12 rounded-md bg-primary/10 flex items-center justify-center mb-4">
               <Building2 className="w-6 h-6 text-primary" />
             </div>
-            <h3 className="font-serif text-xl font-medium mb-2">{"Easy Management"}</h3>
+            <h3 className="font-serif text-xl font-medium mb-2">{"Seamless Management"}</h3>
             <p className="text-muted-foreground">
-              {"Simple dashboard to update deals, photos, and availability anytime"}
+              {"Professional-grade dashboard with intuitive controls for optimizing your presence"}
             </p>
           </Card>
         </div>
       </div>
 
       {/* Partnership Tiers */}
-      <div className="bg-muted/30 border-y border-border">
+      <div id="partnership-tiers" className="bg-muted/30 border-y border-border">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
-          <h2 className="font-serif text-3xl font-semibold mb-8 text-center">{"Partnership Options"}</h2>
-          <p className="text-muted-foreground text-center mb-8">Choose the plan that fits your business needs</p>
+          <h2 className="font-serif text-3xl font-semibold mb-4 text-center">{"Partnership Programs"}</h2>
+          <p className="text-muted-foreground text-center mb-2">{"Exceptional opportunities for qualified businesses"}</p>
+          <div className="flex justify-center mb-8">
+            <Badge variant="default" className="text-sm">Early Bird Special - Save 50% During Launch Phase</Badge>
+          </div>
           
           {tiersLoading ? (
             <div className="text-center py-12 text-muted-foreground">{"Loading partnership options..."}</div>
@@ -303,12 +307,22 @@ export default function Partners() {
                       </Badge>
                     )}
                     <h3 className="font-serif text-xl sm:text-2xl font-semibold mb-2">{tier.name}</h3>
-                    <div className="text-2xl sm:text-3xl font-bold mb-2">
-                      {tier.priceType === 'flat' && tier.priceAmount && tier.billingPeriod
-                        ? `$${(tier.priceAmount / 100).toFixed(0)}/${tier.billingPeriod}`
-                        : tier.priceType === 'rev_share'
-                        ? "Revenue Share"
-                        : "Custom"}
+                    <div className="mb-2">
+                      {tier.priceType === 'flat' && tier.priceAmount && tier.billingPeriod ? (
+                        <div className="flex flex-col">
+                          <div className="text-sm text-muted-foreground line-through">
+                            ${((tier.priceAmount * 2) / 100).toFixed(0)}/{tier.billingPeriod}
+                          </div>
+                          <div className="text-2xl sm:text-3xl font-bold text-primary">
+                            ${(tier.priceAmount / 100).toFixed(0)}/{tier.billingPeriod}
+                          </div>
+                          <div className="text-xs text-muted-foreground">Early Bird - 50% off</div>
+                        </div>
+                      ) : tier.priceType === 'rev_share' ? (
+                        <div className="text-2xl sm:text-3xl font-bold">Performance-Based</div>
+                      ) : (
+                        <div className="text-2xl sm:text-3xl font-bold">By Application</div>
+                      )}
                     </div>
                     {tier.headline && (
                       <p className="text-xs sm:text-sm text-muted-foreground italic mb-3 sm:mb-4">{tier.headline}</p>
@@ -336,8 +350,8 @@ export default function Partners() {
                       {isRedirectingToCheckout && selectedTier?.id === tier.id 
                         ? "Redirecting to checkout..." 
                         : tier.priceType === 'flat' && tier.priceAmount 
-                          ? `Get Started - $${(tier.priceAmount / 100).toFixed(0)}/${tier.billingPeriod}`
-                          : `Contact Us`}
+                          ? `Secure Early Bird Rate`
+                          : `Submit Application`}
                     </Button>
                   </Card>
                 ))}
@@ -471,9 +485,12 @@ export default function Partners() {
       {/* Contact Form - Only shown for custom/rev_share tiers */}
       {!submitted && selectedTier && selectedTier.priceType !== 'flat' ? (
         <div id="partner-form" className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
-          <h2 className="font-serif text-3xl font-semibold mb-4 text-center">Request Custom Partnership</h2>
-          <p className="text-lg text-muted-foreground mb-8 text-center">
-            Fill out the form below and we'll be in touch within 2 business days to discuss your custom partnership
+          <h2 className="font-serif text-3xl font-semibold mb-4 text-center">Apply for Performance Partnership</h2>
+          <p className="text-lg text-muted-foreground mb-2 text-center">
+            Due to the exclusive nature of this program, we carefully review each application to ensure mutual success.
+          </p>
+          <p className="text-sm text-muted-foreground mb-8 text-center">
+            Selected applicants will be contacted within 48 hours to discuss terms and onboarding.
           </p>
 
           {selectedTier ? (
@@ -582,10 +599,12 @@ export default function Partners() {
               </div>
 
               <div>
-                <Label htmlFor="message">Tell us about your business and partnership goals</Label>
+                <Label htmlFor="message">Why is your business a great fit for Lovebirds? *</Label>
                 <Textarea
                   id="message"
                   rows={5}
+                  required
+                  placeholder="Tell us about your business, target audience, and why you're interested in a performance-based partnership..."
                   value={formData.message}
                   onChange={(e) => setFormData({ ...formData, message: e.target.value })}
                   data-testid="input-message"
@@ -599,7 +618,7 @@ export default function Partners() {
                 disabled={isSubmitting || !selectedTier}
                 data-testid="button-submit"
               >
-                {isSubmitting ? "Submitting..." : !selectedTier ? "Select a Partnership Option First" : "Submit Partnership Inquiry"}
+                {isSubmitting ? "Submitting Application..." : !selectedTier ? "Select a Partnership Option First" : "Submit Application"}
               </Button>
             </form>
           </Card>
@@ -609,10 +628,12 @@ export default function Partners() {
           <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-6">
             <CheckCircle className="w-8 h-8 text-primary" />
           </div>
-          <h2 className="font-serif text-3xl font-semibold mb-4">Thank You!</h2>
-          <p className="text-lg text-muted-foreground mb-8">
-            We've received your partnership inquiry for <strong>{formData.businessName}</strong>. 
-            Our team will review your submission and get back to you within 2 business days.
+          <h2 className="font-serif text-3xl font-semibold mb-4">Application Received</h2>
+          <p className="text-lg text-muted-foreground mb-4">
+            Thank you for your interest in partnering with Lovebirds. We've received your application for <strong>{formData.businessName}</strong>.
+          </p>
+          <p className="text-sm text-muted-foreground mb-8">
+            Our partnership team is reviewing applications on a rolling basis. If your business is selected, you'll hear from us within 48 hours to discuss next steps and finalize terms.
           </p>
           <Button onClick={() => setLocation("/")} data-testid="button-back-home">
             Back to Home
