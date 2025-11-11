@@ -6,6 +6,13 @@ Lovebirds is a web application designed to help users discover and manage date n
 ## User Preferences
 Preferred communication style: Simple, everyday language.
 
+## Hidden Features (Frontend Only)
+The following features are hidden from the frontend UI to streamline the user experience. All backend functionality remains fully intact and can be re-enabled by uncommenting routes in `client/src/App.tsx` and navigation items in `client/src/pages/home.tsx`:
+- **Premium Subscription** (`/premium`) - All backend subscription APIs remain functional
+- **Mystery Dates** (`/mystery-dates`) - AI-powered surprise date generator backend intact
+- **Itineraries** (`/itineraries`) - Multi-stop date planning backend intact  
+- **Rewards** (`/rewards`) - Gamification system (points, badges, challenges) backend intact
+
 ## System Architecture
 
 ### UI/UX Decisions

@@ -317,11 +317,12 @@ export default function Home() {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuItem onClick={() => setLocation("/premium")} data-testid="menu-item-premium">
+                {/* Hidden features - backend intact */}
+                {/* <DropdownMenuItem onClick={() => setLocation("/premium")} data-testid="menu-item-premium">
                   <Crown className="w-4 h-4 mr-2" />
                   Upgrade to Premium
                 </DropdownMenuItem>
-                <DropdownMenuSeparator />
+                <DropdownMenuSeparator /> */}
                 <DropdownMenuItem onClick={() => setLocation("/purchases")} data-testid="menu-item-purchases">
                   <ShoppingCart className="w-4 h-4 mr-2" />
                   My Purchases

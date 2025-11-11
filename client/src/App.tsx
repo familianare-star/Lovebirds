@@ -67,7 +67,8 @@ function Router() {
       <Route path="/collection/:token" component={Collection} />
       <Route path="/terms" component={TermsOfService} />
       <Route path="/privacy" component={PrivacyPolicy} />
-      <Route path="/premium" component={Premium} />
+      {/* Hidden features - backend intact */}
+      {/* <Route path="/premium" component={Premium} /> */}
       <Route path="/partner-setup" component={PartnerSetup} />
       <Route path="/partner-dashboard" component={PartnerDashboard} />
       <Route path="/partner/analytics" component={PartnerAnalytics} />
