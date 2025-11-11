@@ -4039,8 +4039,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const candidateActivities = filtered.sort(() => Math.random() - 0.5).slice(0, 15);
       console.log(`Selected ${candidateActivities.length} candidates for AI`);
 
-      let aiPlan;
-      let validStops: any[];
+      let aiPlan: { title: string; description: string; stops?: any[] };
+      let validStops: any[] = [];
+      let usedFallback = false;
       
       try {
         aiPlan = await aiService.generateMysteryDateItinerary(
@@ -4056,23 +4057,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.log(`AI suggested ${aiPlan.stops.length} stops, ${validStops.length} are valid`);
         
         if (validStops.length < 3) {
-          throw new Error('Insufficient valid stops from AI');
+          console.warn('AI returned fewer than 3 valid stops, using fallback');
+          usedFallback = true;
         }
       } catch (aiError) {
         console.error('AI generation failed, using deterministic fallback:', aiError);
+        usedFallback = true;
+      }
+
+      if (usedFallback || validStops.length < 3) {
+        console.log(`[Mystery Reveal] Using deterministic fallback (AI failed or returned ${validStops.length} valid stops)`);
+        const numStops = Math.min(5, Math.max(3, candidateActivities.length));
         aiPlan = {
-          title: 'Curated Romance Experience',
-          description: `A thoughtfully selected date experience with ${candidateActivities.length > 3 ? 'multiple' : 'a few'} special stops, perfectly suited for ${mysteryDate.vibe || 'a romantic evening'}.`,
+          title: `${mysteryDate.vibe ? mysteryDate.vibe.charAt(0).toUpperCase() + mysteryDate.vibe.slice(1) : 'Romantic'} Evening Experience`,
+          description: `A thoughtfully curated date experience with ${numStops} special stops, perfectly suited for ${mysteryDate.vibe || 'a romantic evening'}.`,
         };
-        validStops = candidateActivities.slice(0, 3).map((activity, index) => ({
+        validStops = candidateActivities.slice(0, numStops).map((activity, index) => ({
           activityId: activity.id,
           notes: undefined,
           sortOrder: index,
         }));
+        console.log(`[Mystery Reveal] Fallback created ${validStops.length} stops from ${candidateActivities.length} candidates`);
       }
 
       if (!validStops || validStops.length < 3) {
-        console.error(`[Mystery Reveal] Insufficient valid stops: ${validStops?.length || 0}`);
+        console.error(`[Mystery Reveal] CRITICAL: Still insufficient valid stops after fallback: ${validStops?.length || 0}`);
         return res.status(409).json({ 
           message: 'Unable to generate a mystery date itinerary. We need at least 3 activities that match your criteria. Try adjusting your budget or vibe preferences.' 
         });
