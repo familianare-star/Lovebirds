@@ -40,9 +40,9 @@ export default function Premium() {
   };
 
   const features = [
-    { icon: Sparkles, text: "AI-Powered Mystery Date Generator" },
     { icon: Heart, text: "Unlimited Date Ideas & Recommendations" },
-    { icon: Zap, text: "Exclusive Premium Challenges & Badges" },
+    { icon: Sparkles, text: "AI-Powered Date Planning Assistant" },
+    { icon: Zap, text: "Exclusive Premium Features & Collections" },
     { icon: Crown, text: "Priority Access to New Features" },
   ];
 
@@ -75,7 +75,7 @@ export default function Premium() {
                   Launch Special: All Premium Features FREE Until February 2026!
                 </h3>
                 <p className="text-sm text-muted-foreground mb-3">
-                  As a thank you to our early users, enjoy unlimited access to all premium features including AI Mystery Dates, exclusive challenges, and unlimited collections at no cost until February 2026.
+                  As a thank you to our early users, enjoy unlimited access to all premium features including AI-powered assistance, exclusive content, and unlimited collections at no cost until February 2026.
                 </p>
                 <div className="flex flex-wrap gap-2 text-xs">
                   <Badge variant="secondary" className="bg-primary/10">
@@ -147,12 +147,12 @@ export default function Premium() {
             <CardHeader>
               <CardTitle className="text-lg flex items-center gap-2">
                 <Sparkles className="w-5 h-5 text-primary" />
-                Mystery Dates
+                AI Date Assistant
               </CardTitle>
             </CardHeader>
             <CardContent>
               <p className="text-sm text-muted-foreground">
-                Let our AI surprise you with personalized date experiences tailored to your preferences
+                Get personalized recommendations and planning help from our AI-powered assistant
               </p>
             </CardContent>
           </Card>
@@ -161,12 +161,12 @@ export default function Premium() {
             <CardHeader>
               <CardTitle className="text-lg flex items-center gap-2">
                 <Zap className="w-5 h-5 text-primary" />
-                Exclusive Challenges
+                Unlimited Collections
               </CardTitle>
             </CardHeader>
             <CardContent>
               <p className="text-sm text-muted-foreground">
-                Access premium relationship challenges and earn exclusive badges and rewards
+                Create and share unlimited activity collections with your partner and friends
               </p>
             </CardContent>
           </Card>

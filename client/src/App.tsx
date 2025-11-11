@@ -89,10 +89,11 @@ function Router() {
           <Route path="/favorites" component={Favorites} />
           <Route path="/wishlist" component={Wishlist} />
           <Route path="/my-collections" component={MyCollections} />
-          <Route path="/itineraries/:id" component={ItineraryDetail} />
-          <Route path="/itineraries" component={Itineraries} />
-          <Route path="/mystery-dates" component={MysteryDates} />
-          <Route path="/rewards" component={Rewards} />
+          {/* Hidden features - backend intact */}
+          {/* <Route path="/itineraries/:id" component={ItineraryDetail} /> */}
+          {/* <Route path="/itineraries" component={Itineraries} /> */}
+          {/* <Route path="/mystery-dates" component={MysteryDates} /> */}
+          {/* <Route path="/rewards" component={Rewards} /> */}
           <Route path="/packages" component={Packages} />
           <Route path="/package/:id" component={PackageDetail} />
           <Route path="/gifts" component={Gifts} />

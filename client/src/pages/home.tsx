@@ -326,10 +326,11 @@ export default function Home() {
                   <ShoppingCart className="w-4 h-4 mr-2" />
                   My Purchases
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setLocation("/rewards")} data-testid="menu-item-rewards">
+                {/* Hidden features - backend intact */}
+                {/* <DropdownMenuItem onClick={() => setLocation("/rewards")} data-testid="menu-item-rewards">
                   <Trophy className="w-4 h-4 mr-2" />
                   Rewards
-                </DropdownMenuItem>
+                </DropdownMenuItem> */}
                 <DropdownMenuItem onClick={() => setLocation("/favorites")} data-testid="menu-item-favorites">
                   <HeartIcon className="w-4 h-4 mr-2" />
                   Favorites
@@ -342,14 +343,14 @@ export default function Home() {
                   <HeartIcon className="w-4 h-4 mr-2" />
                   My Collections
                 </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setLocation("/itineraries")} data-testid="menu-item-itineraries">
+                {/* <DropdownMenuItem onClick={() => setLocation("/itineraries")} data-testid="menu-item-itineraries">
                   <Route className="w-4 h-4 mr-2" />
                   Itineraries
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setLocation("/mystery-dates")} data-testid="menu-item-mystery-dates">
+                </DropdownMenuItem> */}
+                {/* <DropdownMenuItem onClick={() => setLocation("/mystery-dates")} data-testid="menu-item-mystery-dates">
                   <Sparkles className="w-4 h-4 mr-2" />
                   Mystery Dates
-                </DropdownMenuItem>
+                </DropdownMenuItem> */}
                 <DropdownMenuItem onClick={() => setLocation("/suggest")} data-testid="menu-item-suggest">
                   <Lightbulb className="w-4 h-4 mr-2" />
                   Suggest
