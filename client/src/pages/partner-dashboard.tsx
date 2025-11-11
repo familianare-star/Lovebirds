@@ -668,7 +668,7 @@ export default function PartnerDashboard() {
                 <div className="space-y-3">
                   <div className="flex items-center justify-between p-4 bg-muted rounded-lg">
                     <span className="text-sm font-medium">Your Revenue Share</span>
-                    <span className="text-lg font-bold">{business.defaultRevenueSharePercent || 80}%</span>
+                    <span className="text-lg font-bold">{business.defaultRevenueSharePercent || 90}%</span>
                   </div>
                   {!business.useAutomaticSplit && (
                     <div className="flex items-center justify-between p-4 bg-muted rounded-lg">

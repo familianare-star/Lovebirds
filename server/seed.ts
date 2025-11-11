@@ -146,7 +146,7 @@ async function seed() {
       features: [
         "No monthly fees",
         "Standard listing included",
-        "15-20% revenue share on bookings",
+        "10% platform fee on bookings (you keep 90%)",
         "Real-time tracking dashboard",
         "Perfect for seasonal businesses",
         "Easy redemption system",

@@ -764,7 +764,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       let revenueSharePercent = 0;
       if (activity.businessEntityId) {
         const business = await storage.getBusinessEntity(activity.businessEntityId);
-        revenueSharePercent = activity.revenueSharePercent ?? business?.defaultRevenueSharePercent ?? 80;
+        revenueSharePercent = activity.revenueSharePercent ?? business?.defaultRevenueSharePercent ?? 90;
       }
       
       // Calculate revenue split
@@ -1217,12 +1217,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Get business entity if package has one
       let business = null;
-      let revenueSharePercent = 80; // Default platform takes 20%
+      let revenueSharePercent = 90; // Default platform takes 10%
       
       if (pkg.businessEntityId) {
         business = await storage.getBusinessEntity(pkg.businessEntityId);
         // Use package-specific share, or business default, or platform default
-        revenueSharePercent = pkg.revenueSharePercent || business?.defaultRevenueSharePercent || 80;
+        revenueSharePercent = pkg.revenueSharePercent || business?.defaultRevenueSharePercent || 90;
       }
 
       const paymentIntentParams: any = {
@@ -2992,7 +2992,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             features: [
               "No monthly fees",
               "Standard listing included",
-              "15-20% revenue share on bookings",
+              "10% platform fee on bookings (you keep 90%)",
               "Real-time tracking dashboard",
               "Perfect for seasonal businesses",
               "Easy redemption system",

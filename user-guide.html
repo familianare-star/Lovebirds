@@ -599,9 +599,9 @@
             <td>Sunset Restaurant</td>
         </tr>
         <tr>
-            <td>Discount %</td>
-            <td>User discount amount</td>
-            <td>10%, 15%, 20%</td>
+            <td>Revenue Share</td>
+            <td>Partner's share of sales</td>
+            <td>90%</td>
         </tr>
         <tr>
             <td>Active Status</td>
@@ -642,24 +642,23 @@
 
     <h3>7.4 Revenue Calculation</h3>
 
-    <h4>Commission Structure</h4>
-    <p>Partner earnings depend on their tier:</p>
+    <h4>Revenue Share Structure</h4>
+    <p>All partners receive a 90/10 revenue split on purchases:</p>
     <ul>
-        <li><strong>Starter Partner:</strong> 10% commission + $99 monthly fee</li>
-        <li><strong>Growth Spotlight:</strong> 15% commission + $249 monthly fee</li>
-        <li><strong>Premium Featured:</strong> 20% commission + custom monthly fee</li>
-        <li><strong>Revenue Share:</strong> 25-30% commission, no monthly fee</li>
+        <li><strong>Partner receives:</strong> 90% of sale price</li>
+        <li><strong>Platform fee:</strong> 10% of sale price</li>
+        <li><strong>Payment Method:</strong> Automatic split via Stripe Connect or manual payouts</li>
     </ul>
 
     <div class="feature-box">
         <strong>Example Calculation:</strong><br>
-        User books a $100 activity using partner promo code "SUNSET10"<br>
+        User purchases a $100 package through a partner<br>
         <ul>
-            <li>Booking amount: $100</li>
-            <li>User pays: $90 (10% discount applied)</li>
-            <li>Partner (Growth Spotlight tier, 15% commission): $15</li>
-            <li>Lovebirds platform: $75</li>
-            <li>Transaction recorded: $100 booking, $15 commission, "SUNSET10" code</li>
+            <li>Sale amount: $100</li>
+            <li>User pays: $100</li>
+            <li>Partner receives: $90 (90% revenue share)</li>
+            <li>Lovebirds platform: $10 (10% platform fee)</li>
+            <li>Transaction recorded: $100 sale, $90 partner payout</li>
         </ul>
     </div>
 

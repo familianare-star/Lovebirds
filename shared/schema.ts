@@ -543,7 +543,7 @@ export const businessEntities = pgTable("business_entities", {
   stripeAccountId: varchar("stripe_account_id", { length: 100 }), // Stripe Connect account ID
   stripeAccountStatus: varchar("stripe_account_status", { length: 50 }), // 'pending', 'active', 'disabled'
   useAutomaticSplit: boolean("use_automatic_split").default(false), // Toggle for Stripe Connect split payments
-  defaultRevenueSharePercent: integer("default_revenue_share_percent").default(80), // Default % business receives (e.g., 80%)
+  defaultRevenueSharePercent: integer("default_revenue_share_percent").default(90), // Default % business receives (e.g., 90%)
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

@@ -47,7 +47,7 @@ The frontend utilizes React with TypeScript, Vite, and shadcn/ui components buil
   - **Database**: `partner_onboarding_sessions` table tracks flow, auto-creates user account with isBusiness=true
   - **Custom Tier**: Contact form submission for commission-based partnerships (existing flow)
 - **Partner Dashboard**: Comprehensive dashboard featuring:
-  - **Stripe Connect Integration**: Partners can connect their Stripe accounts for automatic payment splitting. Once connected and verified, payments are instantly split with partners receiving 80% directly to their account and platform retaining 20% as fee.
+  - **Stripe Connect Integration**: Partners can connect their Stripe accounts for automatic payment splitting. Once connected and verified, payments are instantly split with partners receiving 90% directly to their account and platform retaining 10% as fee.
   - **Revenue Tracking**: Real-time earnings display showing total earnings, total sales, and revenue share breakdown from redemptions.
   - **Payment Method Display**: Shows whether partner uses automatic split (via Stripe Connect) or manual payouts.
   - **Partnership Tier Info**: Displays current tier benefits and pricing.
@@ -57,12 +57,12 @@ The frontend utilizes React with TypeScript, Vite, and shadcn/ui components buil
   - Partners initiate connection through dashboard `/partner-dashboard`
   - System creates Stripe Connect account and redirects to onboarding
   - Upon successful verification, `useAutomaticSplit` flag is automatically enabled
-  - Future package purchases automatically split payments (80% to partner, 20% platform fee)
+  - Future package purchases automatically split payments (90% to partner, 10% platform fee)
   - Uses Stripe's `application_fee_amount` and `transfer_data.destination` for instant settlement
 - **Email-Based Communication**: Partner communications handled via Resend email service for welcome messages, notifications, and operational updates. No in-app messaging system.
-- **Revenue Share Configuration**: Default 80% revenue share for partners (configurable per business entity or package override). Platform retains 20% as application fee.
+- **Revenue Share Configuration**: Default 90% revenue share for partners (configurable per business entity or package override). Platform retains 10% as application fee.
 - **Dual Payment Model**:
-  - **Automatic Split**: Via Stripe Connect for instant payouts (80/20 split)
+  - **Automatic Split**: Via Stripe Connect for instant payouts (90/10 split)
   - **Manual Payout**: For partners without Stripe Connect, admin processes payouts manually via `/admin/payouts`
 - **Admin Payout Management**: Dedicated interface at `/admin/payouts` for viewing pending manual payouts and marking them as paid. Includes statistics on pending amounts and payout history.
 - **Redemption System**: Unique redemption codes (LB-XXXXXX) and QR codes generated for package purchases. User purchase history, partner redemption dashboard, Stripe webhook automation, and email confirmations (via Resend) are integrated. Codes are single-use with status tracking.
@@ -72,7 +72,7 @@ The frontend utilizes React with TypeScript, Vite, and shadcn/ui components buil
   - **Free activities**: Immediately accessible to recipients
   - **Paid activities**: Display "Requires Purchase" badge with individual "Purchase ($X.XX)" buttons. Recipients can purchase paid activities directly through Stripe checkout with automatic revenue sharing.
   - **Individual Purchase Flow**: Each paid activity in a collection can be purchased separately via POST /api/activities/:id/checkout endpoint. Creates activity_purchases record, generates unique LB-XXXXXX redemption code upon payment completion, and sends confirmation email via Resend.
-  - **Revenue Sharing**: Supports configurable revenue split (default 80% vendor / 20% platform) based on activity's businessEntityId and revenueSharePercent settings.
+  - **Revenue Sharing**: Supports configurable revenue split (default 90% vendor / 10% platform) based on activity's businessEntityId and revenueSharePercent settings.
   - **Collection Features**: Multi-select activity picker, personalized messages, unique share links, email delivery, management page (`/my-collections`) with copy/view/delete actions. Public view at `/collection/:token` with purchase UI for paid activities.
 
 ### System Design Choices
