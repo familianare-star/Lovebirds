@@ -618,7 +618,7 @@ export type PartnershipTier = typeof partnershipTiers.$inferSelect;
 export const partnerOnboardingSessions = pgTable("partner_onboarding_sessions", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   token: varchar("token", { length: 100 }).notNull().unique(), // Opaque token for URL params
-  tierId: varchar("tier_id").notNull().references(() => partnershipTiers.id),
+  tierId: varchar("tier_id").notNull().references(() => partnershipTiers.id, { onDelete: 'cascade' }),
   businessName: varchar("business_name", { length: 200 }).notNull(),
   contactName: varchar("contact_name", { length: 200 }).notNull(),
   contactEmail: varchar("contact_email", { length: 200 }).notNull(),
