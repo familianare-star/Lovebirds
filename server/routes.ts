@@ -4033,11 +4033,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
       );
       
       if (filtered.length < 3) {
-        return res.status(422).json({ message: 'Not enough suitable activities available' });
+        return res.status(422).json({ message: 'Not enough suitable activities available. We need at least 3 activities that match your budget and vibe preferences. Try adjusting your criteria or check back later when we have more activities.' });
       }
       
-      const candidateActivities = filtered.sort(() => Math.random() - 0.5).slice(0, 15);
-      console.log(`Selected ${candidateActivities.length} candidates for AI`);
+      const seedFromId = mysteryDate.id.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0);
+      
+      const hashActivity = (activityId: string, seed: number): number => {
+        const combined = activityId + seed.toString();
+        let hash = 0;
+        for (let i = 0; i < combined.length; i++) {
+          hash = ((hash << 5) - hash) + combined.charCodeAt(i);
+          hash = hash & hash;
+        }
+        return Math.abs(hash);
+      };
+      
+      const sortedByHash = [...filtered]
+        .map(activity => ({ activity, sortKey: hashActivity(activity.id, seedFromId) }))
+        .sort((a, b) => a.sortKey - b.sortKey)
+        .map(item => item.activity);
+      
+      const candidateActivities = sortedByHash.slice(0, 15);
+      console.log(`Selected ${candidateActivities.length} deterministic candidates for AI (seed: ${seedFromId})`);
 
       let aiPlan: { title: string; description: string; stops?: any[] };
       let validStops: any[] = [];
@@ -4052,9 +4069,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
         console.log('AI generated itinerary:', aiPlan.title);
 
         const validActivityIds = new Set(candidateActivities.map(a => a.id));
-        validStops = aiPlan.stops.filter(stop => validActivityIds.has(stop.activityId));
+        validStops = (aiPlan.stops || []).filter(stop => validActivityIds.has(stop.activityId));
         
-        console.log(`AI suggested ${aiPlan.stops.length} stops, ${validStops.length} are valid`);
+        console.log(`AI suggested ${aiPlan.stops?.length || 0} stops, ${validStops.length} are valid`);
         
         if (validStops.length < 3) {
           console.warn('AI returned fewer than 3 valid stops, using fallback');
@@ -4068,16 +4085,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (usedFallback || validStops.length < 3) {
         console.log(`[Mystery Reveal] Using deterministic fallback (AI failed or returned ${validStops.length} valid stops)`);
         const numStops = Math.min(5, Math.max(3, candidateActivities.length));
+        
         aiPlan = {
           title: `${mysteryDate.vibe ? mysteryDate.vibe.charAt(0).toUpperCase() + mysteryDate.vibe.slice(1) : 'Romantic'} Evening Experience`,
           description: `A thoughtfully curated date experience with ${numStops} special stops, perfectly suited for ${mysteryDate.vibe || 'a romantic evening'}.`,
         };
+        
         validStops = candidateActivities.slice(0, numStops).map((activity, index) => ({
           activityId: activity.id,
-          notes: undefined,
+          notes: `Stop ${index + 1} of your ${mysteryDate.vibe || 'romantic'} adventure`,
           sortOrder: index,
         }));
-        console.log(`[Mystery Reveal] Fallback created ${validStops.length} stops from ${candidateActivities.length} candidates`);
+        
+        console.log(`[Mystery Reveal] Fallback created ${validStops.length} deterministic stops from ${candidateActivities.length} candidates (seed: ${seedFromId})`);
       }
 
       if (!validStops || validStops.length < 3) {

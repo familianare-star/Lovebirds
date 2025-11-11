@@ -102,10 +102,18 @@ export default function MysteryDatesPage() {
         description: "Your AI-powered surprise date is being prepared. Check back when it's revealed!",
       });
     },
-    onError: (error: Error) => {
+    onError: (error: any) => {
+      let title = "Creation Failed";
+      let description = error.message || "Failed to create mystery date";
+      
+      if (error.message?.includes("Premium")) {
+        title = "Premium Required";
+        description = "Mystery dates are a premium feature. Upgrade to unlock AI-powered date planning!";
+      }
+      
       toast({
-        title: "Error",
-        description: error.message || "Failed to create mystery date",
+        title,
+        description,
         variant: "destructive",
       });
     },
@@ -156,10 +164,21 @@ export default function MysteryDatesPage() {
         description: "The mystery date has been removed.",
       });
     },
-    onError: (error: Error) => {
+    onError: (error: any) => {
+      let title = "Delete Failed";
+      let description = error.message || "Failed to delete mystery date";
+      
+      if (error.message?.includes("Not authorized") || error.message?.includes("permission")) {
+        title = "Permission Denied";
+        description = "You don't have permission to delete this mystery date.";
+      } else if (error.message?.includes("not found")) {
+        title = "Not Found";
+        description = "This mystery date no longer exists.";
+      }
+      
       toast({
-        title: "Error",
-        description: error.message || "Failed to delete mystery date",
+        title,
+        description,
         variant: "destructive",
       });
     },
