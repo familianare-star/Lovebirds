@@ -124,22 +124,23 @@ export default function Partners() {
     setIsSubmitting(true);
     
     try {
-      // Execute reCAPTCHA
-      const recaptchaToken = await executeRecaptcha('partner_signup');
-      
-      const payload = {
-        ...formData,
+      await apiRequest("POST", "/api/partner/contact", {
+        businessName: formData.businessName,
+        contactName: formData.contactName,
+        email: formData.email,
+        phone: formData.phone,
+        businessType: formData.businessType,
+        location: formData.location,
+        website: formData.website,
+        message: formData.message,
         selectedTier: selectedTier.name,
-        recaptchaToken,
-      };
-      
-      await apiRequest("POST", "/api/partners", payload);
+      });
 
       setSubmitted(true);
       setSelectedTier(null);
       toast({
         title: "Thank you!",
-        description: "Your partnership inquiry has been submitted",
+        description: "Contact request submitted successfully",
       });
     } catch (error: any) {
       const errorMessage = error?.message || "Unknown error occurred";

@@ -18,7 +18,11 @@ const contactFormSchema = z.object({
   contactName: z.string().min(1),
   email: z.string().email(),
   phone: z.string().optional(),
+  businessType: z.string().min(1),
+  location: z.string().min(1),
+  website: z.string().optional(),
   message: z.string().optional(),
+  selectedTier: z.string().optional(),
 });
 
 // Contact form for custom/commission-based partnerships
@@ -31,10 +35,12 @@ partnerOnboardingRouter.post('/contact', async (req, res) => {
       businessName: data.businessName,
       contactName: data.contactName,
       email: data.email,
-      businessType: 'Partner Inquiry',
-      location: 'Not specified',
+      businessType: data.businessType,
+      location: data.location,
       phone: data.phone || null,
+      website: data.website || null,
       message: data.message || null,
+      selectedTier: data.selectedTier || null,
     });
 
     // Send notification email to admin
@@ -51,6 +57,10 @@ partnerOnboardingRouter.post('/contact', async (req, res) => {
             <p><strong>Contact Name:</strong> ${data.contactName}</p>
             <p><strong>Email:</strong> ${data.email}</p>
             ${data.phone ? `<p><strong>Phone:</strong> ${data.phone}</p>` : ''}
+            <p><strong>Business Type:</strong> ${data.businessType}</p>
+            <p><strong>Location:</strong> ${data.location}</p>
+            ${data.website ? `<p><strong>Website:</strong> ${data.website}</p>` : ''}
+            ${data.selectedTier ? `<p><strong>Selected Tier:</strong> ${data.selectedTier}</p>` : ''}
             ${data.message ? `<p><strong>Message:</strong><br>${data.message}</p>` : ''}
             <p><a href="${process.env.VITE_PUBLIC_URL || 'http://localhost:5000'}/admin">View in Admin Panel</a></p>
           `,
