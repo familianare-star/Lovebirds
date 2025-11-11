@@ -123,10 +123,22 @@ export default function MysteryDatesPage() {
         description: "Your surprise date is now unlocked. Time to see what's planned!",
       });
     },
-    onError: (error: Error) => {
+    onError: (error: any) => {
+      let title = "Reveal Failed";
+      let description = error.message || "Failed to reveal mystery date";
+      
+      if (error.message?.includes("Not enough suitable activities") || 
+          error.message?.includes("at least 3 activities")) {
+        title = "Not Enough Activities Available";
+        description = "We couldn't find enough activities matching your preferences. Try adjusting your budget or choosing a different vibe to see more options.";
+      } else if (error.message?.includes("Premium")) {
+        title = "Premium Required";
+        description = "Mystery dates are a premium feature. Upgrade to unlock AI-powered date planning!";
+      }
+      
       toast({
-        title: "Error",
-        description: error.message || "Failed to reveal mystery date",
+        title,
+        description,
         variant: "destructive",
       });
     },

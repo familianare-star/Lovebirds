@@ -2126,29 +2126,20 @@ export class DatabaseStorage implements IStorage {
       return undefined;
     }
 
-    const stops = await tx
+    const stopsData = await tx
       .select({
-        id: itineraryStops.id,
-        itineraryId: itineraryStops.itineraryId,
-        activityId: itineraryStops.activityId,
-        sortOrder: itineraryStops.sortOrder,
-        notes: itineraryStops.notes,
-        createdAt: itineraryStops.createdAt,
-        activity: {
-          id: activities.id,
-          title: activities.title,
-          description: activities.description,
-          imageUrl: activities.imageUrl,
-          location: activities.location,
-          priceRange: activities.priceRange,
-          duration: activities.duration,
-          categoryId: activities.categoryId,
-        },
+        stop: itineraryStops,
+        activity: activities,
       })
       .from(itineraryStops)
-      .innerJoin(activities, eq(itineraryStops.activityId, activities.id))
+      .leftJoin(activities, eq(itineraryStops.activityId, activities.id))
       .where(eq(itineraryStops.itineraryId, id))
       .orderBy(itineraryStops.sortOrder);
+
+    const stops = stopsData.map((s: any) => ({
+      ...s.stop,
+      activity: s.activity || undefined,
+    }));
 
     return {
       ...itinerary[0],
