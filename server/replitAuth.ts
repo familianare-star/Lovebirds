@@ -38,7 +38,7 @@ export function getSession() {
     cookie: {
       httpOnly: true,
       secure: true, // Always use secure cookies (HTTPS)
-      sameSite: 'none', // Required for cookies to work in Replit's iframe environment
+      sameSite: 'lax', // Allow cookies during OAuth redirects while maintaining CSRF protection
       maxAge: sessionTtl,
     },
   });
