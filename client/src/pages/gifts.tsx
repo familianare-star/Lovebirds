@@ -129,7 +129,9 @@ function GiftCard({ gift, featured = false }: { gift: Gift; featured?: boolean }
       </CardHeader>
       <CardContent>
         <p className="text-sm text-muted-foreground mb-4">{gift.description}</p>
-        <p className="text-2xl font-bold text-primary">${(gift.price / 100).toFixed(2)}</p>
+        {gift.price != null && gift.price > 0 && (
+          <p className="text-2xl font-bold text-primary">${(gift.price / 100).toFixed(2)}</p>
+        )}
       </CardContent>
       <CardFooter>
         {gift.affiliateLink ? (
