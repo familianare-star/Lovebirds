@@ -135,9 +135,8 @@ export async function setupAuth(app: Express) {
   app.get("/api/callback", (req, res, next) => {
     ensureStrategy(req.hostname);
     passport.authenticate(`replitauth:${req.hostname}`, {
-      successReturnToOrRedirect: "/",
       failureRedirect: "/api/login",
-    })((req as any), res, (err?: any) => {
+    })((req as any), res, async (err?: any) => {
       if (err) {
         console.error('[CALLBACK] Auth error:', err);
         return next(err);
@@ -148,7 +147,27 @@ export async function setupAuth(app: Express) {
         hasUser: !!req.user,
       });
       console.log('[CALLBACK] Response headers:', res.getHeaders());
-      next();
+      
+      // Check if user has a returnTo path in session
+      const returnTo = (req.session as any).returnTo;
+      if (returnTo) {
+        delete (req.session as any).returnTo;
+        return res.redirect(returnTo);
+      }
+      
+      // Check if user is a business/partner
+      if (req.user) {
+        const userClaims = (req.user as any).claims;
+        if (userClaims?.sub) {
+          const dbUser = await storage.getUser(userClaims.sub);
+          if (dbUser?.isBusiness) {
+            return res.redirect('/partner-dashboard');
+          }
+        }
+      }
+      
+      // Default redirect for regular users
+      res.redirect('/');
     });
   });
 
