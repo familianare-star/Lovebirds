@@ -168,7 +168,7 @@ export async function setupAuth(app: Express) {
     app.get("/api/dev-login-partner", async (req, res) => {
       try {
         // Get the partner user from database
-        const partnerUser = await storage.getUserByEmail('connect@fuegoparrillamexicana.com');
+        const partnerUser = await storage.getUserByEmail('connect@fuegotime.com');
         
         if (!partnerUser) {
           return res.status(404).json({ message: "Partner user not found. Please ensure the test account exists." });
