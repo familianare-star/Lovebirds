@@ -360,6 +360,7 @@ partnerOnboardingRouter.post('/complete', async (req, res) => {
         exp: sessionExpiresAt,
       },
       access_token: crypto.randomBytes(32).toString('hex'),
+      refresh_token: crypto.randomBytes(32).toString('hex'), // Required by auth middleware
       expires_at: sessionExpiresAt,
     };
 
