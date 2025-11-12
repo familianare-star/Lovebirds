@@ -65,8 +65,10 @@ async function upsertUser(
     profileImageUrl: claims["profile_image_url"],
   };
   
-  if (claims["is_business"] !== undefined) {
-    userData.isBusiness = claims["is_business"];
+  // Only set isBusiness to true from claims, never to false
+  // This preserves manually set business/partner flags in our database
+  if (claims["is_business"] === true) {
+    userData.isBusiness = true;
   }
   
   await storage.upsertUser(userData);
