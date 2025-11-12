@@ -92,6 +92,17 @@ export async function setupAuth(app: Express) {
     verified(null, user);
   };
 
+  // Get the public base URL for callback configuration
+  // This ensures the callback URL matches the domain users access the site from
+  const getPublicDomain = (requestHostname: string): string => {
+    // Use explicit PUBLIC_BASE_URL if set (for production custom domains)
+    if (process.env.PUBLIC_BASE_URL) {
+      return process.env.PUBLIC_BASE_URL.replace(/^https?:\/\//, '').replace(/\/$/, '');
+    }
+    // Fall back to request hostname for development/preview environments
+    return requestHostname;
+  };
+
   // Keep track of registered strategies
   const registeredStrategies = new Set<string>();
 
@@ -117,7 +128,8 @@ export async function setupAuth(app: Express) {
   passport.deserializeUser((user: Express.User, cb) => cb(null, user));
 
   app.get("/api/login", (req, res, next) => {
-    ensureStrategy(req.hostname);
+    const publicDomain = getPublicDomain(req.hostname);
+    ensureStrategy(publicDomain);
     
     // Handle returnTo parameter for post-login redirect
     const returnTo = req.query.returnTo as string;
@@ -128,15 +140,16 @@ export async function setupAuth(app: Express) {
       }
     }
     
-    passport.authenticate(`replitauth:${req.hostname}`, {
+    passport.authenticate(`replitauth:${publicDomain}`, {
       prompt: "login consent",
       scope: ["openid", "email", "profile", "offline_access"],
     })(req, res, next);
   });
 
   app.get("/api/callback", (req, res, next) => {
-    ensureStrategy(req.hostname);
-    passport.authenticate(`replitauth:${req.hostname}`, {
+    const publicDomain = getPublicDomain(req.hostname);
+    ensureStrategy(publicDomain);
+    passport.authenticate(`replitauth:${publicDomain}`, {
       failureRedirect: "/api/login",
     })((req as any), res, async (err?: any) => {
       if (err) {
@@ -174,11 +187,12 @@ export async function setupAuth(app: Express) {
   });
 
   app.get("/api/logout", (req, res) => {
+    const publicDomain = getPublicDomain(req.hostname);
     req.logout(() => {
       res.redirect(
         client.buildEndSessionUrl(config, {
           client_id: process.env.REPL_ID!,
-          post_logout_redirect_uri: `${req.protocol}://${req.hostname}`,
+          post_logout_redirect_uri: `${req.protocol}://${publicDomain}`,
         }).href
       );
     });
