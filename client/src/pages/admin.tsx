@@ -466,6 +466,11 @@ export default function Admin() {
     queryKey: ["/api/admin/packages"],
   });
 
+  // Fetch pending activities for approval
+  const { data: pendingActivities = [], isLoading: pendingLoading } = useQuery<ActivityWithCategory[]>({
+    queryKey: ["/api/activities/admin/pending"],
+  });
+
   // Activity form state
   const [activityForm, setActivityForm] = useState({
     title: "",
@@ -928,6 +933,52 @@ export default function Admin() {
         return;
       }
       toast({ title: "Error", description: "Failed to delete partner contact", variant: "destructive" });
+    },
+  });
+
+  // Activity approval mutations
+  const approveActivityMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest("POST", `/api/activities/admin/${id}/approve`);
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["/api/activities/admin/pending"] });
+      await queryClient.invalidateQueries({ queryKey: ["/api/activities"] });
+      toast({ title: "Success", description: "Activity approved and published" });
+    },
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => window.location.href = "/api/login", 500);
+        return;
+      }
+      toast({ title: "Error", description: "Failed to approve activity", variant: "destructive" });
+    },
+  });
+
+  const rejectActivityMutation = useMutation({
+    mutationFn: async (id: string) => {
+      await apiRequest("POST", `/api/activities/admin/${id}/reject`);
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["/api/activities/admin/pending"] });
+      toast({ title: "Success", description: "Activity rejected" });
+    },
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => window.location.href = "/api/login", 500);
+        return;
+      }
+      toast({ title: "Error", description: "Failed to reject activity", variant: "destructive" });
     },
   });
 
@@ -2386,6 +2437,103 @@ export default function Admin() {
               ))
               )}
             </div>
+          </div>
+        </div>
+
+        {/* Pending Activities Section */}
+        <div>
+          <div className="flex items-center justify-between mb-6">
+            <h2 className="font-serif text-2xl font-semibold">Pending Activities</h2>
+            {pendingActivities.length > 0 && (
+              <Badge variant="secondary" className="ml-2">
+                {pendingActivities.length} pending
+              </Badge>
+            )}
+          </div>
+          
+          <div className="space-y-4">
+            {pendingLoading ? (
+              <div className="space-y-4">
+                {[1, 2, 3].map((i) => (
+                  <Skeleton key={i} className="h-32" />
+                ))}
+              </div>
+            ) : pendingActivities.length === 0 ? (
+              <Card className="p-12">
+                <div className="text-center text-muted-foreground">
+                  <CheckCircle2 className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                  <p>No pending activities to review</p>
+                </div>
+              </Card>
+            ) : (
+              pendingActivities.map((activity) => (
+                <Card key={activity.id} className="p-6" data-testid={`pending-activity-${activity.id}`}>
+                  <div className="flex gap-6">
+                    {activity.imageUrl && (
+                      <img
+                        src={activity.imageUrl}
+                        alt={activity.title}
+                        className="w-32 h-32 object-cover rounded"
+                      />
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-start justify-between gap-4 mb-3">
+                        <div>
+                          <h3 className="font-semibold text-lg mb-1">{activity.title}</h3>
+                          <Badge variant="secondary">{activity.category.name}</Badge>
+                        </div>
+                        <div className="flex gap-2">
+                          <Button
+                            size="sm"
+                            onClick={() => approveActivityMutation.mutate(activity.id)}
+                            disabled={approveActivityMutation.isPending || rejectActivityMutation.isPending}
+                            data-testid={`button-approve-${activity.id}`}
+                          >
+                            <CheckCircle2 className="w-4 h-4 mr-1" />
+                            Approve
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => rejectActivityMutation.mutate(activity.id)}
+                            disabled={approveActivityMutation.isPending || rejectActivityMutation.isPending}
+                            data-testid={`button-reject-${activity.id}`}
+                          >
+                            <X className="w-4 h-4 mr-1" />
+                            Reject
+                          </Button>
+                        </div>
+                      </div>
+                      <p className="text-muted-foreground text-sm mb-3 line-clamp-2">
+                        {activity.description}
+                      </p>
+                      <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                        {activity.location && (
+                          <span className="flex items-center gap-1">
+                            <MapPin className="h-3 w-3" />
+                            {activity.location}
+                          </span>
+                        )}
+                        {activity.isPaid && activity.price && (
+                          <span className="flex items-center gap-1 font-medium text-foreground">
+                            <DollarSign className="h-3 w-3" />
+                            ${(activity.price / 100).toFixed(2)}
+                          </span>
+                        )}
+                        {activity.priceRange && (
+                          <Badge variant="outline" className="capitalize">
+                            {activity.priceRange}
+                          </Badge>
+                        )}
+                        {activity.timeOfDay && (
+                          <span className="capitalize">{activity.timeOfDay}</span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </Card>
+              ))
+            )}
           </div>
         </div>
 
