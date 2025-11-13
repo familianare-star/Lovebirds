@@ -1,6 +1,8 @@
 import { Router } from "express";
 import { storage } from "../storage";
 import { isAuthenticated, isBusiness } from "../replitAuth";
+import { insertActivitySchema } from "@shared/schema";
+import { z } from "zod";
 
 export const partnerDashboardSimpleRouter = Router();
 
@@ -62,5 +64,52 @@ partnerDashboardSimpleRouter.get('/redemptions', isAuthenticated, isBusiness, as
   } catch (error) {
     console.error("Error fetching redemptions:", error);
     res.status(500).json({ message: "Failed to fetch redemptions" });
+  }
+});
+
+// Get partner's submitted activities
+partnerDashboardSimpleRouter.get('/activities', isAuthenticated, isBusiness, async (req: any, res) => {
+  try {
+    const userId = req.user.claims.sub;
+    const business = await storage.getBusinessEntityByUserId(userId);
+    
+    if (!business) {
+      return res.status(404).json({ message: "Business entity not found" });
+    }
+    
+    const activities = await storage.getActivitiesByBusinessEntity(business.id);
+    res.json(activities);
+  } catch (error) {
+    console.error("Error fetching partner activities:", error);
+    res.status(500).json({ message: "Failed to fetch activities" });
+  }
+});
+
+// Create new activity (pending approval)
+partnerDashboardSimpleRouter.post('/activities', isAuthenticated, isBusiness, async (req: any, res) => {
+  try {
+    const userId = req.user.claims.sub;
+    const business = await storage.getBusinessEntityByUserId(userId);
+    
+    if (!business) {
+      return res.status(404).json({ message: "Business entity not found" });
+    }
+    
+    const activityData = insertActivitySchema.parse({
+      ...req.body,
+      businessEntityId: business.id,
+      submittedByUserId: userId,
+      status: 'pending',
+      revenueSharePercent: req.body.revenueSharePercent || business.defaultRevenueSharePercent,
+    });
+    
+    const activity = await storage.createActivity(activityData);
+    res.status(201).json(activity);
+  } catch (error) {
+    console.error("Error creating activity:", error);
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ message: "Invalid activity data", errors: error.errors });
+    }
+    res.status(500).json({ message: "Failed to create activity" });
   }
 });

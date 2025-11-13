@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { activityService } from "../services/ActivityService";
-import { isAuthenticated } from "../replitAuth";
+import { isAuthenticated, isAdmin } from "../replitAuth";
 import { insertFavoriteSchema, insertReviewSchema } from "@shared/schema";
 import { storage } from "../storage";
 import { z } from "zod";
@@ -145,5 +145,50 @@ activitiesRouter.delete('/reviews/:reviewId', isAuthenticated, async (req: any, 
   } catch (error) {
     console.error("Error deleting review:", error);
     res.status(500).json({ message: "Failed to delete review" });
+  }
+});
+
+// Admin: Get pending activities
+activitiesRouter.get('/admin/pending', isAuthenticated, isAdmin, async (req: any, res) => {
+  try {
+    const pendingActivities = await storage.getActivitiesByStatus('pending');
+    res.json(pendingActivities);
+  } catch (error) {
+    console.error("Error fetching pending activities:", error);
+    res.status(500).json({ message: "Failed to fetch pending activities" });
+  }
+});
+
+// Admin: Approve activity
+activitiesRouter.post('/admin/:id/approve', isAuthenticated, isAdmin, async (req: any, res) => {
+  try {
+    const userId = req.user.claims.sub;
+    const activity = await storage.updateActivityStatus(req.params.id, 'approved', userId);
+    
+    if (!activity) {
+      return res.status(404).json({ message: "Activity not found" });
+    }
+    
+    res.json(activity);
+  } catch (error) {
+    console.error("Error approving activity:", error);
+    res.status(500).json({ message: "Failed to approve activity" });
+  }
+});
+
+// Admin: Reject activity
+activitiesRouter.post('/admin/:id/reject', isAuthenticated, isAdmin, async (req: any, res) => {
+  try {
+    const userId = req.user.claims.sub;
+    const activity = await storage.updateActivityStatus(req.params.id, 'rejected', userId);
+    
+    if (!activity) {
+      return res.status(404).json({ message: "Activity not found" });
+    }
+    
+    res.json(activity);
+  } catch (error) {
+    console.error("Error rejecting activity:", error);
+    res.status(500).json({ message: "Failed to reject activity" });
   }
 });

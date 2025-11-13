@@ -100,6 +100,10 @@ export const activities = pgTable("activities", {
   price: integer("price"), // Price in cents (null if free/isPaid=false)
   businessEntityId: varchar("business_entity_id").references(() => businessEntities.id, { onDelete: 'set null' }), // Business that owns/provides this activity
   revenueSharePercent: integer("revenue_share_percent"), // Override business default if set (0-100)
+  status: varchar("status", { length: 20 }).default('approved').notNull(), // Workflow status: pending, approved, rejected
+  submittedByUserId: varchar("submitted_by_user_id").references(() => users.id, { onDelete: 'set null' }), // Partner who submitted (null for admin-created)
+  approvedByUserId: varchar("approved_by_user_id").references(() => users.id, { onDelete: 'set null' }), // Admin who approved/rejected
+  publishedAt: timestamp("published_at", { mode: 'string' }), // When activity was published (approved)
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

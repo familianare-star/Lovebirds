@@ -10,6 +10,8 @@ export async function runStartupMigrations() {
   
   try {
     // Add replit_sub column for OAuth integration (if not exists)
+    // Note: This is a legacy migration that's already deployed in production
+    // Future schema changes should use `npm run db:push --force` instead
     await db.execute(sql`
       ALTER TABLE users 
       ADD COLUMN IF NOT EXISTS replit_sub VARCHAR

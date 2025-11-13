@@ -155,6 +155,9 @@ export interface IStorage {
   updateActivity(id: string, activity: InsertActivity): Promise<Activity | undefined>;
   toggleActivityFeatured(id: string): Promise<Activity | undefined>;
   deleteActivity(id: string): Promise<void>;
+  getActivitiesByBusinessEntity(businessEntityId: string): Promise<ActivityWithCategory[]>;
+  getActivitiesByStatus(status: string): Promise<ActivityWithCategory[]>;
+  updateActivityStatus(id: string, status: string, approvedByUserId?: string): Promise<Activity | undefined>;
   
   // Favorite operations
   getFavoritesByUserId(userId: string): Promise<Favorite[]>;
@@ -638,7 +641,10 @@ export class DatabaseStorage implements IStorage {
       .from(activities)
       .innerJoin(categories, eq(activities.categoryId, categories.id));
 
-    const conditions = [];
+    const conditions = [
+      // Only show approved activities on public site
+      eq(activities.status, 'approved')
+    ];
 
     if (filters?.categoryId) {
       conditions.push(eq(activities.categoryId, filters.categoryId));
@@ -704,7 +710,10 @@ export class DatabaseStorage implements IStorage {
       })
       .from(activities)
       .innerJoin(categories, eq(activities.categoryId, categories.id))
-      .where(eq(activities.id, id));
+      .where(and(
+        eq(activities.id, id),
+        eq(activities.status, 'approved')  // Only show approved activities
+      )!);
 
     return result as ActivityWithCategory | undefined;
   }
@@ -731,7 +740,10 @@ export class DatabaseStorage implements IStorage {
       })
       .from(activities)
       .leftJoin(categories, eq(activities.categoryId, categories.id))
-      .where(eq(activities.featured, true))
+      .where(and(
+        eq(activities.featured, true),
+        eq(activities.status, 'approved')  // Only show approved activities
+      )!)
       .limit(1);
 
     if (!result) return undefined;
@@ -761,6 +773,132 @@ export class DatabaseStorage implements IStorage {
 
   async deleteActivity(id: string): Promise<void> {
     await db.delete(activities).where(eq(activities.id, id));
+  }
+
+  async getActivitiesByBusinessEntity(businessEntityId: string): Promise<ActivityWithCategory[]> {
+    const results = await db
+      .select({
+        id: activities.id,
+        title: activities.title,
+        description: activities.description,
+        categoryId: activities.categoryId,
+        location: activities.location,
+        latitude: activities.latitude,
+        longitude: activities.longitude,
+        imageUrl: activities.imageUrl,
+        imageUrls: activities.imageUrls,
+        priceRange: activities.priceRange,
+        timeOfDay: activities.timeOfDay,
+        duration: activities.duration,
+        isPaid: activities.isPaid,
+        price: activities.price,
+        businessEntityId: activities.businessEntityId,
+        revenueSharePercent: activities.revenueSharePercent,
+        status: activities.status,
+        submittedByUserId: activities.submittedByUserId,
+        createdAt: activities.createdAt,
+        updatedAt: activities.updatedAt,
+        category: {
+          id: categories.id,
+          name: categories.name,
+          description: categories.description,
+          icon: categories.icon,
+          createdAt: categories.createdAt,
+        },
+      })
+      .from(activities)
+      .innerJoin(categories, eq(activities.categoryId, categories.id))
+      .where(eq(activities.businessEntityId, businessEntityId))
+      .orderBy(activities.createdAt);
+
+    return results as ActivityWithCategory[];
+  }
+
+  async getActivitiesByStatus(status: string): Promise<ActivityWithCategory[]> {
+    const results = await db
+      .select({
+        id: activities.id,
+        title: activities.title,
+        description: activities.description,
+        categoryId: activities.categoryId,
+        location: activities.location,
+        latitude: activities.latitude,
+        longitude: activities.longitude,
+        imageUrl: activities.imageUrl,
+        imageUrls: activities.imageUrls,
+        priceRange: activities.priceRange,
+        timeOfDay: activities.timeOfDay,
+        duration: activities.duration,
+        isPaid: activities.isPaid,
+        price: activities.price,
+        businessEntityId: activities.businessEntityId,
+        revenueSharePercent: activities.revenueSharePercent,
+        status: activities.status,
+        submittedByUserId: activities.submittedByUserId,
+        createdAt: activities.createdAt,
+        updatedAt: activities.updatedAt,
+        category: {
+          id: categories.id,
+          name: categories.name,
+          description: categories.description,
+          icon: categories.icon,
+          createdAt: categories.createdAt,
+        },
+      })
+      .from(activities)
+      .innerJoin(categories, eq(activities.categoryId, categories.id))
+      .where(eq(activities.status, status))
+      .orderBy(activities.createdAt);
+
+    return results as ActivityWithCategory[];
+  }
+
+  async updateActivityStatus(id: string, status: string, approvedByUserId?: string): Promise<Activity | undefined> {
+    // Validate status values
+    if (!['pending', 'approved', 'rejected'].includes(status)) {
+      throw new Error('Invalid status value');
+    }
+
+    // For approved status: require approvedByUserId and verify admin role
+    if (status === 'approved') {
+      if (!approvedByUserId) {
+        throw new Error('Admin approval required');
+      }
+      
+      // Verify the approving user is actually an admin
+      const [approver] = await db
+        .select()
+        .from(users)
+        .where(eq(users.sub, approvedByUserId))
+        .limit(1);
+      
+      if (!approver || !approver.isAdmin) {
+        throw new Error('Only admins can approve activities');
+      }
+    }
+
+    const updateData: any = {
+      status,
+      updatedAt: new Date(),
+    };
+
+    // For approved status: set approval metadata
+    if (status === 'approved') {
+      updateData.approvedByUserId = approvedByUserId;
+      updateData.publishedAt = new Date().toISOString();
+    } else {
+      // For rejected/pending: clear approval data
+      updateData.approvedByUserId = null;
+      updateData.publishedAt = null;
+    }
+
+    const [updated] = await db
+      .update(activities)
+      .set(updateData)
+      .where(eq(activities.id, id))
+      .returning();
+
+    return updated;
   }
 
   // Favorite operations
