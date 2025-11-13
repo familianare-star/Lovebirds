@@ -222,11 +222,13 @@ export async function setupAuth(app: Express) {
     app.get("/api/dev-login-partner", async (req, res) => {
       try {
         // Get the partner user from database
-        const partnerUser = await storage.getUserByEmail('connect@fuegotime.com');
+        const partnerUser = await storage.getUserByEmail('connect@repliteam.com');
         
         if (!partnerUser) {
           return res.status(404).json({ message: "Partner user not found. Please ensure the test account exists." });
         }
+
+        console.log('[DEV LOGIN] Partner user found:', partnerUser.id, partnerUser.email, 'isBusiness:', partnerUser.isBusiness);
 
         // Create a mock session
         const mockUser = {
@@ -245,8 +247,10 @@ export async function setupAuth(app: Express) {
         // Log the user in via passport
         req.login(mockUser, (err) => {
           if (err) {
+            console.error('[DEV LOGIN] Login failed:', err);
             return res.status(500).json({ message: "Failed to create dev session" });
           }
+          console.log('[DEV LOGIN] Success! Redirecting to /partner-dashboard');
           res.redirect('/partner-dashboard');
         });
       } catch (error) {
