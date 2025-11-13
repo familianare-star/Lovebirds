@@ -384,15 +384,27 @@ export class DatabaseStorage implements IStorage {
   }
 
   async upsertUser(userData: UpsertUser): Promise<User> {
-    // First, try to find existing user by either ID or email
-    const existingUser = await db
-      .select()
-      .from(users)
-      .where(or(
-        eq(users.id, userData.id!),
-        eq(users.email, userData.email!)
-      ))
-      .limit(1);
+    // Build conditions dynamically based on which identifiers are provided
+    const conditions = [];
+    if (userData.id) {
+      conditions.push(eq(users.id, userData.id));
+    }
+    if (userData.email) {
+      conditions.push(eq(users.email, userData.email));
+    }
+
+    // Look for existing user by ID or email (whichever is provided)
+    let existingUser: User[];
+    if (conditions.length > 0) {
+      const whereClause = conditions.length === 1 ? conditions[0] : or(...conditions);
+      existingUser = await db
+        .select()
+        .from(users)
+        .where(whereClause)
+        .limit(1);
+    } else {
+      existingUser = [];
+    }
 
     if (existingUser.length > 0) {
       // Update existing user - use the EXISTING user's ID to avoid conflicts
