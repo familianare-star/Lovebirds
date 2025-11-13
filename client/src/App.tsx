@@ -42,7 +42,6 @@ import Gifts from "@/pages/gifts";
 import AdminGifts from "@/pages/admin-gifts";
 import AdminEmergency from "@/pages/admin-emergency";
 import AdminUsers from "@/pages/admin-users";
-import BecomePartner from "@/pages/become-partner";
 import MyCollections from "@/pages/my-collections";
 import Itineraries from "@/pages/itineraries";
 import ItineraryDetail from "@/pages/itinerary-detail";
@@ -57,7 +56,6 @@ function Router() {
     <Switch>
       {/* Public routes available to everyone */}
       <Route path="/card" component={Card} />
-      <Route path="/become-partner" component={BecomePartner} />
       <Route path="/partners" component={Partners} />
       <Route path="/partnership" component={Partners} />
       <Route path="/partner" component={Partners} />
