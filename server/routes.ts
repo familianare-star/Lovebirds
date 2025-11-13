@@ -2222,6 +2222,71 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Direct partner account creation (bypasses contact form + approval flow)
+  app.post('/api/admin/create-partner-direct', isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const { email, businessName, contactName, businessType, location, website, phone, description } = req.body;
+      
+      console.log('[CREATE-PARTNER] Creating partner account for:', email);
+      
+      // Validate required fields
+      if (!email || !businessName || !contactName || !businessType || !location) {
+        return res.status(400).json({ 
+          message: "Missing required fields: email, businessName, contactName, businessType, location" 
+        });
+      }
+      
+      // Create/upsert user
+      const businessUser = await storage.upsertUser({
+        email,
+        firstName: contactName.split(' ')[0] || contactName,
+        lastName: contactName.split(' ').slice(1).join(' ') || '',
+        isBusiness: true,
+      });
+      console.log('[CREATE-PARTNER] User created:', businessUser.id);
+      
+      // Create or update business entity
+      const existingEntity = await storage.getBusinessEntityByUserId(businessUser.id);
+      if (existingEntity) {
+        console.log('[CREATE-PARTNER] Updating existing business entity');
+        await storage.updateBusinessEntity(existingEntity.id, {
+          businessName,
+          businessType,
+          location,
+          website: website || undefined,
+          contactEmail: email,
+          contactPhone: phone || undefined,
+          description: description || undefined,
+          isActive: true,
+        });
+      } else {
+        console.log('[CREATE-PARTNER] Creating new business entity');
+        await storage.createBusinessEntity({
+          userId: businessUser.id,
+          businessName,
+          businessType,
+          location,
+          website: website || undefined,
+          contactEmail: email,
+          contactPhone: phone || undefined,
+          description: description || undefined,
+          isActive: true,
+        });
+      }
+      
+      console.log('[CREATE-PARTNER] ✅ Partner account created successfully');
+      
+      res.json({
+        success: true,
+        user: businessUser,
+        message: `Partner account created successfully. User can now log in with ${email}`,
+      });
+    } catch (error) {
+      console.error("Error creating partner account:", error);
+      res.status(500).json({ message: "Failed to create partner account", error: String(error) });
+    }
+  });
+
   // TEMPORARY BYPASS: Approve partners without auth (while auth is broken)
   // Use: POST /api/admin/partners/:id/approve-emergency?token=ADMIN_BYPASS_2024
   app.post('/api/admin/partners/:id/approve-emergency', async (req: any, res) => {
