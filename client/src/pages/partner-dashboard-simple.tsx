@@ -102,7 +102,7 @@ export default function PartnerDashboard() {
 
   useEffect(() => {
     if (!isLoading && user?.isBusiness && !business) {
-      setLocation("/become-partner");
+      setLocation("/partners");
     }
   }, [isLoading, user, business, setLocation]);
 
@@ -126,7 +126,7 @@ export default function PartnerDashboard() {
           <Info className="h-4 w-4" />
           <AlertDescription>
             You don't have partner access yet.{" "}
-            <Link href="/become-partner">
+            <Link href="/partners">
               <a className="underline font-medium">Become a partner</a>
             </Link>{" "}
             to get started.
@@ -158,7 +158,7 @@ export default function PartnerDashboard() {
               <h1 className="text-3xl font-bold mb-2">Partner Dashboard</h1>
               <p className="text-muted-foreground">Welcome back, {business.businessName}</p>
             </div>
-            <Link href="/become-partner">
+            <Link href="/partners">
               <Button variant="outline" data-testid="button-view-packages">
                 View All Packages
               </Button>
