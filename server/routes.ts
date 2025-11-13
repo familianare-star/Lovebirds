@@ -2083,20 +2083,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
       console.log('[APPROVE] User created:', businessUser.id);
 
-      // Create business entity
-      console.log('[APPROVE] Creating business entity');
-      await storage.createBusinessEntity({
-        userId: businessUser.id,
-        businessName: contact.businessName,
-        businessType: contact.businessType,
-        location: contact.location,
-        website: contact.website || undefined,
-        contactEmail: contact.email,
-        contactPhone: contact.phone || undefined,
-        description: contact.message || undefined,
-        isActive: true,
-      });
-      console.log('[APPROVE] Business entity created');
+      // Create or update business entity
+      console.log('[APPROVE] Creating/updating business entity');
+      const existingEntity = await storage.getBusinessEntityByUserId(businessUser.id);
+      if (existingEntity) {
+        console.log('[APPROVE] Business entity already exists, updating:', existingEntity.id);
+        await storage.updateBusinessEntity(existingEntity.id, {
+          businessName: contact.businessName,
+          businessType: contact.businessType,
+          location: contact.location,
+          website: contact.website || undefined,
+          contactEmail: contact.email,
+          contactPhone: contact.phone || undefined,
+          description: contact.message || undefined,
+          isActive: true,
+        });
+      } else {
+        console.log('[APPROVE] Creating new business entity');
+        await storage.createBusinessEntity({
+          userId: businessUser.id,
+          businessName: contact.businessName,
+          businessType: contact.businessType,
+          location: contact.location,
+          website: contact.website || undefined,
+          contactEmail: contact.email,
+          contactPhone: contact.phone || undefined,
+          description: contact.message || undefined,
+          isActive: true,
+        });
+      }
+      console.log('[APPROVE] Business entity created/updated');
 
       // Update contact status and link to user
       const updatedContact = await storage.updatePartnerContactStatus(
