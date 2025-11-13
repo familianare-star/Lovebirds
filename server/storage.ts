@@ -384,37 +384,26 @@ export class DatabaseStorage implements IStorage {
   }
 
   async upsertUser(userData: UpsertUser): Promise<User> {
-    // Check if user exists by id or email
-    const existingUser = await db
-      .select()
-      .from(users)
-      .where(or(eq(users.id, userData.id!), eq(users.email, userData.email!)))
-      .limit(1);
-
-    if (existingUser.length > 0) {
-      // Update existing user (NEVER update the id field to avoid foreign key violations)
-      const [user] = await db
-        .update(users)
-        .set({
+    // Use atomic upsert to handle duplicates gracefully
+    // This prevents race conditions and duplicate key errors
+    const [user] = await db
+      .insert(users)
+      .values(userData)
+      .onConflictDoUpdate({
+        target: users.id,
+        set: {
           email: userData.email,
           firstName: userData.firstName,
           lastName: userData.lastName,
           profileImageUrl: userData.profileImageUrl,
-          isAdmin: userData.isAdmin !== undefined ? userData.isAdmin : existingUser[0].isAdmin,
-          isBusiness: userData.isBusiness !== undefined ? userData.isBusiness : existingUser[0].isBusiness,
+          // Only update these if provided, otherwise keep existing values
+          isAdmin: sql`COALESCE(${userData.isAdmin}, ${users.isAdmin})`,
+          isBusiness: sql`COALESCE(${userData.isBusiness}, ${users.isBusiness})`,
           updatedAt: new Date(),
-        })
-        .where(eq(users.id, existingUser[0].id))
-        .returning();
-      return user;
-    } else {
-      // Insert new user
-      const [user] = await db
-        .insert(users)
-        .values(userData)
-        .returning();
-      return user;
-    }
+        },
+      })
+      .returning();
+    return user;
   }
 
   async updateUser(id: string, data: Partial<UpsertUser>): Promise<User | undefined> {
