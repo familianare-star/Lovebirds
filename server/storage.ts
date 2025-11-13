@@ -369,8 +369,13 @@ export interface IStorage {
 export class DatabaseStorage implements IStorage {
   // User operations (IMPORTANT: mandatory for Replit Auth)
   async getUser(id: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.id, id));
-    return user;
+    // Try to find by Replit subject ID first (OAuth users)
+    const [userBySub] = await db.select().from(users).where(eq(users.replitSub, id));
+    if (userBySub) return userBySub;
+    
+    // Fall back to looking up by database ID (partner accounts created before OAuth)
+    const [userById] = await db.select().from(users).where(eq(users.id, id));
+    return userById;
   }
 
   async getUserByShareToken(shareToken: string): Promise<User | undefined> {
@@ -384,52 +389,88 @@ export class DatabaseStorage implements IStorage {
   }
 
   async upsertUser(userData: UpsertUser): Promise<User> {
-    // Build conditions dynamically based on which identifiers are provided
-    const conditions = [];
-    if (userData.id) {
-      conditions.push(eq(users.id, userData.id));
-    }
+    // CRITICAL FIX: Handle OAuth + Partner approval merge scenario
+    // Priority: email is the primary identifier (more stable than Replit ID)
+    
+    // First, check if user exists by email (if email is provided)
+    let existingUserByEmail: User[] = [];
     if (userData.email) {
-      conditions.push(eq(users.email, userData.email));
-    }
-
-    // Look for existing user by ID or email (whichever is provided)
-    let existingUser: User[];
-    if (conditions.length > 0) {
-      const whereClause = conditions.length === 1 ? conditions[0] : or(...conditions);
-      existingUser = await db
+      existingUserByEmail = await db
         .select()
         .from(users)
-        .where(whereClause)
+        .where(eq(users.email, userData.email))
         .limit(1);
-    } else {
-      existingUser = [];
     }
 
-    if (existingUser.length > 0) {
-      // Update existing user - use the EXISTING user's ID to avoid conflicts
+    if (existingUserByEmail.length > 0) {
+      // User exists by email - UPDATE it (keep existing ID to avoid conflicts)
+      console.log(`[UPSERT] User exists with email ${userData.email}, updating...`);
+      
+      const updateData: any = {
+        firstName: userData.firstName,
+        lastName: userData.lastName,
+        profileImageUrl: userData.profileImageUrl,
+        isAdmin: userData.isAdmin !== undefined ? userData.isAdmin : existingUserByEmail[0].isAdmin,
+        isBusiness: userData.isBusiness !== undefined ? userData.isBusiness : existingUserByEmail[0].isBusiness,
+        updatedAt: new Date(),
+      };
+      
+      // If this is an OAuth login, store the Replit subject ID for future lookups
+      if (userData.id && userData.id !== existingUserByEmail[0].id) {
+        console.log(`[UPSERT] Storing Replit subject ID ${userData.id} for existing user ${existingUserByEmail[0].id}`);
+        updateData.replitSub = userData.id;
+      }
+      
       const [user] = await db
         .update(users)
-        .set({
-          email: userData.email,
-          firstName: userData.firstName,
-          lastName: userData.lastName,
-          profileImageUrl: userData.profileImageUrl,
-          isAdmin: userData.isAdmin !== undefined ? userData.isAdmin : existingUser[0].isAdmin,
-          isBusiness: userData.isBusiness !== undefined ? userData.isBusiness : existingUser[0].isBusiness,
-          updatedAt: new Date(),
-        })
-        .where(eq(users.id, existingUser[0].id))
-        .returning();
-      return user;
-    } else {
-      // No existing user found - safe to insert
-      const [user] = await db
-        .insert(users)
-        .values(userData)
+        .set(updateData)
+        .where(eq(users.id, existingUserByEmail[0].id))
         .returning();
       return user;
     }
+    
+    // Check if user exists by ID (for OAuth users who already have an account)
+    if (userData.id) {
+      const existingUserById = await db
+        .select()
+        .from(users)
+        .where(eq(users.id, userData.id))
+        .limit(1);
+      
+      if (existingUserById.length > 0) {
+        console.log(`[UPSERT] User exists with ID/replitSub ${userData.id}, updating...`);
+        const [user] = await db
+          .update(users)
+          .set({
+            email: userData.email,
+            firstName: userData.firstName,
+            lastName: userData.lastName,
+            profileImageUrl: userData.profileImageUrl,
+            replitSub: userData.id, // Ensure replitSub is set for OAuth users
+            isAdmin: userData.isAdmin !== undefined ? userData.isAdmin : existingUserById[0].isAdmin,
+            isBusiness: userData.isBusiness !== undefined ? userData.isBusiness : existingUserById[0].isBusiness,
+            updatedAt: new Date(),
+          })
+          .where(eq(users.id, existingUserById[0].id))
+          .returning();
+        return user;
+      }
+    }
+
+    // No existing user found - safe to insert
+    console.log(`[UPSERT] Creating new user with email ${userData.email}`);
+    const insertData: any = { ...userData };
+    
+    // For OAuth users, store the Replit subject ID in both id and replitSub
+    if (userData.id) {
+      insertData.replitSub = userData.id;
+    }
+    
+    const [user] = await db
+      .insert(users)
+      .values(insertData)
+      .returning();
+    return user;
   }
 
   async updateUser(id: string, data: Partial<UpsertUser>): Promise<User | undefined> {
