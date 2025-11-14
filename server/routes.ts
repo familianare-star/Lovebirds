@@ -761,9 +761,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       // Get business entity for revenue sharing
+      let business = null;
       let revenueSharePercent = 0;
       if (activity.businessEntityId) {
-        const business = await storage.getBusinessEntity(activity.businessEntityId);
+        business = await storage.getBusinessEntity(activity.businessEntityId);
         revenueSharePercent = activity.revenueSharePercent ?? business?.defaultRevenueSharePercent ?? 90;
       }
       
@@ -792,7 +793,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(503).json({ message: "Payment processing is not available" });
       }
       
-      const session = await stripe.checkout.sessions.create({
+      // Build checkout session params
+      const sessionParams: any = {
         mode: 'payment',
         payment_method_types: ['card'],
         line_items: [
@@ -818,8 +820,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
           businessEntityId: activity.businessEntityId || '',
           shareToken: shareToken || '',
           type: 'activity_purchase',
+          revenueSharePercent: revenueSharePercent.toString(),
         },
-      });
+      };
+      
+      // If business has Stripe Connect enabled and active, use automatic split payment
+      if (business?.useAutomaticSplit && business.stripeAccountId && business.stripeAccountStatus === 'active') {
+        sessionParams.payment_intent_data = {
+          application_fee_amount: platformFeeCents,
+          transfer_data: {
+            destination: business.stripeAccountId,
+          },
+        };
+        console.log(`[Activity Checkout] Automatic split enabled for business ${business.id}: Partner gets $${(vendorPayoutCents / 100).toFixed(2)}, Platform fee $${(platformFeeCents / 100).toFixed(2)}`);
+      } else {
+        console.log(`[Activity Checkout] Manual payout mode for activity ${activity.id}: Will require admin payout of $${(vendorPayoutCents / 100).toFixed(2)} to partner`);
+      }
+      
+      const session = await stripe.checkout.sessions.create(sessionParams);
       
       // Update purchase with session ID
       await db.update(activityPurchases)
