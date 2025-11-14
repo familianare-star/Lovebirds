@@ -1,5 +1,5 @@
 import { db } from "./db";
-import { categories, activities, partnershipTiers } from "@shared/schema";
+import { categories, activities, partnershipTiers, prospectBusinesses } from "@shared/schema";
 import { sql } from "drizzle-orm";
 
 async function seed() {
@@ -13,8 +13,12 @@ async function seed() {
   const existingTiers = await db.select().from(partnershipTiers).limit(1);
   const hasTiers = existingTiers.length > 0;
 
-  if (hasCategories && hasTiers) {
-    console.log("Database already seeded with all data. Skipping...");
+  // Check if prospect businesses exist
+  const existingProspects = await db.select().from(prospectBusinesses).limit(1);
+  const hasProspects = existingProspects.length > 0;
+
+  if (hasCategories && hasTiers && hasProspects) {
+    console.log("Database already seeded with all data (categories, tiers, and prospects). Skipping...");
     return;
   }
 
@@ -163,134 +167,640 @@ async function seed() {
     console.log(`Created ${createdTiers.length} partnership tiers`);
   }
 
-  // Create activities
-  if (hasCategories) {
-    console.log("Activities already exist (categories exist), skipping...");
+  // Create Cincinnati prospect businesses for outreach (skip if already exist)
+  if (hasProspects) {
+    console.log("Prospect businesses already exist, skipping prospect and activity seeding...");
     console.log("Seeding completed successfully!");
     return;
   }
-  const activityData = [
+
+  // Prospect businesses data - Real Cincinnati businesses for partnership outreach
+  const prospectBusinessData = [
+    // ROMANTIC CATEGORY (10 businesses)
     {
-      title: "Sunset Picnic at the Park",
-      description: "Pack a basket with your favorite snacks and wine, find a cozy spot in the park, and watch the sunset together. Don't forget a blanket and some good music!",
-      categoryId: createdCategories[0].id, // Romantic
-      location: "Central Park",
-      imageUrl: "https://images.unsplash.com/photo-1506953823976-52e1fdc0149a?w=800&auto=format&fit=crop",
-      priceRange: "free",
-      timeOfDay: "evening",
-      duration: "quick",
+      businessName: "Primavista",
+      categoryId: createdCategories[0].id,
+      address: "810 Matson Place, East Price Hill, Cincinnati, OH",
+      contactEmail: "info@primavistacincinnati.com",
+      contactPhone: "(513) 251-6467",
+      website: "https://www.primavistacincinnati.com",
+      sourceUrl: "https://www.opentable.com",
+      notes: "Italian fine dining with stunning panoramic views. OpenTable award winner."
     },
     {
-      title: "Hot Air Balloon Ride",
-      description: "Experience breathtaking views from above as you float peacefully through the sky. This unforgettable adventure offers stunning panoramas and a unique perspective of your city.",
-      categoryId: createdCategories[1].id, // Adventurous
-      location: "Countryside Valley",
-      imageUrl: "https://images.unsplash.com/photo-1498036882173-b41c28a8ba34?w=800&auto=format&fit=crop",
-      priceRange: "expensive",
-      timeOfDay: "morning",
-      duration: "half-day",
+      businessName: "Boca",
+      categoryId: createdCategories[0].id,
+      address: "114 E. Sixth St., Downtown Cincinnati, OH",
+      contactEmail: "reservations@boca-restaurant.com",
+      contactPhone: "(513) 542-2022",
+      website: "https://www.boca-restaurant.com",
+      sourceUrl: "https://www.opentable.com",
+      notes: "Featured on OpenTable's Top 100 Most Romantic Restaurants 2025."
     },
     {
-      title: "Wine Tasting Tour",
-      description: "Spend an afternoon sampling local wines at a nearby vineyard. Learn about the winemaking process while enjoying delicious pairings and beautiful scenery.",
-      categoryId: createdCategories[2].id, // Foodie
-      location: "Napa Valley Vineyard",
-      imageUrl: "https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?w=800&auto=format&fit=crop",
-      priceRange: "expensive",
-      timeOfDay: "afternoon",
-      duration: "half-day",
+      businessName: "Carlo & Johnny",
+      categoryId: createdCategories[0].id,
+      address: "9769 Montgomery Road, Montgomery, OH",
+      contactEmail: "info@carloandjo.com",
+      contactPhone: "(513) 936-8600",
+      website: "https://www.carloandjo.com",
+      sourceUrl: "https://www.jeffruby.com",
+      notes: "Jeff Ruby's upscale steakhouse in historic mansion."
     },
     {
-      title: "Art Museum Date",
-      description: "Explore fascinating exhibits together and discuss your favorite pieces. Many museums offer evening hours and special exhibitions perfect for a cultural date night.",
-      categoryId: createdCategories[3].id, // Cultural
-      location: "Metropolitan Museum of Art",
-      imageUrl: "https://images.unsplash.com/photo-1564399579883-451a5d44ec08?w=800&auto=format&fit=crop",
-      priceRange: "budget",
-      timeOfDay: "afternoon",
-      duration: "half-day",
+      businessName: "Sotto",
+      categoryId: createdCategories[0].id,
+      address: "118 E. Sixth St., Downtown Cincinnati, OH",
+      contactEmail: "reservations@sottocincinnati.com",
+      contactPhone: "(513) 977-6886",
+      website: "https://www.sottocincinnati.com",
+      sourceUrl: "https://www.opentable.com",
+      notes: "Cozy basement trattoria with Tuscan vibes and housemade pastas."
     },
     {
-      title: "Couples Spa Day",
-      description: "Indulge in massages, facials, and relaxation treatments together. Most spas offer couples packages that include access to saunas, hot tubs, and relaxation lounges.",
-      categoryId: createdCategories[4].id, // Relaxing
-      location: "Serenity Spa & Wellness",
-      imageUrl: "https://images.unsplash.com/photo-1540555700478-4be289fbecef?w=800&auto=format&fit=crop",
-      priceRange: "expensive",
-      timeOfDay: "afternoon",
-      duration: "full-day",
+      businessName: "Nicola's Ristorante",
+      categoryId: createdCategories[0].id,
+      address: "1420 Sycamore St., Over-the-Rhine, Cincinnati, OH",
+      contactEmail: "info@nicolascincinnati.com",
+      contactPhone: "(513) 721-6200",
+      website: "https://www.nicolascincinnati.com",
+      sourceUrl: "https://www.cincinnatimagazine.com",
+      notes: "Nearly 30 years of fine Italian dining with 5-course Chef's Grand Tasting."
     },
     {
-      title: "Hiking Adventure",
-      description: "Hit the trails together for a refreshing outdoor adventure. Pack some snacks, bring plenty of water, and enjoy nature's beauty while getting some exercise.",
-      categoryId: createdCategories[5].id, // Active
-      location: "Mountain Trail State Park",
-      imageUrl: "https://images.unsplash.com/photo-1551632811-561732d1e306?w=800&auto=format&fit=crop",
-      priceRange: "free",
-      timeOfDay: "morning",
-      duration: "half-day",
+      businessName: "1931 at Hilton Netherland Plaza",
+      categoryId: createdCategories[0].id,
+      address: "35 W. Fifth St., Downtown Cincinnati, OH",
+      contactEmail: "dining@netherlandplaza.com",
+      contactPhone: "(513) 421-9100",
+      website: "https://www.hilton.com/en/hotels/cvgnphf-hilton-cincinnati-netherland-plaza",
+      sourceUrl: "https://www.visitcincy.com",
+      notes: "Stunning Art Deco setting with contemporary American cuisine."
     },
     {
-      title: "Cooking Class for Two",
-      description: "Learn to prepare a new cuisine together in a fun, hands-on cooking class. You'll create delicious dishes and take home new recipes to recreate at home.",
-      categoryId: createdCategories[2].id, // Foodie
-      location: "Culinary Institute Downtown",
-      imageUrl: "https://images.unsplash.com/photo-1556910103-1c02745aae4d?w=800&auto=format&fit=crop",
-      priceRange: "moderate",
-      timeOfDay: "evening",
-      duration: "quick",
+      businessName: "Alfio's Buon Cibo",
+      categoryId: createdCategories[0].id,
+      address: "3500 Edwards Road, Hyde Park, Cincinnati, OH",
+      contactEmail: "info@alfiosbuoncibo.com",
+      contactPhone: "(513) 561-5105",
+      website: "https://www.alfiosbuoncibo.com",
+      sourceUrl: "https://www.opentable.com",
+      notes: "High-end Italian cuisine, steakhouse alternative. 350+ wine bottles."
     },
     {
-      title: "Stargazing Night",
-      description: "Drive to a location away from city lights, bring blankets and hot chocolate, and spend the evening identifying constellations and watching for shooting stars.",
-      categoryId: createdCategories[0].id, // Romantic
-      location: "Dark Sky Observatory",
-      imageUrl: "https://images.unsplash.com/photo-1519681393784-d120267933ba?w=800&auto=format&fit=crop",
-      priceRange: "free",
-      timeOfDay: "night",
-      duration: "quick",
+      businessName: "The Precinct",
+      categoryId: createdCategories[0].id,
+      address: "311 Delta Ave., Columbia-Tusculum, Cincinnati, OH",
+      contactEmail: "info@jeffruby.com",
+      contactPhone: "(513) 321-5454",
+      website: "https://www.jeffruby.com/the-precinct",
+      sourceUrl: "https://www.opentable.com",
+      notes: "Classic upscale steakhouse, Cincinnati institution for special occasions."
     },
     {
-      title: "Rock Climbing Session",
-      description: "Challenge yourselves at an indoor climbing gym or outdoor climbing spot. Work together to conquer routes and support each other through the challenges.",
-      categoryId: createdCategories[1].id, // Adventurous
-      location: "Summit Climbing Gym",
-      imageUrl: "https://images.unsplash.com/photo-1522163182402-834f871fd851?w=800&auto=format&fit=crop",
-      priceRange: "budget",
-      timeOfDay: "afternoon",
-      duration: "quick",
+      businessName: "18 at the Radisson",
+      categoryId: createdCategories[0].id,
+      address: "668 W. Fifth St., Covington, KY",
+      contactEmail: "dining@radissoncovington.com",
+      contactPhone: "(859) 291-4300",
+      website: "https://www.radissonhotels.com/en-us/hotels/radisson-covington",
+      sourceUrl: "https://www.citybeat.com",
+      notes: "Cincinnati's only revolving steakhouse with 360-degree views."
     },
     {
-      title: "Live Jazz Night",
-      description: "Enjoy smooth jazz at an intimate venue while sipping cocktails. Many jazz clubs offer dinner service, making it a complete evening experience.",
-      categoryId: createdCategories[3].id, // Cultural
-      location: "Blue Note Jazz Club",
-      imageUrl: "https://images.unsplash.com/photo-1415201364774-f6f0bb35f28f?w=800&auto=format&fit=crop",
-      priceRange: "moderate",
-      timeOfDay: "night",
-      duration: "quick",
+      businessName: "MRBL",
+      categoryId: createdCategories[0].id,
+      address: "119 Fairfield Ave., 4th Floor, Bellevue, KY",
+      contactEmail: "info@mrblrestaurant.com",
+      contactPhone: "(859) 360-1175",
+      website: "https://www.mrblrestaurant.com",
+      sourceUrl: "https://www.citybeat.com",
+      notes: "Upscale steakhouse with stunning Cincinnati skyline views and sushi."
+    },
+    // ADVENTUROUS CATEGORY (10 businesses)
+    {
+      businessName: "Ozone Zipline Adventures",
+      categoryId: createdCategories[1].id,
+      address: "YMCA Camp Kern, Warren County, OH",
+      contactEmail: "info@ozonezipline.com",
+      contactPhone: "(513) 932-3756",
+      website: "https://www.ozonezipline.com",
+      sourceUrl: "https://www.visitcincy.com",
+      notes: "Midwest's largest zipline adventure park. 2-3 hour guided forest canopy tours."
     },
     {
-      title: "Beach Sunset Walk",
-      description: "Take a romantic stroll along the beach during golden hour. Feel the sand between your toes and watch the sun dip below the horizon together.",
-      categoryId: createdCategories[4].id, // Relaxing
-      location: "Sunset Beach",
-      imageUrl: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=800&auto=format&fit=crop",
-      priceRange: "free",
-      timeOfDay: "evening",
-      duration: "quick",
+      businessName: "RockQuest Climbing Center",
+      categoryId: createdCategories[1].id,
+      address: "11335 Chester Road, Sharonville, OH",
+      contactEmail: "info@rockquest.com",
+      contactPhone: "(513) 769-5625",
+      website: "https://www.rockquest.com",
+      sourceUrl: "https://www.tripadvisor.com",
+      notes: "Indoor climbing facility with walls for all skill levels."
     },
     {
-      title: "Kayaking Adventure",
-      description: "Paddle through calm waters together, exploring hidden coves and enjoying the peaceful rhythm of the water. Perfect for morning or sunset outings.",
-      categoryId: createdCategories[5].id, // Active
-      location: "Lake Marina",
-      imageUrl: "https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=800&auto=format&fit=crop",
-      priceRange: "budget",
-      timeOfDay: "morning",
-      duration: "half-day",
+      businessName: "Cincinnati Nature Center",
+      categoryId: createdCategories[1].id,
+      address: "4949 Tealtown Road, Milford, OH",
+      contactEmail: "info@cincynature.org",
+      contactPhone: "(513) 831-1711",
+      website: "https://www.cincynature.org",
+      sourceUrl: "https://www.cincynature.org",
+      notes: "1,800 acres with 14+ miles of hiking trails and old-growth forest."
+    },
+    {
+      businessName: "Morgan's Canoe",
+      categoryId: createdCategories[1].id,
+      address: "5701 Lick Road, Morrow, OH",
+      contactEmail: "info@morganscanoe.com",
+      contactPhone: "(513) 932-7658",
+      website: "https://www.morganscanoe.com",
+      sourceUrl: "https://www.visitcincy.com",
+      notes: "River excursions on Little Miami, Great Miami, and Whitewater Rivers."
+    },
+    {
+      businessName: "EarthJoy TREE Adventures",
+      categoryId: createdCategories[1].id,
+      address: "Southern Ohio (1 hour from Cincinnati)",
+      contactEmail: "info@earthjoytree.com",
+      contactPhone: "(740) 357-1085",
+      website: "https://www.earthjoytree.com",
+      sourceUrl: "https://www.lonelyplanet.com",
+      notes: "Guided tree climbing through forest canopy with overnight treehouse stays."
+    },
+    {
+      businessName: "Kanga Klimb at Cincinnati Zoo",
+      categoryId: createdCategories[1].id,
+      address: "3400 Vine St., Avondale, Cincinnati, OH",
+      contactEmail: "info@cincinnatizoo.org",
+      contactPhone: "(513) 281-4700",
+      website: "https://cincinnatizoo.org",
+      sourceUrl: "https://www.visitcincy.com",
+      notes: "Aerial adventure course overlooking zoo's kangaroo and penguin habitats."
+    },
+    {
+      businessName: "Great Parks of Hamilton County - Winton Woods",
+      categoryId: createdCategories[1].id,
+      address: "10245 Winton Road, Springfield Township, OH",
+      contactEmail: "info@greatparks.org",
+      contactPhone: "(513) 521-7275",
+      website: "https://www.greatparks.org",
+      sourceUrl: "https://www.greatparks.org",
+      notes: "Home to Kids Outdoor Adventure Expo: archery, rafting, tomahawk throwing, rock walls."
+    },
+    {
+      businessName: "Kings Island",
+      categoryId: createdCategories[1].id,
+      address: "6300 Kings Island Drive, Mason, OH",
+      contactEmail: "info@visitkingsisland.com",
+      contactPhone: "(513) 754-5700",
+      website: "https://www.visitkingsisland.com",
+      sourceUrl: "https://www.visitkingsisland.com",
+      notes: "100+ attractions, 14 roller coasters, water park. Major theme park adventure."
+    },
+    {
+      businessName: "The Garage OTR - Segway Tours",
+      categoryId: createdCategories[1].id,
+      address: "1231 Vine St., Over-the-Rhine, Cincinnati, OH",
+      contactEmail: "info@thegarageotr.com",
+      contactPhone: "(513) 777-9830",
+      website: "https://www.thegarageotr.com",
+      sourceUrl: "https://www.cincinnatiexperience.com",
+      notes: "Urban Segway adventures through Eden Park, downtown, and riverfront with historical narration."
+    },
+    {
+      businessName: "Miami Whitewater Forest",
+      categoryId: createdCategories[1].id,
+      address: "9001 Mt. Hope Road, Harrison, OH",
+      contactEmail: "info@greatparks.org",
+      contactPhone: "(513) 367-4774",
+      website: "https://www.greatparks.org/parks/miami-whitewater-forest",
+      sourceUrl: "https://www.greatparks.org",
+      notes: "Outdoor lover's dream with diverse activities including disc golf, trails, and lake."
+    },
+    // FOODIE CATEGORY (10 businesses)
+    {
+      businessName: "Wildweed",
+      categoryId: createdCategories[2].id,
+      address: "1301 Walnut St., Over-the-Rhine, Cincinnati, OH",
+      contactEmail: "info@wildweed-restaurant.com",
+      contactPhone: "(513) 421-7423",
+      website: "https://www.wildweed-restaurant.com",
+      sourceUrl: "https://www.bonappetit.com",
+      notes: "Bon Appétit & Esquire's Best New Restaurants 2024. Seasonal foraged ingredients, house-made pastas."
+    },
+    {
+      businessName: "The Aperture",
+      categoryId: createdCategories[2].id,
+      address: "Paramount Building, Walnut Hills, Cincinnati, OH",
+      contactEmail: "info@theaperturecinci.com",
+      contactPhone: "(513) 381-4447",
+      website: "https://www.theaperturecinci.com",
+      sourceUrl: "https://www.nytimes.com",
+      notes: "NY Times 2024 Best Restaurants in America. Mediterranean & Levant-inspired shareable plates."
+    },
+    {
+      businessName: "Young Buck Deli",
+      categoryId: createdCategories[2].id,
+      address: "1332 Vine St., Over-the-Rhine, Cincinnati, OH",
+      contactEmail: "info@youngbuckdeli.com",
+      contactPhone: "(513) 618-3066",
+      website: "https://www.crownrestaurantgroup.com/young-buck",
+      sourceUrl: "https://www.wcpo.com",
+      notes: "Top Chef alums Brian & Caitlin Young. House-made focaccia, hot Italian beef, mortadella."
+    },
+    {
+      businessName: "Opal Rooftop",
+      categoryId: createdCategories[2].id,
+      address: "Republic Bank Building, 7th Floor, Covington, KY",
+      contactEmail: "info@opalrooftop.com",
+      contactPhone: "(859) 905-0725",
+      website: "https://www.opalrooftop.com",
+      sourceUrl: "https://www.wcpo.com",
+      notes: "360-degree panorama with 88-inch Grillworks Infierno grill. Koji Dry Aged Duck Breast."
+    },
+    {
+      businessName: "Jeff Ruby's Steakhouse",
+      categoryId: createdCategories[2].id,
+      address: "700 Walnut St., Downtown Cincinnati, OH",
+      contactEmail: "info@jeffruby.com",
+      contactPhone: "(513) 784-1200",
+      website: "https://www.jeffruby.com/jeff-rubys-steakhouse",
+      sourceUrl: "https://www.opentable.com",
+      notes: "OpenTable Top 100 2024. Prime cuts, crab bisque, Oysters Rockefeller, Ruby Vuitton cake."
+    },
+    {
+      businessName: "Pepp & Dolores",
+      categoryId: createdCategories[2].id,
+      address: "1501 Vine St., Over-the-Rhine, Cincinnati, OH",
+      contactEmail: "info@peppdolores.com",
+      contactPhone: "(513) 421-7377",
+      website: "https://www.peppdolores.com",
+      sourceUrl: "https://www.opentable.com",
+      notes: "OpenTable Top 100. Casual Italian with housemade pastas & family recipes."
+    },
+    {
+      businessName: "Trophy Pizza",
+      categoryId: createdCategories[2].id,
+      address: "11345 Commons Drive, Evendale, OH",
+      contactEmail: "info@trophypizza.com",
+      contactPhone: "(513) 826-9300",
+      website: "https://www.trophypizza.com",
+      sourceUrl: "https://www.citybeat.com",
+      notes: "NYC-style walk-up pizza. 20-inch pies and Sicilian 'grandma' style."
+    },
+    {
+      businessName: "Taglio",
+      categoryId: createdCategories[2].id,
+      address: "3900 Eastern Ave., Columbia-Tusculum, Cincinnati, OH",
+      contactEmail: "info@tagliopizza.com",
+      contactPhone: "(513) 871-7000",
+      website: "https://www.tagliopizza.com",
+      sourceUrl: "https://www.citybeat.com",
+      notes: "Detroit-style pizza with buttery crunchy crust. Pepperoni & hot honey signature."
+    },
+    {
+      businessName: "Mazunte",
+      categoryId: createdCategories[2].id,
+      address: "3825 Edwards Road, Hyde Park, Cincinnati, OH",
+      contactEmail: "info@mazuntecincinnati.com",
+      contactPhone: "(513) 871-4567",
+      website: "https://www.mazuntecincinnati.com",
+      sourceUrl: "https://www.citybeat.com",
+      notes: "Authentic Mexican with fresh tortillas made by Oaxacan staff. On-site mercado."
+    },
+    {
+      businessName: "Sacred Beast",
+      categoryId: createdCategories[2].id,
+      address: "3559 Columbia Parkway, Columbia-Tusculum, Cincinnati, OH",
+      contactEmail: "info@sacredbeastcincinnati.com",
+      contactPhone: "(513) 871-5353",
+      website: "https://www.sacredbeastcincinnati.com",
+      sourceUrl: "https://www.citybeat.com",
+      notes: "Simple Food, Taken Seriously by former Boca exec chef Jeremy Lieb."
+    },
+    // CULTURAL CATEGORY (10 businesses)
+    {
+      businessName: "Cincinnati Art Museum",
+      categoryId: createdCategories[3].id,
+      address: "953 Eden Park Drive, Cincinnati, OH",
+      contactEmail: "info@cincinnatiartmuseum.org",
+      contactPhone: "(513) 721-2787",
+      website: "https://www.cincinnatiartmuseum.org",
+      sourceUrl: "https://www.cincinnatiartmuseum.org",
+      notes: "67,000+ works spanning 6,000 years. FREE admission and parking. Founded 1881."
+    },
+    {
+      businessName: "Contemporary Arts Center",
+      categoryId: createdCategories[3].id,
+      address: "44 E. Sixth St., Downtown Cincinnati, OH",
+      contactEmail: "info@contemporaryartscenter.org",
+      contactPhone: "(513) 345-8400",
+      website: "https://www.contemporaryartscenter.org",
+      sourceUrl: "https://www.contemporaryartscenter.org",
+      notes: "Zaha Hadid-designed building. 7 floors, 80,000 sq ft. Interactive Creativity Center."
+    },
+    {
+      businessName: "Cincinnati Museum Center at Union Terminal",
+      categoryId: createdCategories[3].id,
+      address: "1301 Western Ave., Cincinnati, OH",
+      contactEmail: "info@cincymuseum.org",
+      contactPhone: "(513) 287-7000",
+      website: "https://www.cincymuseum.org",
+      sourceUrl: "https://www.cincymuseum.org",
+      notes: "3 museums: History, Natural History & Science, Children's Museum. OMNIMAX theater."
+    },
+    {
+      businessName: "Taft Museum of Art",
+      categoryId: createdCategories[3].id,
+      address: "316 Pike St., Downtown Cincinnati, OH",
+      contactEmail: "info@taftmuseum.org",
+      contactPhone: "(513) 241-0343",
+      website: "https://www.taftmuseum.org",
+      sourceUrl: "https://www.taftmuseum.org",
+      notes: "700 works in 200-year-old National Historic Landmark. European masters, Chinese porcelains."
+    },
+    {
+      businessName: "National Underground Railroad Freedom Center",
+      categoryId: createdCategories[3].id,
+      address: "50 E. Freedom Way, Downtown Cincinnati, OH",
+      contactEmail: "info@freedomcenter.org",
+      contactPhone: "(513) 333-7500",
+      website: "https://www.freedomcenter.org",
+      sourceUrl: "https://www.freedomcenter.org",
+      notes: "Explores freedom struggles. Curved architecture symbolizing river journey."
+    },
+    {
+      businessName: "American Sign Museum",
+      categoryId: createdCategories[3].id,
+      address: "1330 Monmouth Ave., Camp Washington, Cincinnati, OH",
+      contactEmail: "info@americansignmuseum.org",
+      contactPhone: "(513) 541-6366",
+      website: "https://www.americansignmuseum.org",
+      sourceUrl: "https://www.americansignmuseum.org",
+      notes: "Vintage signs from late 1800s-1970s. Unique neon collection."
+    },
+    {
+      businessName: "Cincinnati Music Hall",
+      categoryId: createdCategories[3].id,
+      address: "1241 Elm St., Over-the-Rhine, Cincinnati, OH",
+      contactEmail: "info@cincinnatimusichal l.com",
+      contactPhone: "(513) 744-3344",
+      website: "https://www.cincinnatimusicall.com",
+      sourceUrl: "https://www.visitcincy.com",
+      notes: "National Historic Landmark. Opera, symphony, ballet. $135M renovation completed."
+    },
+    {
+      businessName: "Aronoff Center for the Arts",
+      categoryId: createdCategories[3].id,
+      address: "650 Walnut St., Downtown Cincinnati, OH",
+      contactEmail: "info@cincinnatiarts.org",
+      contactPhone: "(513) 621-2787",
+      website: "https://www.cincinnatiarts.org",
+      sourceUrl: "https://www.cincinnatiarts.org",
+      notes: "Off-Broadway shows, world premieres, touring productions. Designed by Cesar Pelli."
+    },
+    {
+      businessName: "Cincinnati Opera",
+      categoryId: createdCategories[3].id,
+      address: "1241 Elm St., Cincinnati, OH",
+      contactEmail: "info@cincinnatiopera.org",
+      contactPhone: "(513) 241-2742",
+      website: "https://www.cincinnatiopera.org",
+      sourceUrl: "https://www.cincinnatiopera.org",
+      notes: "2nd-oldest opera company in America (after NYC). June-July season."
+    },
+    {
+      businessName: "Playhouse in the Park",
+      categoryId: createdCategories[3].id,
+      address: "962 Mt. Adams Circle, Eden Park, Cincinnati, OH",
+      contactEmail: "info@cincyplay.com",
+      contactPhone: "(513) 421-3888",
+      website: "https://www.cincyplay.com",
+      sourceUrl: "https://www.cincyplay.com",
+      notes: "Regional theater productions. First regional theater with African-American artistic director (1973)."
+    },
+    // RELAXING CATEGORY (10 businesses)
+    {
+      businessName: "Woodhouse Spa Cincinnati",
+      categoryId: createdCategories[4].id,
+      address: "9675 Cincinnati-Columbus Road, West Chester, OH",
+      contactEmail: "info@woodhousespas.com",
+      contactPhone: "(513) 779-9663",
+      website: "https://www.woodhousespas.com/spas/cincinnati",
+      sourceUrl: "https://www.tripadvisor.com",
+      notes: "Award-winning Best Day Spa & Massage. Quiet Room with tea/mimosas. Couples massages."
+    },
+    {
+      businessName: "Spavia Day Spa",
+      categoryId: createdCategories[4].id,
+      address: "Rookwood Commons, Cincinnati, OH",
+      contactEmail: "info@spavia.com/rookwood",
+      contactPhone: "(513) 871-7100",
+      website: "https://www.spavia.com/rookwood",
+      sourceUrl: "https://wanderlog.com",
+      notes: "Beautiful atmosphere, therapeutic skincare and massages. Private changing rooms with robes."
+    },
+    {
+      businessName: "The Spa at 21c",
+      categoryId: createdCategories[4].id,
+      address: "609 Walnut St., Downtown Cincinnati, OH",
+      contactEmail: "spa@21chotels.com",
+      contactPhone: "(513) 578-6600",
+      website: "https://21cmuseumhotels.com/cincinnati/spa",
+      sourceUrl: "https://21cmuseumhotels.com",
+      notes: "Luxury full-service spa. Swedish/deep tissue, hydrotherapy, CBD wellness. Free valet."
+    },
+    {
+      businessName: "Inner Peace Organic Spa",
+      categoryId: createdCategories[4].id,
+      address: "428 Race St., Downtown Cincinnati, OH",
+      contactEmail: "info@innerpeaceorganicspa.com",
+      contactPhone: "(513) 721-7500",
+      website: "https://www.innerpeaceorganicspa.com",
+      sourceUrl: "https://wanderlog.com",
+      notes: "Holistic treatments including reiki, hypnotherapy, scalp massage. Licensed therapists."
+    },
+    {
+      businessName: "Smale Riverfront Park",
+      categoryId: createdCategories[4].id,
+      address: "166 W. Mehring Way, Downtown Cincinnati, OH",
+      contactEmail: "parks@cincinnatiparks.com",
+      contactPhone: "(513) 352-4080",
+      website: "https://www.cincinnatiparks.com/central-riverfront/smale-riverfront-park",
+      sourceUrl: "https://www.cincinnatiparks.com",
+      notes: "45 acres along Ohio River. Gardens, fountains, swings overlooking water. FREE."
+    },
+    {
+      businessName: "Eden Park",
+      categoryId: createdCategories[4].id,
+      address: "950 Eden Park Drive, Cincinnati, OH",
+      contactEmail: "parks@cincinnatiparks.com",
+      contactPhone: "(513) 352-4080",
+      website: "https://www.cincinnatiparks.com/central/eden-park",
+      sourceUrl: "https://www.cincinnatiparks.com",
+      notes: "Rolling hills, scenic walking paths, lakes, gazebos, fountains. Art Museum access."
+    },
+    {
+      businessName: "Krohn Conservatory",
+      categoryId: createdCategories[4].id,
+      address: "1501 Eden Park Drive, Cincinnati, OH",
+      contactEmail: "krohn@cincinnatiparks.com",
+      contactPhone: "(513) 421-4086",
+      website: "https://www.cincinnatiparks.com/central/krohn-conservatory",
+      sourceUrl: "https://www.cincinnatiparks.com",
+      notes: "3,500+ plant species from around the world. Art Deco greenhouse. Seasonal shows."
+    },
+    {
+      businessName: "Ault Park",
+      categoryId: createdCategories[4].id,
+      address: "3600 Observatory Ave., Mount Lookout, Cincinnati, OH",
+      contactEmail: "parks@cincinnatiparks.com",
+      contactPhone: "(513) 352-4080",
+      website: "https://www.cincinnatiparks.com/east/ault-park",
+      sourceUrl: "https://www.cincinnatiparks.com",
+      notes: "223.949 acres. Formal Italian Renaissance gardens, panoramic views, peaceful walking paths."
+    },
+    {
+      businessName: "Spring Grove Cemetery & Arboretum",
+      categoryId: createdCategories[4].id,
+      address: "4521 Spring Grove Ave., Cincinnati, OH",
+      contactEmail: "info@springgrove.org",
+      contactPhone: "(513) 681-7526",
+      website: "https://www.springgrove.org",
+      sourceUrl: "https://www.springgrove.org",
+      notes: "733 acres. Second-largest cemetery in US. National Historic Landmark with beautiful landscapes."
+    },
+    {
+      businessName: "Washington Park",
+      categoryId: createdCategories[4].id,
+      address: "1230 Elm St., Over-the-Rhine, Cincinnati, OH",
+      contactEmail: "parks@cincinnatiparks.com",
+      contactPhone: "(513) 352-4080",
+      website: "https://www.cincinnatiparks.com/central/washington-park",
+      sourceUrl: "https://www.cincinnatiparks.com",
+      notes: "6 acres in OTR. Interactive fountains, performance pavilion, dog park, seasonal events."
+    },
+    // ACTIVE CATEGORY (10 businesses)
+    {
+      businessName: "Blue Ash Recreation Center",
+      categoryId: createdCategories[5].id,
+      address: "4343 Cooper Road, Blue Ash, OH",
+      contactEmail: "recreation@blueash.com",
+      contactPhone: "(513) 745-8550",
+      website: "https://www.blueash.com/departments/parks_and_recreation",
+      sourceUrl: "https://www.blueash.com",
+      notes: "Adult leagues: softball, soccer, ultimate frisbee, racquetball, volleyball, table tennis."
+    },
+    {
+      businessName: "Cincinnati Sports Leagues (CSL)",
+      categoryId: createdCategories[5].id,
+      address: "Multiple locations across Cincinnati",
+      contactEmail: "info@gocsl.com",
+      contactPhone: "(513) 587-4CSL",
+      website: "https://gocsl.com",
+      sourceUrl: "https://gocsl.com",
+      notes: "Coed leagues ages 21-36+: flag football, sand volleyball, pickleball, kickball, bowling."
+    },
+    {
+      businessName: "Little Miami Scenic Trail",
+      categoryId: createdCategories[5].id,
+      address: "Multiple access points, Greater Cincinnati area",
+      contactEmail: "info@miamivalleytrails.org",
+      contactPhone: "(937) 562-6440",
+      website: "https://www.miamivalleytrails.org",
+      sourceUrl: "https://www.lonelyplanet.com",
+      notes: "78-mile paved trail. Family-friendly biking, walking, running. Bike rentals in Loveland."
+    },
+    {
+      businessName: "Cincinnati Riverwalk",
+      categoryId: createdCategories[5].id,
+      address: "Smale Riverfront Park to Sawyer Point, Cincinnati, OH",
+      contactEmail: "parks@cincinnatiparks.com",
+      contactPhone: "(513) 352-4080",
+      website: "https://www.cincinnatiparks.com",
+      sourceUrl: "https://www.cincinnatiexperience.com",
+      notes: "4-4.5 mile paved trail. Sawyer Point has 24 pickleball courts (18 dedicated, FREE)."
+    },
+    {
+      businessName: "Sawyer Point Park",
+      categoryId: createdCategories[5].id,
+      address: "705 E. Pete Rose Way, Cincinnati, OH",
+      contactEmail: "parks@cincinnatiparks.com",
+      contactPhone: "(513) 352-4080",
+      website: "https://www.cincinnatiparks.com/central-riverfront/sawyer-point-park",
+      sourceUrl: "https://www.cincinnatiparks.com",
+      notes: "22 acres riverfront. 24 pickleball courts (FREE to use), sand volleyball, biking, events."
+    },
+    {
+      businessName: "Loveland Bike Trail",
+      categoryId: createdCategories[5].id,
+      address: "Downtown Loveland, OH (multiple access points)",
+      contactEmail: "chamber@lovelandoh.com",
+      contactPhone: "(513) 683-1544",
+      website: "https://www.lovelandoh.gov",
+      sourceUrl: "https://www.lonelyplanet.com",
+      notes: "Epic paved trail following old rail lines. Bike rentals available downtown."
+    },
+    {
+      businessName: "Ohio-to-Erie Trail (Route 1)",
+      categoryId: createdCategories[5].id,
+      address: "Starts at Smale Riverfront Park, Downtown Cincinnati",
+      contactEmail: "info@ohiotoerietrail.org",
+      contactPhone: "(614) 447-1006",
+      website: "https://www.ohiotoerietrail.org",
+      sourceUrl: "https://www.lonelyplanet.com",
+      notes: "326-mile trail Cincinnati to Cleveland. Easy 5-mile scenic ride to Eli's BBQ. Mostly paved."
+    },
+    {
+      businessName: "Summit Climbing Gym (RockQuest)",
+      categoryId: createdCategories[5].id,
+      address: "11335 Chester Road, Sharonville, OH",
+      contactEmail: "info@rockquest.com",
+      contactPhone: "(513) 769-5625",
+      website: "https://www.rockquest.com",
+      sourceUrl: "https://www.tripadvisor.com",
+      notes: "Indoor rock climbing gym with routes for all skill levels. Great workout alternative."
+    },
+    {
+      businessName: "Cincinnati Disc Golf Courses",
+      categoryId: createdCategories[5].id,
+      address: "Multiple Great Parks locations",
+      contactEmail: "info@greatparks.org",
+      contactPhone: "(513) 521-7275",
+      website: "https://www.greatparks.org",
+      sourceUrl: "https://www.greatparks.org",
+      notes: "Multiple FREE disc golf courses throughout Great Parks system. All skill levels."
+    },
+    {
+      businessName: "Lunken Airport Playfield",
+      categoryId: createdCategories[5].id,
+      address: "4750 Playfield Lane, Cincinnati, OH",
+      contactEmail: "parks@cincinnatiparks.com",
+      contactPhone: "(513) 321-4721",
+      website: "https://www.cincinnatiparks.com/east/lunken-airport-playfield",
+      sourceUrl: "https://www.cincinnatiparks.com",
+      notes: "5-mile paved fitness loop. Sports fields, dog parks, scenic Ohio River views."
     },
   ];
+
+  const createdProspects = await db.insert(prospectBusinesses).values(prospectBusinessData).returning();
+  console.log(`Created ${createdProspects.length} prospect businesses for outreach`);
+
+  // Create activities linked to Cincinnati prospect businesses
+  const activityData = createdProspects.map((prospect, index) => ({
+    title: prospect.businessName,
+    description: prospect.notes || `Experience the best of Cincinnati at ${prospect.businessName}. Contact them to learn more about this must-do activity.`,
+    categoryId: prospect.categoryId!,
+    location: prospect.address || "Cincinnati, OH",
+    prospectBusinessId: prospect.id,
+    imageUrl: "https://images.unsplash.com/photo-1506953823976-52e1fdc0149a?w=800&auto=format&fit=crop", // Placeholder stock image
+    priceRange: index < 10 ? "expensive" : index < 20 ? "moderate" : index < 40 ? "budget" : "free",
+    timeOfDay: index % 3 === 0 ? "evening" : index % 3 === 1 ? "afternoon" : "morning",
+    duration: index % 2 === 0 ? "quick" : "half-day",
+    status: "pending", // Pending until business actually joins
+  }));
+
 
   const createdActivities = await db.insert(activities).values(activityData).returning();
   console.log(`Created ${createdActivities.length} activities`);

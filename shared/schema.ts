@@ -80,6 +80,31 @@ export const insertCategorySchema = createInsertSchema(categories).omit({
 export type InsertCategory = z.infer<typeof insertCategorySchema>;
 export type Category = typeof categories.$inferSelect;
 
+// Prospect Businesses table for tracking potential partner outreach
+export const prospectBusinesses = pgTable("prospect_businesses", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  businessName: varchar("business_name", { length: 200 }).notNull(),
+  categoryId: varchar("category_id").references(() => categories.id, { onDelete: 'set null' }),
+  address: varchar("address", { length: 300 }),
+  contactEmail: varchar("contact_email", { length: 200 }),
+  contactPhone: varchar("contact_phone", { length: 50 }),
+  website: varchar("website", { length: 500 }),
+  outreachStatus: varchar("outreach_status", { length: 50 }).default('not_contacted'), // not_contacted, contacted, interested, declined, converted
+  notes: text("notes"),
+  sourceUrl: varchar("source_url", { length: 500 }), // Where we found this business (Google, Yelp, etc.)
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertProspectBusinessSchema = createInsertSchema(prospectBusinesses).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertProspectBusiness = z.infer<typeof insertProspectBusinessSchema>;
+export type ProspectBusiness = typeof prospectBusinesses.$inferSelect;
+
 // Activities table for date night ideas
 export const activities = pgTable("activities", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -99,6 +124,7 @@ export const activities = pgTable("activities", {
   isPaid: boolean("is_paid").default(false).notNull(), // Whether activity requires payment
   price: integer("price"), // Price in cents (null if free/isPaid=false)
   businessEntityId: varchar("business_entity_id").references(() => businessEntities.id, { onDelete: 'set null' }), // Business that owns/provides this activity
+  prospectBusinessId: varchar("prospect_business_id").references(() => prospectBusinesses.id, { onDelete: 'set null' }), // Prospect business for outreach (not yet a partner)
   revenueSharePercent: integer("revenue_share_percent"), // Override business default if set (0-100)
   status: varchar("status", { length: 20 }).default('approved').notNull(), // Workflow status: pending, approved, rejected
   submittedByUserId: varchar("submitted_by_user_id").references(() => users.id, { onDelete: 'set null' }), // Partner who submitted (null for admin-created)
