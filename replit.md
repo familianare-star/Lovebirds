@@ -93,6 +93,22 @@ The frontend utilizes React with TypeScript, Vite, and shadcn/ui components buil
   - **Individual Purchase Flow**: Each paid activity in a collection can be purchased separately via POST /api/activities/:id/checkout endpoint. Creates activity_purchases record, generates unique LB-XXXXXX redemption code upon payment completion, and sends confirmation email via Resend.
   - **Revenue Sharing**: Supports configurable revenue split (default 90% vendor / 10% platform) based on activity's businessEntityId and revenueSharePercent settings.
   - **Collection Features**: Multi-select activity picker, personalized messages, unique share links, email delivery, management page (`/my-collections`) with copy/view/delete actions. Public view at `/collection/:token` with purchase UI for paid activities.
+- **Feature Flags System** (Nov 2024):
+  - **Configuration File**: `shared/featureFlags.ts` - Centralized feature toggles accessible from frontend and backend
+  - **PROMO_CODES Flag** (Currently disabled): Partner promo code creation and offline revenue tracking feature
+    - **Database Tables**: `partnerPromoCodes`, `partnerTransactions` (fully implemented and preserved)
+    - **Backend APIs**: Complete CRUD endpoints at `/api/admin/promo-codes` (GET, POST, PATCH for deactivation)
+    - **Storage Layer**: Full implementation with createPromoCode, getPromoCodesByBusinessId, deactivatePromoCode methods
+    - **UI State**: Hidden from admin dashboard when flag is false; React Query hooks disabled to prevent network calls
+    - **Re-enabling Instructions**:
+      1. Set `PROMO_CODES: true` in `shared/featureFlags.ts`
+      2. Implement POS webhook integration (Square, Toast, Clover, etc.) to receive transaction data
+      3. Create partner documentation explaining how to share promo codes with customers
+      4. Add webhook endpoint to receive external POS transactions (e.g., `POST /api/webhooks/pos-transaction`)
+      5. Test end-to-end flow: Create code → Share with partner → Partner uses at POS → Transaction recorded → Revenue calculated
+      6. Verify UI appears in admin dashboard with promo code management and transaction tracking
+    - **Purpose**: Track offline sales at partner physical locations via promotional codes integrated with POS systems
+    - **Use Case**: Partner restaurants/venues can offer Lovebirds discount codes; when customers use codes at checkout, POS webhooks notify platform to calculate revenue share
 
 ### System Design Choices
 - **Data Access**: Repository pattern via an `IStorage` interface.
