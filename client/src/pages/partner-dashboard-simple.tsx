@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Building2, Package, CheckCircle2, Calendar, Mail, Phone, Globe, Info, DollarSign, CreditCard, TrendingUp, AlertCircle, Plus, MapPin, Clock, Tag } from "lucide-react";
+import { Building2, Package, CheckCircle2, Calendar, Mail, Phone, Globe, Info, DollarSign, CreditCard, TrendingUp, AlertCircle, Plus, MapPin, Clock, Tag, Upload, X } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { format } from "date-fns";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -19,6 +19,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
+import { ObjectUploader } from "@/components/ObjectUploader";
+import type { UploadResult } from "@uppy/core";
 
 type BusinessEntity = {
   id: string;
@@ -92,12 +94,14 @@ const activityFormSchema = z.object({
   categoryId: z.string().min(1, "Please select a category"),
   location: z.string().min(3, "Location is required"),
   imageUrl: z.string().url("Must be a valid URL").optional().or(z.literal("")),
+  additionalImages: z.array(z.string().url()).max(7, "Maximum 7 images allowed").optional(),
   priceRange: z.string().optional(),
   timeOfDay: z.string().optional(),
   duration: z.string().optional(),
   price: z.string().refine((val) => !val || !isNaN(Number(val)) && Number(val) > 0, {
     message: "Price must be a positive number"
   }).optional(),
+  revenueSharePercent: z.number().min(0).max(100).optional(),
 });
 
 export default function PartnerDashboard() {
@@ -162,10 +166,12 @@ export default function PartnerDashboard() {
       categoryId: "",
       location: "",
       imageUrl: "",
+      additionalImages: [],
       priceRange: "moderate",
       timeOfDay: "evening",
       duration: "2-3 hours",
       price: "",
+      revenueSharePercent: 90,
     },
   });
 
@@ -175,7 +181,9 @@ export default function PartnerDashboard() {
         ...data,
         isPaid: !!data.price && data.price !== "",
         price: data.price ? Math.round(Number(data.price) * 100) : null,
-        imageUrl: data.imageUrl || null,
+        imageUrl: data.additionalImages?.[0] || data.imageUrl || null,
+        additionalImages: data.additionalImages || [],
+        revenueSharePercent: data.revenueSharePercent || 90,
       };
       const response = await apiRequest("POST", "/api/partner/activities", payload);
       return await response.json();
@@ -422,19 +430,96 @@ export default function PartnerDashboard() {
                           </FormItem>
                         )}
                       />
-                      <FormField
-                        control={form.control}
-                        name="imageUrl"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Image URL (optional)</FormLabel>
-                            <FormControl>
-                              <Input placeholder="https://example.com/image.jpg" {...field} data-testid="input-activity-image" />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
+
+                      <div className="space-y-4 p-4 rounded-md bg-primary/5 border border-primary/20">
+                        <div>
+                          <FormLabel>Revenue Share</FormLabel>
+                          <div className="flex items-center gap-3 mt-2">
+                            <div className="flex-1 bg-card p-3 rounded-md border">
+                              <div className="flex items-baseline gap-2">
+                                <span className="text-3xl font-bold text-primary">{form.watch("revenueSharePercent") || 90}%</span>
+                                <span className="text-sm text-muted-foreground">You earn</span>
+                              </div>
+                              <p className="text-xs text-muted-foreground mt-1">
+                                Default platform split (90% partner / 10% platform)
+                              </p>
+                            </div>
+                            <div className="text-sm text-muted-foreground">
+                              <p>Example: If sold for $100</p>
+                              <p className="font-semibold text-foreground">You receive: ${((form.watch("revenueSharePercent") || 90) * 1).toFixed(2)}</p>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="space-y-3">
+                        <FormLabel>Activity Images (up to 7)</FormLabel>
+                        <FormField
+                          control={form.control}
+                          name="additionalImages"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormControl>
+                                <div className="space-y-3">
+                                  {field.value && field.value.length > 0 && (
+                                    <div className="grid grid-cols-3 gap-2">
+                                      {field.value.map((url, index) => (
+                                        <div key={index} className="relative group">
+                                          <img 
+                                            src={url} 
+                                            alt={`Upload ${index + 1}`}
+                                            className="w-full h-24 object-cover rounded border"
+                                          />
+                                          <Button
+                                            type="button"
+                                            variant="destructive"
+                                            size="icon"
+                                            className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                                            onClick={() => {
+                                              const newImages = field.value?.filter((_, i) => i !== index) || [];
+                                              field.onChange(newImages);
+                                            }}
+                                          >
+                                            <X className="h-3 w-3" />
+                                          </Button>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  )}
+                                  {(!field.value || field.value.length < 7) && (
+                                    <ObjectUploader
+                                      maxNumberOfFiles={7 - (field.value?.length || 0)}
+                                      onGetUploadParameters={async () => {
+                                        const response = await fetch("/api/object-storage/upload-url");
+                                        const data = await response.json();
+                                        return {
+                                          method: "PUT" as const,
+                                          url: data.uploadURL,
+                                        };
+                                      }}
+                                      onComplete={(result: UploadResult<Record<string, unknown>, Record<string, unknown>>) => {
+                                        const uploadedUrls = result.successful
+                                          ?.map(file => file.uploadURL?.split('?')[0])
+                                          .filter((url): url is string => !!url) || [];
+                                        const currentImages = field.value || [];
+                                        field.onChange([...currentImages, ...uploadedUrls]);
+                                      }}
+                                      buttonVariant="outline"
+                                    >
+                                      <Upload className="mr-2 h-4 w-4" />
+                                      Upload Images ({field.value?.length || 0}/7)
+                                    </ObjectUploader>
+                                  )}
+                                  <p className="text-xs text-muted-foreground">
+                                    Upload high-quality images of your activity. First image will be the main image.
+                                  </p>
+                                </div>
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
                       <div className="grid md:grid-cols-3 gap-4">
                         <FormField
                           control={form.control}
