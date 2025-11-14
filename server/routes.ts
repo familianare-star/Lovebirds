@@ -2124,7 +2124,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Send approval email notification
       if (resend) {
         try {
-          const dashboardUrl = `https://lovebirds.agency/partner-dashboard`;
+          const dashboardUrl = `https://lovebirds.agency/api/login?returnTo=/partner-dashboard`;
           const loginUrl = `https://lovebirds.agency/api/login`;
           
           await resend.emails.send({
@@ -2389,7 +2389,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       try {
-        const dashboardUrl = `https://lovebirds.agency/partner-dashboard`;
+        const dashboardUrl = `https://lovebirds.agency/api/login?returnTo=/partner-dashboard`;
         const loginUrl = `https://lovebirds.agency/api/login`;
         
         await resend.emails.send({
