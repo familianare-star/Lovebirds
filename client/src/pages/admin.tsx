@@ -1304,6 +1304,7 @@ export default function Admin() {
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["/api/activities/admin/pending"] });
       await queryClient.invalidateQueries({ queryKey: ["/api/activities"] });
+      await queryClient.invalidateQueries({ queryKey: ["/api/admin/activities"] });
       toast({ title: "Success", description: "Activity approved and published" });
     },
     onError: (error: Error) => {
@@ -1326,6 +1327,7 @@ export default function Admin() {
     },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["/api/activities/admin/pending"] });
+      await queryClient.invalidateQueries({ queryKey: ["/api/admin/activities"] });
       toast({ title: "Success", description: "Activity rejected" });
     },
     onError: (error: Error) => {

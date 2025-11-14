@@ -1028,6 +1028,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Approve activity
+  app.post('/api/activities/admin/:id/approve', isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const activity = await storage.updateActivityStatus(req.params.id, 'approved', userId);
+      if (!activity) {
+        return res.status(404).json({ message: "Activity not found" });
+      }
+      res.json(activity);
+    } catch (error) {
+      console.error("Error approving activity:", error);
+      if (error instanceof Error) {
+        if (error.message.includes('Invalid status')) {
+          return res.status(400).json({ message: error.message });
+        }
+        if (error.message.includes('Admin approval required')) {
+          return res.status(403).json({ message: error.message });
+        }
+      }
+      res.status(500).json({ message: "Failed to approve activity" });
+    }
+  });
+
+  // Reject activity
+  app.post('/api/activities/admin/:id/reject', isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const activity = await storage.updateActivityStatus(req.params.id, 'rejected', userId);
+      if (!activity) {
+        return res.status(404).json({ message: "Activity not found" });
+      }
+      res.json(activity);
+    } catch (error) {
+      console.error("Error rejecting activity:", error);
+      if (error instanceof Error && error.message.includes('Invalid status')) {
+        return res.status(400).json({ message: error.message });
+      }
+      res.status(500).json({ message: "Failed to reject activity" });
+    }
+  });
+
   app.delete('/api/admin/activities/:id', isAuthenticated, isAdmin, async (req, res) => {
     try {
       await storage.deleteActivity(req.params.id);
