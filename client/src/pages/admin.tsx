@@ -2828,7 +2828,7 @@ export default function Admin() {
                               step="1"
                               value={activityForm.revenueSharePercent || ''}
                               onChange={(e) => setActivityForm({ ...activityForm, revenueSharePercent: e.target.value ? parseInt(e.target.value) : undefined })}
-                              placeholder="80"
+                              placeholder="90"
                               data-testid="input-activity-revenue-share"
                             />
                             <p className="text-xs text-muted-foreground mt-1">
@@ -3514,7 +3514,7 @@ export default function Admin() {
                 step="1"
                 value={packageForm.revenueSharePercent || ''}
                 onChange={(e) => setPackageForm({ ...packageForm, revenueSharePercent: e.target.value ? parseInt(e.target.value) : undefined })}
-                placeholder="80"
+                placeholder="90"
                 data-testid="input-package-revenue-share"
               />
               <p className="text-xs text-muted-foreground mt-1">
