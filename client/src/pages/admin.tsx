@@ -45,6 +45,7 @@ import { formatDistanceToNow } from "date-fns";
 import { ObjectUploader } from "@/components/ObjectUploader";
 import type { UploadResult } from "@uppy/core";
 import { AIInsights, ContentModerator, DescriptionEnhancer } from "@/components/admin-ai-features";
+import { FEATURE_FLAGS } from "@shared/featureFlags";
 
 function PartnerDetailsSection({ partnerId, isExpanded }: { partnerId: string; isExpanded: boolean }) {
   const { toast } = useToast();
@@ -67,12 +68,12 @@ function PartnerDetailsSection({ partnerId, isExpanded }: { partnerId: string; i
 
   const { data: promoCodes, isLoading: promoCodesLoading, error: promoCodesError } = useQuery<PartnerPromoCode[]>({
     queryKey: ["/api/admin/partners", partnerId, "promo-codes"],
-    enabled: !!partnerId && isExpanded,
+    enabled: FEATURE_FLAGS.PROMO_CODES && !!partnerId && isExpanded,
   });
 
   const { data: transactions, isLoading: transactionsLoading, error: transactionsError } = useQuery<PartnerTransaction[]>({
     queryKey: ["/api/admin/partners", partnerId, "transactions"],
-    enabled: !!partnerId && isExpanded,
+    enabled: FEATURE_FLAGS.PROMO_CODES && !!partnerId && isExpanded,
   });
 
   const updateBusinessMutation = useMutation({
@@ -128,11 +129,15 @@ function PartnerDetailsSection({ partnerId, isExpanded }: { partnerId: string; i
   return (
     <div className="mt-6 pt-6 border-t">
       <Tabs defaultValue="profile" className="w-full">
-        <TabsList className="grid w-full grid-cols-4 mb-6">
+        <TabsList className={`grid w-full mb-6 ${FEATURE_FLAGS.PROMO_CODES ? 'grid-cols-4' : 'grid-cols-2'}`}>
           <TabsTrigger value="profile" data-testid="tab-partner-profile">Profile</TabsTrigger>
           <TabsTrigger value="analytics" data-testid="tab-partner-analytics">Analytics</TabsTrigger>
-          <TabsTrigger value="promo-codes" data-testid="tab-partner-promo-codes">Promo Codes</TabsTrigger>
-          <TabsTrigger value="transactions" data-testid="tab-partner-transactions">Transactions</TabsTrigger>
+          {FEATURE_FLAGS.PROMO_CODES && (
+            <>
+              <TabsTrigger value="promo-codes" data-testid="tab-partner-promo-codes">Promo Codes</TabsTrigger>
+              <TabsTrigger value="transactions" data-testid="tab-partner-transactions">Transactions</TabsTrigger>
+            </>
+          )}
         </TabsList>
 
         <TabsContent value="profile" className="space-y-4">
@@ -326,64 +331,68 @@ function PartnerDetailsSection({ partnerId, isExpanded }: { partnerId: string; i
           )}
         </TabsContent>
 
-        <TabsContent value="promo-codes">
-          {promoCodesLoading ? (
-            <div className="text-center text-muted-foreground">Loading promo codes...</div>
-          ) : promoCodesError ? (
-            <div className="text-center text-destructive">Failed to load promo codes. Please try again.</div>
-          ) : promoCodes && promoCodes.length > 0 ? (
-            <div className="space-y-2">
-              {promoCodes.map((code) => (
-                <Card key={code.id} className="p-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="font-mono font-medium" data-testid={`text-promo-code-${code.id}`}>{code.code}</p>
-                      <p className="text-sm text-muted-foreground">
-                        Revenue Share: {code.revenueSharePercent}%
-                      </p>
-                    </div>
-                    <Badge variant={code.isActive ? "default" : "secondary"}>
-                      {code.isActive ? 'Active' : 'Inactive'}
-                    </Badge>
-                  </div>
-                </Card>
-              ))}
-            </div>
-          ) : (
-            <div className="text-center text-muted-foreground">No promo codes found</div>
-          )}
-        </TabsContent>
+        {FEATURE_FLAGS.PROMO_CODES && (
+          <>
+            <TabsContent value="promo-codes">
+              {promoCodesLoading ? (
+                <div className="text-center text-muted-foreground">Loading promo codes...</div>
+              ) : promoCodesError ? (
+                <div className="text-center text-destructive">Failed to load promo codes. Please try again.</div>
+              ) : promoCodes && promoCodes.length > 0 ? (
+                <div className="space-y-2">
+                  {promoCodes.map((code) => (
+                    <Card key={code.id} className="p-4">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="font-mono font-medium" data-testid={`text-promo-code-${code.id}`}>{code.code}</p>
+                          <p className="text-sm text-muted-foreground">
+                            Revenue Share: {code.revenueSharePercent}%
+                          </p>
+                        </div>
+                        <Badge variant={code.isActive ? "default" : "secondary"}>
+                          {code.isActive ? 'Active' : 'Inactive'}
+                        </Badge>
+                      </div>
+                    </Card>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center text-muted-foreground">No promo codes found</div>
+              )}
+            </TabsContent>
 
-        <TabsContent value="transactions">
-          {transactionsLoading ? (
-            <div className="text-center text-muted-foreground">Loading transactions...</div>
-          ) : transactionsError ? (
-            <div className="text-center text-destructive">Failed to load transactions. Please try again.</div>
-          ) : transactions && transactions.length > 0 ? (
-            <div className="space-y-2">
-              {transactions.map((txn) => (
-                <Card key={txn.id} className="p-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="font-medium">${(txn.amount / 100).toFixed(2)}</p>
-                      <p className="text-sm text-muted-foreground">
-                        Revenue Share: ${(txn.revenueShareAmount / 100).toFixed(2)}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {new Date(txn.transactionDate).toLocaleDateString()}
-                      </p>
-                    </div>
-                    <Badge variant={txn.paymentStatus === 'completed' ? 'default' : 'secondary'}>
-                      {txn.paymentStatus}
-                    </Badge>
-                  </div>
-                </Card>
-              ))}
-            </div>
-          ) : (
-            <div className="text-center text-muted-foreground">No transactions found</div>
-          )}
-        </TabsContent>
+            <TabsContent value="transactions">
+              {transactionsLoading ? (
+                <div className="text-center text-muted-foreground">Loading transactions...</div>
+              ) : transactionsError ? (
+                <div className="text-center text-destructive">Failed to load transactions. Please try again.</div>
+              ) : transactions && transactions.length > 0 ? (
+                <div className="space-y-2">
+                  {transactions.map((txn) => (
+                    <Card key={txn.id} className="p-4">
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="font-medium">${(txn.amount / 100).toFixed(2)}</p>
+                          <p className="text-sm text-muted-foreground">
+                            Revenue Share: ${(txn.revenueShareAmount / 100).toFixed(2)}
+                          </p>
+                          <p className="text-xs text-muted-foreground">
+                            {new Date(txn.transactionDate).toLocaleDateString()}
+                          </p>
+                        </div>
+                        <Badge variant={txn.paymentStatus === 'completed' ? 'default' : 'secondary'}>
+                          {txn.paymentStatus}
+                        </Badge>
+                      </div>
+                    </Card>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center text-muted-foreground">No transactions found</div>
+              )}
+            </TabsContent>
+          </>
+        )}
       </Tabs>
     </div>
   );
@@ -2056,15 +2065,16 @@ export default function Admin() {
         </div>
 
         {/* Partner Revenue Section */}
-        <div className="mb-12">
-          <div className="flex items-center justify-between mb-6">
-            <div className="flex items-center gap-2">
-              <DollarSign className="w-6 h-6" />
-              <h2 className="font-serif text-2xl font-semibold">Partner Revenue Tracking</h2>
+        {FEATURE_FLAGS.PROMO_CODES && (
+          <div className="mb-12">
+            <div className="flex items-center justify-between mb-6">
+              <div className="flex items-center gap-2">
+                <DollarSign className="w-6 h-6" />
+                <h2 className="font-serif text-2xl font-semibold">Partner Revenue Tracking</h2>
+              </div>
             </div>
-          </div>
 
-          {(() => {
+            {(() => {
             // Match partner contacts with their business entities by userId
             const approvedPartnersWithEntities = partnerContacts
               .filter(p => p.status === 'approved' && p.userId)
@@ -2364,7 +2374,8 @@ export default function Admin() {
               </div>
             );
           })()}
-        </div>
+          </div>
+        )}
 
         {/* User Suggestions Section */}
         <div className="mb-12">
