@@ -60,6 +60,18 @@ The frontend utilizes React with TypeScript, Vite, and shadcn/ui components buil
   - **Partnership Tier Info**: Displays current tier benefits and pricing.
   - **Business Profile**: Contact information and location details.
   - **Redemption History**: Complete list of package redemptions with revenue share amounts.
+  - **Activity Submission**: Partners can submit paid activities for admin approval via a comprehensive form including title, description, category selection, location, pricing, and image upload. All submissions start with `approvalStatus: "pending"`.
+- **Partner Activity Approval Workflow** (Nov 2024):
+  - **Submission Flow**: Partners submit activities via `/partner-dashboard-simple` with full activity details (title, description, category, location, price, images)
+  - **Admin Review**: Admin dashboard at `/admin` includes "Pending Activities" section showing all activities with `approvalStatus: "pending"`
+  - **Approval Actions**: Admin can approve (sets status to "approved", makes activity live) or reject (sets status to "rejected")
+  - **API Endpoints**:
+    - `POST /api/partner/activities` - Creates activity with pending status (requires isBusiness role)
+    - `GET /api/activities/admin/pending` - Returns pending activities (requires isAdmin role)
+    - `POST /api/activities/admin/:id/approve` - Approves activity (requires isAdmin role)
+    - `POST /api/activities/admin/:id/reject` - Rejects activity (requires isAdmin role)
+  - **Security**: Storage layer validates admin role before approval, enforces status transitions (pending→approved/rejected), validates approvedByUserId belongs to admin user
+  - **Database Schema**: `activities.approvalStatus`, `activities.approvedByUserId`, `activities.approvedAt` track approval lifecycle
 - **Stripe Connect Automation**: 
   - Partners initiate connection through dashboard `/partner-dashboard`
   - System creates Stripe Connect account and redirects to onboarding
