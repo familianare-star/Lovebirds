@@ -423,7 +423,8 @@ function ProspectOutreachSection({ categories }: { categories: Category[] }) {
     queryKey: ["/api/admin/prospects", selectedProspect?.id, "activities"],
     queryFn: async (): Promise<ActivityWithCategory[]> => {
       if (!selectedProspect?.id) return [];
-      return await apiRequest<ActivityWithCategory[]>("GET", `/api/admin/prospects/${selectedProspect.id}/activities`);
+      const result = await apiRequest("GET", `/api/admin/prospects/${selectedProspect.id}/activities`);
+      return result as ActivityWithCategory[];
     },
     enabled: !!selectedProspect && activitiesDrawerOpen,
   });
@@ -694,7 +695,7 @@ function ProspectOutreachSection({ categories }: { categories: Category[] }) {
               Pending activities linked to this prospect business
             </DrawerDescription>
           </DrawerHeader>
-          <ScrollArea className="h-[400px] p-4">
+          <ScrollArea className="flex-1 p-4">
             {activitiesLoading ? (
               <div className="space-y-4">
                 {[1, 2, 3].map((i) => (
