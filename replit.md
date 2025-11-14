@@ -23,7 +23,15 @@ The frontend uses React with TypeScript, Vite, and shadcn/ui components built on
 - **Mystery Date Generator**: A premium, AI-powered feature for surprise dates, generating complete multi-stop itineraries based on user preferences.
 - **Push Notifications**: System for reminders and updates.
 - **SEO & Analytics**: Dynamic meta tags, Open Graph, Schema.org, and Google Analytics 4.
-- **Admin Features**: CRUD operations for content, filter metadata, user suggestion moderation, CRM, database seeding, payout management, and package management UI.
+- **Admin Features**: CRUD operations for content, filter metadata, user suggestion moderation, CRM, database seeding, payout management, package management UI, and **prospect outreach management** for tracking partnership campaigns.
+  - **Prospect Outreach Management** (Nov 2024): Admin UI for managing outreach to 60 real Cincinnati businesses for partnership recruitment
+    - **Prospect Tracking**: Database of prospect businesses with contact information (email, phone, website), category assignment, and source tracking
+    - **Outreach Status Pipeline**: Track prospects through stages: not_contacted → contacted → interested → declined → converted
+    - **Filtering & Search**: Filter prospects by category and outreach status for targeted campaign management
+    - **Notes System**: Add and edit notes per prospect to track communication history and follow-up tasks
+    - **Activity Linking**: View pending activities linked to each prospect business (activities remain hidden from public until prospect converts to partner)
+    - **Admin UI Components**: Table-based interface with inline status updates, notes dialog, activities drawer, and real-time updates via TanStack Query
+    - **API Endpoints**: GET /api/admin/prospects (list with filters), PATCH /api/admin/prospects/:id (update status/notes), GET /api/admin/prospects/:id/activities (view linked activities)
 - **Simplified Partner Program**: Streamlined partnership system with three tiers (Basic, Professional, Enterprise), supporting immediate Stripe checkout for paid tiers and a contact form for commission-based partnerships.
 - **Combined Partner Onboarding Flow**: Allows users to sign up for partner accounts without prior regular account creation, featuring tokenized sessions and auto-login after payment verification.
 - **Partner Dashboard**: Comprehensive dashboard with Stripe Connect integration for automatic payment splitting, revenue tracking, payment method display, tier information, business profile management, redemption history, and activity submission.
