@@ -261,9 +261,18 @@ export default function PartnerDashboard() {
     <div className="min-h-screen bg-background">
       <div className="bg-card border-b">
         <div className="container mx-auto p-6">
-          <div>
-            <h1 className="text-3xl font-bold mb-2">Partner Dashboard</h1>
-            <p className="text-muted-foreground">Welcome back, {business.businessName}</p>
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h1 className="text-3xl font-bold mb-2">Partner Dashboard</h1>
+              <p className="text-muted-foreground">Welcome back, {business.businessName}</p>
+            </div>
+            <Button 
+              variant="outline" 
+              onClick={() => setLocation("/")}
+              data-testid="button-browse-activities"
+            >
+              Browse Activities
+            </Button>
           </div>
         </div>
       </div>
@@ -479,6 +488,7 @@ export default function PartnerDashboard() {
                                               const newImages = field.value?.filter((_, i) => i !== index) || [];
                                               field.onChange(newImages);
                                             }}
+                                            data-testid={`button-delete-image-${index}`}
                                           >
                                             <X className="h-3 w-3" />
                                           </Button>
