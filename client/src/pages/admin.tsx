@@ -421,10 +421,10 @@ function ProspectOutreachSection({ categories }: { categories: Category[] }) {
 
   const { data: prospectActivities = [], isLoading: activitiesLoading, error: activitiesError } = useQuery<ActivityWithCategory[]>({
     queryKey: ["/api/admin/prospects", selectedProspect?.id, "activities"],
-    queryFn: async (): Promise<ActivityWithCategory[]> => {
+    queryFn: async () => {
       if (!selectedProspect?.id) return [];
       const result = await apiRequest("GET", `/api/admin/prospects/${selectedProspect.id}/activities`);
-      return result as ActivityWithCategory[];
+      return result as unknown as ActivityWithCategory[];
     },
     enabled: !!selectedProspect && activitiesDrawerOpen,
   });
@@ -2846,22 +2846,23 @@ export default function Admin() {
             )}
           </div>
           
-          <div className="space-y-4">
-            {pendingLoading ? (
-              <div className="space-y-4">
-                {[1, 2, 3].map((i) => (
-                  <Skeleton key={i} className="h-32" />
-                ))}
-              </div>
-            ) : pendingActivities.length === 0 ? (
-              <Card className="p-12">
-                <div className="text-center text-muted-foreground">
-                  <CheckCircle2 className="h-12 w-12 mx-auto mb-4 opacity-50" />
-                  <p>No pending activities to review</p>
+          <ScrollArea className="max-h-[600px]">
+            <div className="space-y-4 pr-4">
+              {pendingLoading ? (
+                <div className="space-y-4">
+                  {[1, 2, 3].map((i) => (
+                    <Skeleton key={i} className="h-32" />
+                  ))}
                 </div>
-              </Card>
-            ) : (
-              pendingActivities.map((activity) => (
+              ) : pendingActivities.length === 0 ? (
+                <Card className="p-12">
+                  <div className="text-center text-muted-foreground">
+                    <CheckCircle2 className="h-12 w-12 mx-auto mb-4 opacity-50" />
+                    <p>No pending activities to review</p>
+                  </div>
+                </Card>
+              ) : (
+                pendingActivities.map((activity) => (
                 <Card key={activity.id} className="p-6" data-testid={`pending-activity-${activity.id}`}>
                   <div className="flex gap-6">
                     {activity.imageUrl && (
@@ -2927,9 +2928,10 @@ export default function Admin() {
                     </div>
                   </div>
                 </Card>
-              ))
-            )}
-          </div>
+                ))
+              )}
+            </div>
+          </ScrollArea>
         </div>
 
         {/* Activities Section */}
