@@ -626,27 +626,8 @@ export class DatabaseStorage implements IStorage {
   }): Promise<ActivityWithCategory[]> {
     let query = db
       .select({
-        id: activities.id,
-        title: activities.title,
-        description: activities.description,
-        categoryId: activities.categoryId,
-        location: activities.location,
-        latitude: activities.latitude,
-        longitude: activities.longitude,
-        imageUrl: activities.imageUrl,
-        imageUrls: activities.imageUrls,
-        priceRange: activities.priceRange,
-        timeOfDay: activities.timeOfDay,
-        duration: activities.duration,
-        createdAt: activities.createdAt,
-        updatedAt: activities.updatedAt,
-        category: {
-          id: categories.id,
-          name: categories.name,
-          description: categories.description,
-          icon: categories.icon,
-          createdAt: categories.createdAt,
-        },
+        activity: activities,
+        category: categories,
       })
       .from(activities)
       .innerJoin(categories, eq(activities.categoryId, categories.id));
@@ -688,35 +669,17 @@ export class DatabaseStorage implements IStorage {
     }
 
     const results = await query.orderBy(activities.createdAt);
-    return results as ActivityWithCategory[];
+    return results.map(row => ({
+      ...row.activity,
+      category: row.category,
+    }));
   }
 
   async getActivity(id: string): Promise<ActivityWithCategory | undefined> {
     const [result] = await db
       .select({
-        id: activities.id,
-        title: activities.title,
-        description: activities.description,
-        categoryId: activities.categoryId,
-        location: activities.location,
-        latitude: activities.latitude,
-        longitude: activities.longitude,
-        imageUrl: activities.imageUrl,
-        imageUrls: activities.imageUrls,
-        priceRange: activities.priceRange,
-        timeOfDay: activities.timeOfDay,
-        duration: activities.duration,
-        isPaid: activities.isPaid,
-        price: activities.price,
-        createdAt: activities.createdAt,
-        updatedAt: activities.updatedAt,
-        category: {
-          id: categories.id,
-          name: categories.name,
-          description: categories.description,
-          icon: categories.icon,
-          createdAt: categories.createdAt,
-        },
+        activity: activities,
+        category: categories,
       })
       .from(activities)
       .innerJoin(categories, eq(activities.categoryId, categories.id))
@@ -725,7 +688,12 @@ export class DatabaseStorage implements IStorage {
         eq(activities.status, 'approved')  // Only show approved activities
       )!);
 
-    return result as ActivityWithCategory | undefined;
+    if (!result) return undefined;
+
+    return {
+      ...result.activity,
+      category: result.category,
+    };
   }
 
   async createActivity(activity: InsertActivity): Promise<Activity> {
@@ -788,79 +756,35 @@ export class DatabaseStorage implements IStorage {
   async getActivitiesByBusinessEntity(businessEntityId: string): Promise<ActivityWithCategory[]> {
     const results = await db
       .select({
-        id: activities.id,
-        title: activities.title,
-        description: activities.description,
-        categoryId: activities.categoryId,
-        location: activities.location,
-        latitude: activities.latitude,
-        longitude: activities.longitude,
-        imageUrl: activities.imageUrl,
-        imageUrls: activities.imageUrls,
-        priceRange: activities.priceRange,
-        timeOfDay: activities.timeOfDay,
-        duration: activities.duration,
-        isPaid: activities.isPaid,
-        price: activities.price,
-        businessEntityId: activities.businessEntityId,
-        revenueSharePercent: activities.revenueSharePercent,
-        status: activities.status,
-        submittedByUserId: activities.submittedByUserId,
-        createdAt: activities.createdAt,
-        updatedAt: activities.updatedAt,
-        category: {
-          id: categories.id,
-          name: categories.name,
-          description: categories.description,
-          icon: categories.icon,
-          createdAt: categories.createdAt,
-        },
+        activity: activities,
+        category: categories,
       })
       .from(activities)
       .innerJoin(categories, eq(activities.categoryId, categories.id))
       .where(eq(activities.businessEntityId, businessEntityId))
       .orderBy(activities.createdAt);
 
-    return results as ActivityWithCategory[];
+    return results.map(row => ({
+      ...row.activity,
+      category: row.category,
+    }));
   }
 
   async getActivitiesByStatus(status: string): Promise<ActivityWithCategory[]> {
     const results = await db
       .select({
-        id: activities.id,
-        title: activities.title,
-        description: activities.description,
-        categoryId: activities.categoryId,
-        location: activities.location,
-        latitude: activities.latitude,
-        longitude: activities.longitude,
-        imageUrl: activities.imageUrl,
-        imageUrls: activities.imageUrls,
-        priceRange: activities.priceRange,
-        timeOfDay: activities.timeOfDay,
-        duration: activities.duration,
-        isPaid: activities.isPaid,
-        price: activities.price,
-        businessEntityId: activities.businessEntityId,
-        revenueSharePercent: activities.revenueSharePercent,
-        status: activities.status,
-        submittedByUserId: activities.submittedByUserId,
-        createdAt: activities.createdAt,
-        updatedAt: activities.updatedAt,
-        category: {
-          id: categories.id,
-          name: categories.name,
-          description: categories.description,
-          icon: categories.icon,
-          createdAt: categories.createdAt,
-        },
+        activity: activities,
+        category: categories,
       })
       .from(activities)
       .innerJoin(categories, eq(activities.categoryId, categories.id))
       .where(eq(activities.status, status))
       .orderBy(activities.createdAt);
 
-    return results as ActivityWithCategory[];
+    return results.map(row => ({
+      ...row.activity,
+      category: row.category,
+    }));
   }
 
   async updateActivityStatus(id: string, status: string, approvedByUserId?: string): Promise<Activity | undefined> {
