@@ -2848,7 +2848,7 @@ export default function Admin() {
             )}
           </div>
           
-          <ScrollArea className="max-h-[600px]">
+          <ScrollArea className="h-[600px]">
             <div className="space-y-4 pr-4">
               {pendingLoading ? (
                 <div className="space-y-4">
