@@ -317,183 +317,6 @@ export default function PartnerDashboard() {
 
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <CreditCard className="h-5 w-5" />
-              Stripe Connect Integration
-            </CardTitle>
-            <CardDescription>
-              Connect your Stripe account to receive automatic payments
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {stripeLoading ? (
-              <Skeleton className="h-20" />
-            ) : stripeStatus?.connected ? (
-              <Alert>
-                <CheckCircle2 className="h-4 w-4 text-green-600" />
-                <AlertDescription className="flex items-center justify-between gap-4">
-                  <div>
-                    <p className="font-medium text-green-600">Stripe Connected</p>
-                    <p className="text-sm text-muted-foreground mt-1">
-                      Your payments are automatically split. You receive {business.defaultRevenueSharePercent}% directly to your Stripe account.
-                    </p>
-                  </div>
-                  <Badge variant="secondary" className="flex-shrink-0">Active</Badge>
-                </AlertDescription>
-              </Alert>
-            ) : (
-              <div className="space-y-4">
-                <Alert>
-                  <AlertCircle className="h-4 w-4" />
-                  <AlertDescription>
-                    <p className="font-medium mb-2">Stripe Not Connected</p>
-                    <p className="text-sm mb-4">
-                      Connect your Stripe account to enable automatic payment splits. You'll receive {business.defaultRevenueSharePercent}% of each sale directly to your account instantly.
-                    </p>
-                    <div className="space-y-2">
-                      <div className="flex items-start gap-2 text-sm">
-                        <CheckCircle2 className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
-                        <span>Instant payouts after each redemption</span>
-                      </div>
-                      <div className="flex items-start gap-2 text-sm">
-                        <CheckCircle2 className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
-                        <span>No manual payout requests needed</span>
-                      </div>
-                      <div className="flex items-start gap-2 text-sm">
-                        <CheckCircle2 className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
-                        <span>Secure and automatic revenue sharing</span>
-                      </div>
-                    </div>
-                  </AlertDescription>
-                </Alert>
-                <Button
-                  onClick={() => connectStripeMutation.mutate()}
-                  disabled={connectStripeMutation.isPending}
-                  className="w-full"
-                  data-testid="button-connect-stripe"
-                >
-                  <CreditCard className="mr-2 h-4 w-4" />
-                  {connectStripeMutation.isPending ? 'Connecting...' : 'Connect Stripe Account'}
-                </Button>
-                <p className="text-xs text-muted-foreground">
-                  You'll be redirected to Stripe to complete the onboarding process. This is secure and takes just a few minutes.
-                </p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        <div className="grid md:grid-cols-2 gap-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Package className="h-5 w-5" />
-                Your Partnership Package
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {tierLoading ? (
-                <Skeleton className="h-32" />
-              ) : tier ? (
-                <div className="space-y-4">
-                  <div>
-                    <div className="flex items-center gap-2 mb-2">
-                      <h3 className="text-2xl font-bold">{tier.name}</h3>
-                      <Badge variant="secondary">{tier.priceType === 'rev_share' ? 'Commission' : 'Subscription'}</Badge>
-                    </div>
-                    <p className="text-sm text-muted-foreground mb-2">{tier.headline}</p>
-                    <p className="text-xl font-semibold">{formatPrice(tier.priceAmount, tier.billingPeriod)}</p>
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <p className="text-sm font-medium">Package Features:</p>
-                    <ul className="space-y-1">
-                      {tier.features.slice(0, 5).map((feature, idx) => (
-                        <li key={idx} className="flex items-start gap-2 text-sm text-muted-foreground">
-                          <CheckCircle2 className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
-                          <span>{feature}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              ) : (
-                <p className="text-muted-foreground">No package information available</p>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Building2 className="h-5 w-5" />
-                Business Information
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <div>
-                <p className="text-sm font-medium mb-1">Business Name</p>
-                <p className="text-muted-foreground">{business.businessName}</p>
-              </div>
-              
-              {business.location && (
-                <div>
-                  <p className="text-sm font-medium mb-1">Location</p>
-                  <p className="text-muted-foreground">{business.location}</p>
-                </div>
-              )}
-
-              {business.contactEmail && (
-                <div>
-                  <p className="text-sm font-medium mb-1 flex items-center gap-2">
-                    <Mail className="h-4 w-4" />
-                    Contact Email
-                  </p>
-                  <p className="text-muted-foreground">{business.contactEmail}</p>
-                </div>
-              )}
-
-              {business.contactPhone && (
-                <div>
-                  <p className="text-sm font-medium mb-1 flex items-center gap-2">
-                    <Phone className="h-4 w-4" />
-                    Phone
-                  </p>
-                  <p className="text-muted-foreground">{business.contactPhone}</p>
-                </div>
-              )}
-
-              {business.website && (
-                <div>
-                  <p className="text-sm font-medium mb-1 flex items-center gap-2">
-                    <Globe className="h-4 w-4" />
-                    Website
-                  </p>
-                  <a 
-                    href={business.website} 
-                    target="_blank" 
-                    rel="noopener noreferrer"
-                    className="text-primary hover:underline"
-                  >
-                    {business.website}
-                  </a>
-                </div>
-              )}
-
-              <div className="pt-4">
-                <a href="mailto:partners@lovebirds.agency">
-                  <Button variant="outline" className="w-full" data-testid="button-contact-support">
-                    <Mail className="mr-2 h-4 w-4" />
-                    Contact Support
-                  </Button>
-                </a>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        <Card>
-          <CardHeader>
             <div className="flex items-center justify-between gap-4">
               <div>
                 <CardTitle>Your Activities</CardTitle>
@@ -791,6 +614,182 @@ export default function PartnerDashboard() {
           </CardContent>
         </Card>
 
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <CreditCard className="h-5 w-5" />
+              Stripe Connect Integration
+            </CardTitle>
+            <CardDescription>
+              Connect your Stripe account to receive automatic payments
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {stripeLoading ? (
+              <Skeleton className="h-20" />
+            ) : stripeStatus?.connected ? (
+              <Alert>
+                <CheckCircle2 className="h-4 w-4 text-green-600" />
+                <AlertDescription className="flex items-center justify-between gap-4">
+                  <div>
+                    <p className="font-medium text-green-600">Stripe Connected</p>
+                    <p className="text-sm text-muted-foreground mt-1">
+                      Your payments are automatically split. You receive {business.defaultRevenueSharePercent}% directly to your Stripe account.
+                    </p>
+                  </div>
+                  <Badge variant="secondary" className="flex-shrink-0">Active</Badge>
+                </AlertDescription>
+              </Alert>
+            ) : (
+              <div className="space-y-4">
+                <Alert>
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertDescription>
+                    <p className="font-medium mb-2">Stripe Not Connected</p>
+                    <p className="text-sm mb-4">
+                      Connect your Stripe account to enable automatic payment splits. You'll receive {business.defaultRevenueSharePercent}% of each sale directly to your account instantly.
+                    </p>
+                    <div className="space-y-2">
+                      <div className="flex items-start gap-2 text-sm">
+                        <CheckCircle2 className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
+                        <span>Instant payouts after each redemption</span>
+                      </div>
+                      <div className="flex items-start gap-2 text-sm">
+                        <CheckCircle2 className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
+                        <span>No manual payout requests needed</span>
+                      </div>
+                      <div className="flex items-start gap-2 text-sm">
+                        <CheckCircle2 className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
+                        <span>Secure and automatic revenue sharing</span>
+                      </div>
+                    </div>
+                  </AlertDescription>
+                </Alert>
+                <Button
+                  onClick={() => connectStripeMutation.mutate()}
+                  disabled={connectStripeMutation.isPending}
+                  className="w-full"
+                  data-testid="button-connect-stripe"
+                >
+                  <CreditCard className="mr-2 h-4 w-4" />
+                  {connectStripeMutation.isPending ? 'Connecting...' : 'Connect Stripe Account'}
+                </Button>
+                <p className="text-xs text-muted-foreground">
+                  You'll be redirected to Stripe to complete the onboarding process. This is secure and takes just a few minutes.
+                </p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <div className="grid md:grid-cols-2 gap-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Package className="h-5 w-5" />
+                Your Partnership Package
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {tierLoading ? (
+                <Skeleton className="h-32" />
+              ) : tier ? (
+                <div className="space-y-4">
+                  <div>
+                    <div className="flex items-center gap-2 mb-2">
+                      <h3 className="text-2xl font-bold">{tier.name}</h3>
+                      <Badge variant="secondary">{tier.priceType === 'rev_share' ? 'Commission' : 'Subscription'}</Badge>
+                    </div>
+                    <p className="text-sm text-muted-foreground mb-2">{tier.headline}</p>
+                    <p className="text-xl font-semibold">{formatPrice(tier.priceAmount, tier.billingPeriod)}</p>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <p className="text-sm font-medium">Package Features:</p>
+                    <ul className="space-y-1">
+                      {tier.features.slice(0, 5).map((feature, idx) => (
+                        <li key={idx} className="flex items-start gap-2 text-sm text-muted-foreground">
+                          <CheckCircle2 className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
+                          <span>{feature}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              ) : (
+                <p className="text-muted-foreground">No package information available</p>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Building2 className="h-5 w-5" />
+                Business Information
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <div>
+                <p className="text-sm font-medium mb-1">Business Name</p>
+                <p className="text-muted-foreground">{business.businessName}</p>
+              </div>
+              
+              {business.location && (
+                <div>
+                  <p className="text-sm font-medium mb-1">Location</p>
+                  <p className="text-muted-foreground">{business.location}</p>
+                </div>
+              )}
+
+              {business.contactEmail && (
+                <div>
+                  <p className="text-sm font-medium mb-1 flex items-center gap-2">
+                    <Mail className="h-4 w-4" />
+                    Contact Email
+                  </p>
+                  <p className="text-muted-foreground">{business.contactEmail}</p>
+                </div>
+              )}
+
+              {business.contactPhone && (
+                <div>
+                  <p className="text-sm font-medium mb-1 flex items-center gap-2">
+                    <Phone className="h-4 w-4" />
+                    Phone
+                  </p>
+                  <p className="text-muted-foreground">{business.contactPhone}</p>
+                </div>
+              )}
+
+              {business.website && (
+                <div>
+                  <p className="text-sm font-medium mb-1 flex items-center gap-2">
+                    <Globe className="h-4 w-4" />
+                    Website
+                  </p>
+                  <a 
+                    href={business.website} 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    className="text-primary hover:underline"
+                  >
+                    {business.website}
+                  </a>
+                </div>
+              )}
+
+              <div className="pt-4">
+                <a href="mailto:partners@lovebirds.agency">
+                  <Button variant="outline" className="w-full" data-testid="button-contact-support">
+                    <Mail className="mr-2 h-4 w-4" />
+                    Contact Support
+                  </Button>
+                </a>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
         <Card>
           <CardHeader>
             <CardTitle>Recent Redemptions</CardTitle>

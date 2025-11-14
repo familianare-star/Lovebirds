@@ -359,7 +359,9 @@ export default function Profile() {
                 </div>
                 <div className="p-4 rounded-lg bg-gradient-to-br from-purple-500/10 to-pink-500/10">
                   <p className="text-sm text-muted-foreground mb-1">Account Type</p>
-                  <p className="font-medium">{user.isAdmin ? '⭐ Administrator' : '✨ Member'}</p>
+                  <p className="font-medium">
+                    {user.isAdmin ? '⭐ Administrator' : user.isBusiness ? '🤝 Partner' : '✨ Member'}
+                  </p>
                 </div>
               </div>
             </div>
