@@ -289,7 +289,7 @@ export default function Partners() {
           ) : partnershipTiers.length === 0 ? (
             <div className="text-center py-12 text-muted-foreground">{"No partnership tiers available at this time"}</div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6 justify-items-center">
               {partnershipTiers
                 .filter(tier => tier.isActive)
                 .sort((a, b) => a.sortOrder - b.sortOrder)
