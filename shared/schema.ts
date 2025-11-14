@@ -105,6 +105,11 @@ export const insertProspectBusinessSchema = createInsertSchema(prospectBusinesse
 export type InsertProspectBusiness = z.infer<typeof insertProspectBusinessSchema>;
 export type ProspectBusiness = typeof prospectBusinesses.$inferSelect;
 
+// Extended type for prospect business with category information
+export type ProspectBusinessWithCategory = ProspectBusiness & {
+  category: Category | null;
+};
+
 // Activities table for date night ideas
 export const activities = pgTable("activities", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),

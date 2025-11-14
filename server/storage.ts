@@ -14,6 +14,7 @@ import {
   gifts,
   suggestions,
   partnerContacts,
+  prospectBusinesses,
   businessEntities,
   partnershipTiers,
   partnerOnboardingSessions,
@@ -69,6 +70,9 @@ import {
   type PartnerContact,
   type InsertPartnerContact,
   type PartnerContactWithUser,
+  type ProspectBusiness,
+  type InsertProspectBusiness,
+  type ProspectBusinessWithCategory,
   type BusinessEntity,
   type InsertBusinessEntity,
   type PartnershipTier,
@@ -233,6 +237,12 @@ export interface IStorage {
   createPartnerContact(contact: InsertPartnerContact): Promise<PartnerContact>;
   updatePartnerContactStatus(id: string, status: string, userId?: string): Promise<PartnerContact | undefined>;
   deletePartnerContact(id: string): Promise<void>;
+  
+  // Prospect Business operations
+  getProspectBusinesses(filters?: { categoryId?: string; outreachStatus?: string }): Promise<ProspectBusinessWithCategory[]>;
+  getProspectBusiness(id: string): Promise<ProspectBusiness | undefined>;
+  updateProspectBusiness(id: string, data: Partial<InsertProspectBusiness>): Promise<ProspectBusiness | undefined>;
+  getProspectActivities(prospectBusinessId: string): Promise<ActivityWithCategory[]>;
   
   // Business Entity operations
   getBusinessEntities(): Promise<BusinessEntity[]>;
@@ -1411,6 +1421,102 @@ export class DatabaseStorage implements IStorage {
 
   async deletePartnerContact(id: string): Promise<void> {
     await db.delete(partnerContacts).where(eq(partnerContacts.id, id));
+  }
+
+  // Prospect Business operations
+  async getProspectBusinesses(filters?: { categoryId?: string; outreachStatus?: string }): Promise<ProspectBusinessWithCategory[]> {
+    let query = db
+      .select({
+        id: prospectBusinesses.id,
+        businessName: prospectBusinesses.businessName,
+        categoryId: prospectBusinesses.categoryId,
+        address: prospectBusinesses.address,
+        contactEmail: prospectBusinesses.contactEmail,
+        contactPhone: prospectBusinesses.contactPhone,
+        website: prospectBusinesses.website,
+        outreachStatus: prospectBusinesses.outreachStatus,
+        notes: prospectBusinesses.notes,
+        sourceUrl: prospectBusinesses.sourceUrl,
+        createdAt: prospectBusinesses.createdAt,
+        updatedAt: prospectBusinesses.updatedAt,
+        category: {
+          id: categories.id,
+          name: categories.name,
+          description: categories.description,
+          icon: categories.icon,
+          createdAt: categories.createdAt,
+        },
+      })
+      .from(prospectBusinesses)
+      .leftJoin(categories, eq(prospectBusinesses.categoryId, categories.id))
+      .$dynamic();
+
+    if (filters?.categoryId) {
+      query = query.where(eq(prospectBusinesses.categoryId, filters.categoryId));
+    }
+    if (filters?.outreachStatus) {
+      query = query.where(eq(prospectBusinesses.outreachStatus, filters.outreachStatus));
+    }
+
+    const results = await query.orderBy(prospectBusinesses.createdAt);
+    return results as ProspectBusinessWithCategory[];
+  }
+
+  async getProspectBusiness(id: string): Promise<ProspectBusiness | undefined> {
+    const [prospect] = await db.select().from(prospectBusinesses).where(eq(prospectBusinesses.id, id));
+    return prospect;
+  }
+
+  async updateProspectBusiness(id: string, data: Partial<InsertProspectBusiness>): Promise<ProspectBusiness | undefined> {
+    const [updated] = await db
+      .update(prospectBusinesses)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(prospectBusinesses.id, id))
+      .returning();
+    return updated;
+  }
+
+  async getProspectActivities(prospectBusinessId: string): Promise<ActivityWithCategory[]> {
+    const results = await db
+      .select({
+        id: activities.id,
+        title: activities.title,
+        description: activities.description,
+        categoryId: activities.categoryId,
+        location: activities.location,
+        latitude: activities.latitude,
+        longitude: activities.longitude,
+        imageUrl: activities.imageUrl,
+        imageUrls: activities.imageUrls,
+        priceRange: activities.priceRange,
+        timeOfDay: activities.timeOfDay,
+        duration: activities.duration,
+        featured: activities.featured,
+        featuredUntil: activities.featuredUntil,
+        isPaid: activities.isPaid,
+        price: activities.price,
+        businessEntityId: activities.businessEntityId,
+        prospectBusinessId: activities.prospectBusinessId,
+        revenueSharePercent: activities.revenueSharePercent,
+        status: activities.status,
+        submittedByUserId: activities.submittedByUserId,
+        approvedByUserId: activities.approvedByUserId,
+        publishedAt: activities.publishedAt,
+        createdAt: activities.createdAt,
+        updatedAt: activities.updatedAt,
+        category: {
+          id: categories.id,
+          name: categories.name,
+          description: categories.description,
+          icon: categories.icon,
+          createdAt: categories.createdAt,
+        },
+      })
+      .from(activities)
+      .leftJoin(categories, eq(activities.categoryId, categories.id))
+      .where(eq(activities.prospectBusinessId, prospectBusinessId));
+
+    return results as ActivityWithCategory[];
   }
 
   // Business Entity operations
