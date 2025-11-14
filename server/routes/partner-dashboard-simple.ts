@@ -3,6 +3,7 @@ import { storage } from "../storage";
 import { isAuthenticated, isBusiness } from "../replitAuth";
 import { insertActivitySchema } from "@shared/schema";
 import { z } from "zod";
+import { geocodeLocation } from "../utils/geocoding";
 
 export const partnerDashboardSimpleRouter = Router();
 
@@ -95,8 +96,22 @@ partnerDashboardSimpleRouter.post('/activities', isAuthenticated, isBusiness, as
       return res.status(404).json({ message: "Business entity not found" });
     }
     
+    // Geocode the location to get latitude and longitude
+    let latitude = null;
+    let longitude = null;
+    
+    if (req.body.location) {
+      const geocoded = await geocodeLocation(req.body.location);
+      if (geocoded) {
+        latitude = geocoded.latitude;
+        longitude = geocoded.longitude;
+      }
+    }
+    
     const activityData = insertActivitySchema.parse({
       ...req.body,
+      latitude,
+      longitude,
       businessEntityId: business.id,
       submittedByUserId: userId,
       status: 'pending',
