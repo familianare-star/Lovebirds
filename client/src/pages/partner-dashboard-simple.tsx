@@ -780,7 +780,7 @@ export default function PartnerDashboard() {
               )}
 
               <div className="pt-4">
-                <a href="mailto:partners@lovebirds.agency">
+                <a href="mailto:connect@lovebirds.agency">
                   <Button variant="outline" className="w-full" data-testid="button-contact-support">
                     <Mail className="mr-2 h-4 w-4" />
                     Contact Support
@@ -854,7 +854,7 @@ export default function PartnerDashboard() {
           <Info className="h-4 w-4" />
           <AlertDescription>
             Need help or want to upgrade your package?{" "}
-            <a href="mailto:partners@lovebirds.agency" className="underline font-medium">
+            <a href="mailto:connect@lovebirds.agency" className="underline font-medium">
               Contact our partner team
             </a>
           </AlertDescription>
