@@ -253,16 +253,9 @@ export default function PartnerDashboard() {
     <div className="min-h-screen bg-background">
       <div className="bg-card border-b">
         <div className="container mx-auto p-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-3xl font-bold mb-2">Partner Dashboard</h1>
-              <p className="text-muted-foreground">Welcome back, {business.businessName}</p>
-            </div>
-            <Link href="/partners">
-              <Button variant="outline" data-testid="button-view-packages">
-                View All Packages
-              </Button>
-            </Link>
+          <div>
+            <h1 className="text-3xl font-bold mb-2">Partner Dashboard</h1>
+            <p className="text-muted-foreground">Welcome back, {business.businessName}</p>
           </div>
         </div>
       </div>
@@ -849,16 +842,6 @@ export default function PartnerDashboard() {
             )}
           </CardContent>
         </Card>
-
-        <Alert>
-          <Info className="h-4 w-4" />
-          <AlertDescription>
-            Need help or want to upgrade your package?{" "}
-            <a href="mailto:connect@lovebirds.agency" className="underline font-medium">
-              Contact our partner team
-            </a>
-          </AlertDescription>
-        </Alert>
       </div>
     </div>
   );
