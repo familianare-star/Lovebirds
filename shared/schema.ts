@@ -562,6 +562,26 @@ export const insertBusinessEntitySchema = createInsertSchema(businessEntities).o
 export type InsertBusinessEntity = z.infer<typeof insertBusinessEntitySchema>;
 export type BusinessEntity = typeof businessEntities.$inferSelect;
 
+// Schema for updating business profile (partners can only update contact info)
+export const updateBusinessProfileSchema = createInsertSchema(businessEntities)
+  .partial()
+  .pick({
+    businessName: true,
+    location: true,
+    contactEmail: true,
+    contactPhone: true,
+    website: true,
+  })
+  .extend({
+    businessName: z.string().min(1, "Business name is required").max(200),
+    location: z.string().min(1, "Location is required").max(200),
+    contactEmail: z.string().email("Invalid email address").max(200).optional().or(z.literal("")),
+    contactPhone: z.string().max(50).optional().or(z.literal("")),
+    website: z.string().url("Invalid website URL").max(500).optional().or(z.literal("")),
+  });
+
+export type UpdateBusinessProfile = z.infer<typeof updateBusinessProfileSchema>;
+
 // Relations
 export const partnerContactsRelations = relations(partnerContacts, ({ one }) => ({
   user: one(users, {

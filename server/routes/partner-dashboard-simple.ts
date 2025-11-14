@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { storage } from "../storage";
 import { isAuthenticated, isBusiness } from "../replitAuth";
-import { insertActivitySchema } from "@shared/schema";
+import { insertActivitySchema, updateBusinessProfileSchema } from "@shared/schema";
 import { z } from "zod";
 import { geocodeLocation } from "../utils/geocoding";
 
@@ -21,6 +21,42 @@ partnerDashboardSimpleRouter.get('/business', isAuthenticated, isBusiness, async
   } catch (error) {
     console.error("Error fetching business entity:", error);
     res.status(500).json({ message: "Failed to fetch business entity" });
+  }
+});
+
+// Update business entity profile (partners can only update contact info)
+partnerDashboardSimpleRouter.patch('/business', isAuthenticated, isBusiness, async (req: any, res) => {
+  try {
+    const userId = req.user.claims.sub;
+    const business = await storage.getBusinessEntityByUserId(userId);
+    
+    if (!business) {
+      return res.status(404).json({ message: "Business entity not found" });
+    }
+    
+    // Validate the request body
+    const data = updateBusinessProfileSchema.parse(req.body);
+    
+    // Update the business entity (only allowed fields)
+    const updated = await storage.updateBusinessEntity(business.id, {
+      businessName: data.businessName,
+      location: data.location,
+      contactEmail: data.contactEmail || null,
+      contactPhone: data.contactPhone || null,
+      website: data.website || null,
+    });
+    
+    if (!updated) {
+      return res.status(500).json({ message: "Failed to update business entity" });
+    }
+    
+    res.json(updated);
+  } catch (error) {
+    console.error("Error updating business entity:", error);
+    if (error instanceof z.ZodError) {
+      return res.status(400).json({ message: "Invalid data", errors: error.errors });
+    }
+    res.status(500).json({ message: "Failed to update business entity" });
   }
 });
 

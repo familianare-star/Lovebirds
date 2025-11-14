@@ -104,11 +104,20 @@ const activityFormSchema = z.object({
   revenueSharePercent: z.number().min(0).max(100).optional(),
 });
 
+const businessProfileFormSchema = z.object({
+  businessName: z.string().min(1, "Business name is required").max(200),
+  location: z.string().min(1, "Location is required").max(200),
+  contactEmail: z.string().email("Invalid email address").max(200).optional().or(z.literal("")),
+  contactPhone: z.string().max(50).optional().or(z.literal("")),
+  website: z.string().url("Invalid website URL").max(500).optional().or(z.literal("")),
+});
+
 export default function PartnerDashboard() {
   const { user, isLoading: authLoading } = useAuth();
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const [isSubmitDialogOpen, setIsSubmitDialogOpen] = useState(false);
+  const [isEditProfileDialogOpen, setIsEditProfileDialogOpen] = useState(false);
 
   const { data: business, isLoading: businessLoading } = useQuery<BusinessEntity>({
     queryKey: ["/api/partner/business"],
@@ -201,6 +210,52 @@ export default function PartnerDashboard() {
       toast({
         title: "Submission Failed",
         description: error.message || "Failed to submit activity",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const editProfileForm = useForm<z.infer<typeof businessProfileFormSchema>>({
+    resolver: zodResolver(businessProfileFormSchema),
+    defaultValues: {
+      businessName: business?.businessName || "",
+      location: business?.location || "",
+      contactEmail: business?.contactEmail || "",
+      contactPhone: business?.contactPhone || "",
+      website: business?.website || "",
+    },
+  });
+
+  // Update form defaults when business data loads
+  useEffect(() => {
+    if (business) {
+      editProfileForm.reset({
+        businessName: business.businessName,
+        location: business.location || "",
+        contactEmail: business.contactEmail || "",
+        contactPhone: business.contactPhone || "",
+        website: business.website || "",
+      });
+    }
+  }, [business, editProfileForm]);
+
+  const updateBusinessMutation = useMutation({
+    mutationFn: async (data: z.infer<typeof businessProfileFormSchema>) => {
+      const response = await apiRequest("PATCH", "/api/partner/business", data);
+      return await response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "Profile Updated!",
+        description: "Your business profile has been updated successfully.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/partner/business"] });
+      setIsEditProfileDialogOpen(false);
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Update Failed",
+        description: error.message || "Failed to update business profile",
         variant: "destructive",
       });
     },
@@ -772,10 +827,20 @@ export default function PartnerDashboard() {
 
         <Card>
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Building2 className="h-5 w-5" />
-                Business Information
-              </CardTitle>
+              <div className="flex items-center justify-between">
+                <CardTitle className="flex items-center gap-2">
+                  <Building2 className="h-5 w-5" />
+                  Business Information
+                </CardTitle>
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => setIsEditProfileDialogOpen(true)}
+                  data-testid="button-edit-profile"
+                >
+                  Edit Profile
+                </Button>
+              </div>
             </CardHeader>
             <CardContent className="space-y-3">
               <div>
@@ -837,6 +902,137 @@ export default function PartnerDashboard() {
               </div>
             </CardContent>
           </Card>
+
+        <Dialog open={isEditProfileDialogOpen} onOpenChange={setIsEditProfileDialogOpen}>
+          <DialogContent className="max-w-2xl">
+            <DialogHeader>
+              <DialogTitle>Edit Business Profile</DialogTitle>
+              <DialogDescription>
+                Update your business information and contact details
+              </DialogDescription>
+            </DialogHeader>
+            <Form {...editProfileForm}>
+              <form onSubmit={editProfileForm.handleSubmit((data) => updateBusinessMutation.mutate(data))} className="space-y-4">
+                <FormField
+                  control={editProfileForm.control}
+                  name="businessName"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Business Name *</FormLabel>
+                      <FormControl>
+                        <Input 
+                          placeholder="Your Business Name" 
+                          {...field} 
+                          disabled={updateBusinessMutation.isPending}
+                          data-testid="input-business-name"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                
+                <FormField
+                  control={editProfileForm.control}
+                  name="location"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Location *</FormLabel>
+                      <FormControl>
+                        <Input 
+                          placeholder="City, State" 
+                          {...field} 
+                          disabled={updateBusinessMutation.isPending}
+                          data-testid="input-business-location"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={editProfileForm.control}
+                  name="contactEmail"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Contact Email</FormLabel>
+                      <FormControl>
+                        <Input 
+                          type="email"
+                          placeholder="contact@yourbusiness.com" 
+                          {...field} 
+                          disabled={updateBusinessMutation.isPending}
+                          data-testid="input-business-email"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={editProfileForm.control}
+                  name="contactPhone"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Contact Phone</FormLabel>
+                      <FormControl>
+                        <Input 
+                          type="tel"
+                          placeholder="(555) 123-4567" 
+                          {...field} 
+                          disabled={updateBusinessMutation.isPending}
+                          data-testid="input-business-phone"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={editProfileForm.control}
+                  name="website"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Website</FormLabel>
+                      <FormControl>
+                        <Input 
+                          type="url"
+                          placeholder="https://yourbusiness.com" 
+                          {...field} 
+                          disabled={updateBusinessMutation.isPending}
+                          data-testid="input-business-website"
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <div className="flex gap-3 justify-end pt-4">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setIsEditProfileDialogOpen(false)}
+                    disabled={updateBusinessMutation.isPending}
+                    data-testid="button-cancel-edit"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="submit"
+                    disabled={updateBusinessMutation.isPending}
+                    data-testid="button-save-profile"
+                  >
+                    {updateBusinessMutation.isPending ? "Saving..." : "Save Changes"}
+                  </Button>
+                </div>
+              </form>
+            </Form>
+          </DialogContent>
+        </Dialog>
 
         <Card>
           <CardHeader>
