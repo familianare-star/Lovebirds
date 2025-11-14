@@ -35,12 +35,15 @@ import {
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Plus, Pencil, Trash2, ArrowLeft, MapPin, Lightbulb, User, Building2, Check, X, ArrowUp, ArrowDown, Package, DollarSign, CreditCard, TrendingUp, Copy, Star, Mail, ChevronRight, Gift, CheckCircle2, Clock } from "lucide-react";
-import type { Category, ActivityWithCategory, InsertActivity, InsertCategory, SuggestionWithUser, UserWithStats, PartnerContactWithUser, PartnershipTier, InsertPartnershipTier, BusinessEntity, Package as DatePackage, InsertPackage, PartnerPromoCode, PartnerTransaction } from "@shared/schema";
+import type { Category, ActivityWithCategory, InsertActivity, InsertCategory, SuggestionWithUser, UserWithStats, PartnerContactWithUser, PartnershipTier, InsertPartnershipTier, BusinessEntity, Package as DatePackage, InsertPackage, PartnerPromoCode, PartnerTransaction, ProspectBusinessWithCategory } from "@shared/schema";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { isUnauthorizedError } from "@/lib/authUtils";
-import { Skeleton } from "@/components/ui/skeleton";
 import { formatDistanceToNow } from "date-fns";
 import { ObjectUploader } from "@/components/ObjectUploader";
 import type { UploadResult } from "@uppy/core";
@@ -394,6 +397,353 @@ function PartnerDetailsSection({ partnerId, isExpanded }: { partnerId: string; i
           </>
         )}
       </Tabs>
+    </div>
+  );
+}
+
+function ProspectOutreachSection({ categories }: { categories: Category[] }) {
+  const { toast } = useToast();
+  const [categoryFilter, setCategoryFilter] = useState<string>("all");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [notesDialogOpen, setNotesDialogOpen] = useState(false);
+  const [activitiesDrawerOpen, setActivitiesDrawerOpen] = useState(false);
+  const [selectedProspect, setSelectedProspect] = useState<ProspectBusinessWithCategory | null>(null);
+  const [prospectNotes, setProspectNotes] = useState("");
+
+  const filters = {
+    ...(categoryFilter !== "all" && { categoryId: categoryFilter }),
+    ...(statusFilter !== "all" && { outreachStatus: statusFilter }),
+  };
+
+  const { data: prospects = [], isLoading: prospectsLoading } = useQuery<ProspectBusinessWithCategory[]>({
+    queryKey: ["/api/admin/prospects", filters],
+  });
+
+  const { data: prospectActivities = [], isLoading: activitiesLoading, error: activitiesError } = useQuery<ActivityWithCategory[]>({
+    queryKey: ["/api/admin/prospects", selectedProspect?.id, "activities"],
+    queryFn: async (): Promise<ActivityWithCategory[]> => {
+      if (!selectedProspect?.id) return [];
+      return await apiRequest<ActivityWithCategory[]>("GET", `/api/admin/prospects/${selectedProspect.id}/activities`);
+    },
+    enabled: !!selectedProspect && activitiesDrawerOpen,
+  });
+
+  const updateProspectMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: string; data: any }) => {
+      return await apiRequest("PATCH", `/api/admin/prospects/${id}`, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/prospects"] });
+      toast({ title: "Success", description: "Prospect updated" });
+      setNotesDialogOpen(false);
+    },
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => window.location.href = "/api/login", 500);
+        return;
+      }
+      toast({ title: "Error", description: "Failed to update prospect", variant: "destructive" });
+    },
+  });
+
+  const handleStatusChange = (prospectId: string, newStatus: string) => {
+    updateProspectMutation.mutate({ id: prospectId, data: { outreachStatus: newStatus } });
+  };
+
+  const handleSaveNotes = () => {
+    if (!selectedProspect) return;
+    updateProspectMutation.mutate({ id: selectedProspect.id, data: { notes: prospectNotes } });
+  };
+
+  const openNotesDialog = (prospect: ProspectBusinessWithCategory) => {
+    setSelectedProspect(prospect);
+    setProspectNotes(prospect.notes || "");
+    setNotesDialogOpen(true);
+  };
+
+  const openActivitiesDrawer = (prospect: ProspectBusinessWithCategory) => {
+    setSelectedProspect(prospect);
+    setActivitiesDrawerOpen(true);
+  };
+
+  return (
+    <div className="mb-12">
+      <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center gap-2">
+          <Lightbulb className="w-6 h-6" />
+          <h2 className="font-serif text-2xl font-semibold">Prospect Outreach</h2>
+          <Badge variant="secondary">{prospects.length} Businesses</Badge>
+        </div>
+      </div>
+
+      {/* Filters */}
+      <div className="flex flex-wrap gap-4 mb-6">
+        <div className="flex-1 min-w-[200px]">
+          <Label>Category</Label>
+          <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+            <SelectTrigger data-testid="select-prospect-category">
+              <SelectValue placeholder="All Categories" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Categories</SelectItem>
+              {categories.map((cat) => (
+                <SelectItem key={cat.id} value={cat.id}>
+                  {cat.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="flex-1 min-w-[200px]">
+          <Label>Outreach Status</Label>
+          <Select value={statusFilter} onValueChange={setStatusFilter}>
+            <SelectTrigger data-testid="select-prospect-status">
+              <SelectValue placeholder="All Statuses" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Statuses</SelectItem>
+              <SelectItem value="not_contacted">Not Contacted</SelectItem>
+              <SelectItem value="contacted">Contacted</SelectItem>
+              <SelectItem value="interested">Interested</SelectItem>
+              <SelectItem value="declined">Declined</SelectItem>
+              <SelectItem value="converted">Converted</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="flex items-end">
+          <Button
+            variant="outline"
+            onClick={() => {
+              setCategoryFilter("all");
+              setStatusFilter("all");
+            }}
+            data-testid="button-reset-prospect-filters"
+          >
+            Reset Filters
+          </Button>
+        </div>
+      </div>
+
+      {/* Table */}
+      <Card>
+        <ScrollArea className="h-[600px]">
+          {prospectsLoading ? (
+            <div className="p-8 space-y-4">
+              {[1, 2, 3, 4, 5].map((i) => (
+                <div key={i} className="flex gap-4">
+                  <Skeleton className="h-12 w-full" />
+                </div>
+              ))}
+            </div>
+          ) : prospects.length === 0 ? (
+            <div className="p-12 text-center text-muted-foreground">
+              <Building2 className="w-12 h-12 mx-auto mb-2 opacity-30" />
+              <p>No prospects found</p>
+            </div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Business</TableHead>
+                  <TableHead>Category</TableHead>
+                  <TableHead>Contact</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Activities</TableHead>
+                  <TableHead>Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {prospects.map((prospect) => (
+                  <TableRow key={prospect.id} data-testid={`row-prospect-${prospect.id}`}>
+                    <TableCell>
+                      <div>
+                        <div className="font-medium" data-testid={`text-prospect-name-${prospect.id}`}>
+                          {prospect.businessName}
+                        </div>
+                        {prospect.address && (
+                          <div className="text-xs text-muted-foreground">{prospect.address}</div>
+                        )}
+                        {prospect.website && (
+                          <a
+                            href={prospect.website}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-xs text-primary hover:underline"
+                          >
+                            {prospect.website}
+                          </a>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      {prospect.category ? (
+                        <Badge variant="outline">{prospect.category.name}</Badge>
+                      ) : (
+                        <span className="text-muted-foreground text-sm">N/A</span>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <div className="text-sm space-y-1">
+                        {prospect.contactEmail && (
+                          <div className="flex items-center gap-1">
+                            <Mail className="w-3 h-3" />
+                            <a href={`mailto:${prospect.contactEmail}`} className="hover:underline">
+                              {prospect.contactEmail}
+                            </a>
+                          </div>
+                        )}
+                        {prospect.contactPhone && <div className="text-muted-foreground">{prospect.contactPhone}</div>}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Select
+                        value={prospect.outreachStatus || "not_contacted"}
+                        onValueChange={(value) => handleStatusChange(prospect.id, value)}
+                        disabled={updateProspectMutation.isPending}
+                      >
+                        <SelectTrigger
+                          className="w-[140px]"
+                          data-testid={`select-status-${prospect.id}`}
+                        >
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="not_contacted">Not Contacted</SelectItem>
+                          <SelectItem value="contacted">Contacted</SelectItem>
+                          <SelectItem value="interested">Interested</SelectItem>
+                          <SelectItem value="declined">Declined</SelectItem>
+                          <SelectItem value="converted">Converted</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </TableCell>
+                    <TableCell>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => openActivitiesDrawer(prospect)}
+                        data-testid={`button-view-activities-${prospect.id}`}
+                      >
+                        View Activities
+                      </Button>
+                    </TableCell>
+                    <TableCell>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => openNotesDialog(prospect)}
+                        data-testid={`button-edit-notes-${prospect.id}`}
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </ScrollArea>
+      </Card>
+
+      {/* Notes Dialog */}
+      <Dialog open={notesDialogOpen} onOpenChange={setNotesDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit Notes - {selectedProspect?.businessName}</DialogTitle>
+            <DialogDescription>
+              Add outreach notes, follow-up reminders, or conversation summaries
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label>Notes</Label>
+              <Textarea
+                value={prospectNotes}
+                onChange={(e) => setProspectNotes(e.target.value)}
+                placeholder="Enter notes about outreach efforts, conversations, next steps..."
+                rows={6}
+                data-testid="textarea-prospect-notes"
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setNotesDialogOpen(false)}>
+                Cancel
+              </Button>
+              <Button
+                onClick={handleSaveNotes}
+                disabled={updateProspectMutation.isPending}
+                data-testid="button-save-prospect-notes"
+              >
+                Save Notes
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Activities Drawer */}
+      <Drawer open={activitiesDrawerOpen} onOpenChange={setActivitiesDrawerOpen}>
+        <DrawerContent>
+          <DrawerHeader>
+            <DrawerTitle>Activities - {selectedProspect?.businessName}</DrawerTitle>
+            <DrawerDescription>
+              Pending activities linked to this prospect business
+            </DrawerDescription>
+          </DrawerHeader>
+          <ScrollArea className="h-[400px] p-4">
+            {activitiesLoading ? (
+              <div className="space-y-4">
+                {[1, 2, 3].map((i) => (
+                  <Skeleton key={i} className="h-20 w-full" />
+                ))}
+              </div>
+            ) : activitiesError ? (
+              <div className="text-center text-destructive py-12">
+                <X className="w-12 h-12 mx-auto mb-2" />
+                <p>Failed to load activities</p>
+                <p className="text-sm mt-2">Please try again</p>
+              </div>
+            ) : prospectActivities.length === 0 ? (
+              <div className="text-center text-muted-foreground py-12">
+                <Package className="w-12 h-12 mx-auto mb-2 opacity-30" />
+                <p>No activities linked to this prospect</p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {prospectActivities.map((activity) => (
+                  <Card key={activity.id} className="p-4">
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <div className="font-medium">{activity.title}</div>
+                        <div className="text-sm text-muted-foreground mt-1">
+                          {activity.category.name} • {activity.location}
+                        </div>
+                        <div className="flex gap-2 mt-2">
+                          <Badge variant={activity.status === "pending" ? "secondary" : "default"}>
+                            {activity.status}
+                          </Badge>
+                          {activity.priceRange && (
+                            <Badge variant="outline">{activity.priceRange}</Badge>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </ScrollArea>
+          <DrawerFooter>
+            <DrawerClose asChild>
+              <Button variant="outline">Close</Button>
+            </DrawerClose>
+          </DrawerFooter>
+        </DrawerContent>
+      </Drawer>
     </div>
   );
 }
@@ -1818,6 +2168,9 @@ export default function Admin() {
             </div>
           </div>
         </div>
+
+        {/* Prospect Outreach Section - Cincinnati Businesses */}
+        <ProspectOutreachSection categories={categories} />
 
         {/* Date Night Packages Section */}
         <div className="mb-12">
