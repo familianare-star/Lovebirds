@@ -869,7 +869,7 @@ export class DatabaseStorage implements IStorage {
       const [approver] = await db
         .select()
         .from(users)
-        .where(eq(users.sub, approvedByUserId))
+        .where(eq(users.replitSub, approvedByUserId))
         .limit(1);
       
       if (!approver || !approver.isAdmin) {
