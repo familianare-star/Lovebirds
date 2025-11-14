@@ -866,10 +866,11 @@ export class DatabaseStorage implements IStorage {
       }
       
       // Verify the approving user is actually an admin
+      // Look up by users.id (which contains the OIDC sub value)
       const [approver] = await db
         .select()
         .from(users)
-        .where(eq(users.replitSub, approvedByUserId))
+        .where(eq(users.id, approvedByUserId))
         .limit(1);
       
       if (!approver || !approver.isAdmin) {
