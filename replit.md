@@ -36,7 +36,13 @@ The frontend uses React with TypeScript, Vite, and shadcn/ui components built on
 - **Redemption System**: Unique redemption codes (LB-XXXXXX) and QR codes generated for package purchases, integrated with Stripe webhooks and email confirmations.
 - **Branded Member Checklist**: Interactive, shareable checklist system for purchased packages, tracking activity completion.
 - **Gift Shop**: Curated romantic gifts with admin CRUD interface and public storefront.
-- **Activity Collections**: Users can create shareable collections of activities. Free activities are immediately accessible, while paid activities can be purchased individually by recipients with automatic revenue sharing.
+- **Activity Collections**: Users can create shareable collections of activities. Free activities are immediately accessible, while paid activities can be purchased individually by recipients with **automatic revenue sharing** (when partner has Stripe Connect enabled) or manual payouts (when not enabled). 
+  - **Individual Activity Purchase Flow** (Nov 2024): POST /api/activities/:id/checkout creates Stripe checkout sessions with automatic Stripe Connect revenue splitting
+    - **With Stripe Connect**: When business has `useAutomaticSplit: true`, `stripeAccountId` set, and `stripeAccountStatus: 'active'`, payment automatically splits via Stripe (90% → Partner Stripe account instantly, 10% → Platform as application fee)
+    - **Without Stripe Connect**: All funds go to platform Stripe account, admin processes manual payout later tracked in `activity_purchases.vendorPayoutCents`
+    - **Conditional Logic**: System checks business entity status and conditionally applies `payment_intent_data.transfer_data` and `application_fee_amount` to checkout session
+    - **Pattern**: Mirrors package checkout Stripe Connect implementation for consistency
+    - **Webhook Handling**: Stripe webhook at /api/webhooks/stripe updates purchase status to 'paid', generates LB-XXXXXX redemption code, sends email confirmation - split happens automatically via Stripe when configured
 - **Feature Flags System**: Centralized configuration (`shared/featureFlags.ts`) for toggling features across frontend and backend.
 
 ### System Design Choices
