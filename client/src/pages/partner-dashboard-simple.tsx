@@ -675,47 +675,7 @@ export default function PartnerDashboard() {
           </CardContent>
         </Card>
 
-        <div className="grid md:grid-cols-2 gap-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Package className="h-5 w-5" />
-                Your Partnership Package
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {tierLoading ? (
-                <Skeleton className="h-32" />
-              ) : tier ? (
-                <div className="space-y-4">
-                  <div>
-                    <div className="flex items-center gap-2 mb-2">
-                      <h3 className="text-2xl font-bold">{tier.name}</h3>
-                      <Badge variant="secondary">{tier.priceType === 'rev_share' ? 'Commission' : 'Subscription'}</Badge>
-                    </div>
-                    <p className="text-sm text-muted-foreground mb-2">{tier.headline}</p>
-                    <p className="text-xl font-semibold">{formatPrice(tier.priceAmount, tier.billingPeriod)}</p>
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <p className="text-sm font-medium">Package Features:</p>
-                    <ul className="space-y-1">
-                      {tier.features.slice(0, 5).map((feature, idx) => (
-                        <li key={idx} className="flex items-start gap-2 text-sm text-muted-foreground">
-                          <CheckCircle2 className="h-4 w-4 text-primary mt-0.5 flex-shrink-0" />
-                          <span>{feature}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              ) : (
-                <p className="text-muted-foreground">No package information available</p>
-              )}
-            </CardContent>
-          </Card>
-
-          <Card>
+        <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Building2 className="h-5 w-5" />
@@ -782,7 +742,7 @@ export default function PartnerDashboard() {
               </div>
             </CardContent>
           </Card>
-        </div>
+
         <Card>
           <CardHeader>
             <CardTitle>Recent Redemptions</CardTitle>
