@@ -3318,6 +3318,46 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Prospect Businesses (Admin only) - For tracking outreach to potential partners
+  app.get('/api/admin/prospects', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { categoryId, outreachStatus } = req.query;
+      const filters: any = {};
+      
+      if (categoryId) filters.categoryId = categoryId as string;
+      if (outreachStatus) filters.outreachStatus = outreachStatus as string;
+      
+      const prospects = await storage.getProspectBusinesses(filters);
+      res.json(prospects);
+    } catch (error) {
+      console.error("Error fetching prospect businesses:", error);
+      res.status(500).json({ error: "Failed to fetch prospect businesses" });
+    }
+  });
+
+  app.patch('/api/admin/prospects/:id', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const updated = await storage.updateProspectBusiness(req.params.id, req.body);
+      if (!updated) {
+        return res.status(404).json({ error: "Prospect business not found" });
+      }
+      res.json(updated);
+    } catch (error) {
+      console.error("Error updating prospect business:", error);
+      res.status(500).json({ error: "Failed to update prospect business" });
+    }
+  });
+
+  app.get('/api/admin/prospects/:id/activities', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const activities = await storage.getProspectActivities(req.params.id);
+      res.json(activities);
+    } catch (error) {
+      console.error("Error fetching prospect activities:", error);
+      res.status(500).json({ error: "Failed to fetch prospect activities" });
+    }
+  });
+
   // POS Integration - Partner Promo Codes (Admin only)
   app.get('/api/admin/promo-codes', isAuthenticated, isAdmin, async (req, res) => {
     try {
