@@ -17,8 +17,12 @@ async function seed() {
   const existingProspects = await db.select().from(prospectBusinesses).limit(1);
   const hasProspects = existingProspects.length > 0;
 
-  if (hasCategories && hasTiers && hasProspects) {
-    console.log("Database already seeded with all data (categories, tiers, and prospects). Skipping...");
+  // Check if prospect activities exist
+  const existingProspectActivities = await db.select().from(activities).where(sql`prospect_business_id IS NOT NULL`).limit(1);
+  const hasProspectActivities = existingProspectActivities.length > 0;
+
+  if (hasCategories && hasTiers && hasProspects && hasProspectActivities) {
+    console.log("Database already seeded with all data. Skipping...");
     return;
   }
 
@@ -168,11 +172,11 @@ async function seed() {
   }
 
   // Create Cincinnati prospect businesses for outreach (skip if already exist)
+  let createdProspects;
   if (hasProspects) {
-    console.log("Prospect businesses already exist, skipping prospect and activity seeding...");
-    console.log("Seeding completed successfully!");
-    return;
-  }
+    console.log("Prospect businesses already exist, fetching...");
+    createdProspects = await db.select().from(prospectBusinesses);
+  } else {
 
   // Prospect businesses data - Real Cincinnati businesses for partnership outreach
   const prospectBusinessData = [
@@ -784,26 +788,105 @@ async function seed() {
     },
   ];
 
-  const createdProspects = await db.insert(prospectBusinesses).values(prospectBusinessData).returning();
-  console.log(`Created ${createdProspects.length} prospect businesses for outreach`);
+    createdProspects = await db.insert(prospectBusinesses).values(prospectBusinessData).returning();
+    console.log(`Created ${createdProspects.length} prospect businesses for outreach`);
+  }
 
-  // Create activities linked to Cincinnati prospect businesses
-  const activityData = createdProspects.map((prospect, index) => ({
-    title: prospect.businessName,
-    description: prospect.notes || `Experience the best of Cincinnati at ${prospect.businessName}. Contact them to learn more about this must-do activity.`,
-    categoryId: prospect.categoryId!,
-    location: prospect.address || "Cincinnati, OH",
-    prospectBusinessId: prospect.id,
-    imageUrl: "https://images.unsplash.com/photo-1506953823976-52e1fdc0149a?w=800&auto=format&fit=crop", // Placeholder stock image
-    priceRange: index < 10 ? "expensive" : index < 20 ? "moderate" : index < 40 ? "budget" : "free",
-    timeOfDay: index % 3 === 0 ? "evening" : index % 3 === 1 ? "afternoon" : "morning",
-    duration: index % 2 === 0 ? "quick" : "half-day",
-    status: "pending", // Pending until business actually joins
-  }));
+  // Create activities linked to Cincinnati prospect businesses (only if they don't exist)
+  if (hasProspectActivities) {
+    console.log("Prospect activities already exist, skipping...");
+  } else {
+    console.log("Creating prospect activities with varied images...");
+    
+    // Category-specific images for variety
+    const categoryImages = {
+    romantic: [
+      "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=800&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=800&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=800&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1551218808-94e220e084d2?w=800&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1530554764233-e79e16c91d08?w=800&auto=format&fit=crop",
+    ],
+    adventurous: [
+      "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=800&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1551632811-561732d1e306?w=800&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?w=800&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?w=800&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1682687220742-aba13b6e50ba?w=800&auto=format&fit=crop",
+    ],
+    foodie: [
+      "https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?w=800&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?w=800&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=800&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=800&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=800&auto=format&fit=crop",
+    ],
+    cultural: [
+      "https://images.unsplash.com/photo-1518998053901-5348d3961a04?w=800&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1460661419201-fd4cecdf8a8b?w=800&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1564399579883-451a5d44ec08?w=800&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1499781350541-7783f6c6a0c8?w=800&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1582555172866-f73bb12a2ab3?w=800&auto=format&fit=crop",
+    ],
+    relaxing: [
+      "https://images.unsplash.com/photo-1544161515-4ab6ce6db874?w=800&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1540555700478-4be289fbecef?w=800&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=800&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1552084117-56a987666449?w=800&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1600334089648-b0d9d3028eb2?w=800&auto=format&fit=crop",
+    ],
+    active: [
+      "https://images.unsplash.com/photo-1517649763962-0c623066013b?w=800&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1552674605-db6ffd4facb5?w=800&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1571902943202-507ec2618e8f?w=800&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1483721310020-03333e577078?w=800&auto=format&fit=crop",
+      "https://images.unsplash.com/photo-1476480862126-209bfaa8edc8?w=800&auto=format&fit=crop",
+    ],
+  };
+
+  const activityData = createdProspects.map((prospect, index) => {
+    // Determine category and select varied image
+    let imageCategory: keyof typeof categoryImages;
+    let imageIndex: number;
+    
+    if (index < 10) {
+      imageCategory = 'romantic';
+      imageIndex = index % 5;
+    } else if (index < 20) {
+      imageCategory = 'adventurous';
+      imageIndex = (index - 10) % 5;
+    } else if (index < 30) {
+      imageCategory = 'foodie';
+      imageIndex = (index - 20) % 5;
+    } else if (index < 40) {
+      imageCategory = 'cultural';
+      imageIndex = (index - 30) % 5;
+    } else if (index < 50) {
+      imageCategory = 'relaxing';
+      imageIndex = (index - 40) % 5;
+    } else {
+      imageCategory = 'active';
+      imageIndex = (index - 50) % 5;
+    }
+
+    return {
+      title: prospect.businessName,
+      description: prospect.notes || `Experience the best of Cincinnati at ${prospect.businessName}. Contact them to learn more about this must-do activity.`,
+      categoryId: prospect.categoryId!,
+      location: prospect.address || "Cincinnati, OH",
+      prospectBusinessId: prospect.id,
+      imageUrl: categoryImages[imageCategory][imageIndex],
+      priceRange: index < 10 ? "expensive" : index < 20 ? "moderate" : index < 40 ? "budget" : "free",
+      timeOfDay: index % 3 === 0 ? "evening" : index % 3 === 1 ? "afternoon" : "morning",
+      duration: index % 2 === 0 ? "quick" : "half-day",
+      status: "pending",
+    };
+  });
 
 
-  const createdActivities = await db.insert(activities).values(activityData).returning();
-  console.log(`Created ${createdActivities.length} activities`);
+    const createdActivities = await db.insert(activities).values(activityData).returning();
+    console.log(`Created ${createdActivities.length} activities with varied images`);
+  }
 
   console.log("Seeding completed successfully!");
 }
