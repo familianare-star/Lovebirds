@@ -483,8 +483,27 @@ export default function Partners() {
         </div>
       )}
 
+      {/* Success Message - Only shown after submission */}
+      {submitted && (
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24 text-center">
+          <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-6">
+            <CheckCircle className="w-8 h-8 text-primary" />
+          </div>
+          <h2 className="font-serif text-3xl font-semibold mb-4">Application Received</h2>
+          <p className="text-lg text-muted-foreground mb-4">
+            Thank you for your interest in partnering with Lovebirds. We've received your application for <strong>{formData.businessName}</strong>.
+          </p>
+          <p className="text-sm text-muted-foreground mb-8">
+            Our partnership team is reviewing applications on a rolling basis. If your business is selected, you'll hear from us within 48 hours to discuss next steps and finalize terms.
+          </p>
+          <Button onClick={() => setLocation("/")} data-testid="button-back-home">
+            Back to Home
+          </Button>
+        </div>
+      )}
+
       {/* Contact Form - Only shown for custom/rev_share tiers */}
-      {!submitted && selectedTier && selectedTier.priceType !== 'flat' ? (
+      {!submitted && selectedTier && selectedTier.priceType !== 'flat' && (
         <div id="partner-form" className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24">
           <h2 className="font-serif text-3xl font-semibold mb-4 text-center">Apply for Performance Partnership</h2>
           <p className="text-lg text-muted-foreground mb-2 text-center">
@@ -623,22 +642,6 @@ export default function Partners() {
               </Button>
             </form>
           </Card>
-        </div>
-      ) : (
-        <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24 text-center">
-          <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-6">
-            <CheckCircle className="w-8 h-8 text-primary" />
-          </div>
-          <h2 className="font-serif text-3xl font-semibold mb-4">Application Received</h2>
-          <p className="text-lg text-muted-foreground mb-4">
-            Thank you for your interest in partnering with Lovebirds. We've received your application for <strong>{formData.businessName}</strong>.
-          </p>
-          <p className="text-sm text-muted-foreground mb-8">
-            Our partnership team is reviewing applications on a rolling basis. If your business is selected, you'll hear from us within 48 hours to discuss next steps and finalize terms.
-          </p>
-          <Button onClick={() => setLocation("/")} data-testid="button-back-home">
-            Back to Home
-          </Button>
         </div>
       )}
     </div>
