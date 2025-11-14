@@ -90,9 +90,9 @@ export class ActivityService {
       });
 
       // Filter by radius if specified (radius is in miles, distance is already in miles)
-      if (filters.radius && filters.radius > 0) {
+      if (filters.radius !== undefined && filters.radius > 0) {
         activitiesWithDistance = activitiesWithDistance.filter(a => 
-          a.distance !== null && a.distance !== undefined && a.distance <= filters.radius
+          a.distance !== null && a.distance !== undefined && a.distance <= filters.radius!
         );
       }
 
