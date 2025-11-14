@@ -577,7 +577,27 @@ export const updateBusinessProfileSchema = createInsertSchema(businessEntities)
     location: z.string().min(1, "Location is required").max(200),
     contactEmail: z.string().email("Invalid email address").max(200).optional().or(z.literal("")),
     contactPhone: z.string().max(50).optional().or(z.literal("")),
-    website: z.string().url("Invalid website URL").max(500).optional().or(z.literal("")),
+    website: z.string()
+      .max(500)
+      .optional()
+      .or(z.literal(""))
+      .transform((val) => {
+        if (!val || val === "") return "";
+        // Auto-prepend https:// if no protocol specified
+        if (!val.startsWith("http://") && !val.startsWith("https://")) {
+          return `https://${val}`;
+        }
+        return val;
+      })
+      .refine((val) => {
+        if (!val || val === "") return true;
+        try {
+          new URL(val);
+          return true;
+        } catch {
+          return false;
+        }
+      }, { message: "Invalid website URL" }),
   });
 
 export type UpdateBusinessProfile = z.infer<typeof updateBusinessProfileSchema>;

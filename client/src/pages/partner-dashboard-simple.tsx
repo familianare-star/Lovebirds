@@ -12,7 +12,7 @@ import { useEffect, useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -109,7 +109,27 @@ const businessProfileFormSchema = z.object({
   location: z.string().min(1, "Location is required").max(200),
   contactEmail: z.string().email("Invalid email address").max(200).optional().or(z.literal("")),
   contactPhone: z.string().max(50).optional().or(z.literal("")),
-  website: z.string().url("Invalid website URL").max(500).optional().or(z.literal("")),
+  website: z.string()
+    .max(500)
+    .optional()
+    .or(z.literal(""))
+    .transform((val) => {
+      if (!val || val === "") return "";
+      // Auto-prepend https:// if no protocol specified
+      if (!val.startsWith("http://") && !val.startsWith("https://")) {
+        return `https://${val}`;
+      }
+      return val;
+    })
+    .refine((val) => {
+      if (!val || val === "") return true;
+      try {
+        new URL(val);
+        return true;
+      } catch {
+        return false;
+      }
+    }, { message: "Invalid website URL" }),
 });
 
 export default function PartnerDashboard() {
@@ -999,13 +1019,15 @@ export default function PartnerDashboard() {
                       <FormLabel>Website</FormLabel>
                       <FormControl>
                         <Input 
-                          type="url"
-                          placeholder="https://yourbusiness.com" 
+                          placeholder="yourbusiness.com or https://yourbusiness.com" 
                           {...field} 
                           disabled={updateBusinessMutation.isPending}
                           data-testid="input-business-website"
                         />
                       </FormControl>
+                      <FormDescription className="text-xs">
+                        Enter your website URL (https:// will be added automatically)
+                      </FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
