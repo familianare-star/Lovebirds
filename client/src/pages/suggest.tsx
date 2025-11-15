@@ -29,6 +29,7 @@ export default function Suggest() {
       title: "",
       description: "",
       location: "",
+      website: "",
       category: "",
     },
   });
@@ -173,6 +174,29 @@ export default function Suggest() {
 
                 <FormField
                   control={form.control}
+                  name="website"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Website</FormLabel>
+                      <FormControl>
+                        <Input
+                          type="url"
+                          placeholder="https://www.example.com"
+                          {...field}
+                          value={field.value || ""}
+                          data-testid="input-suggestion-website"
+                        />
+                      </FormControl>
+                      <FormDescription>
+                        Business website or social media page (optional)
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
                   name="category"
                   render={({ field }) => (
                     <FormItem>
@@ -226,6 +250,11 @@ export default function Suggest() {
                   <p className="text-sm text-muted-foreground mt-1">{suggestion.description}</p>
                   {suggestion.location && (
                     <p className="text-sm text-muted-foreground mt-1">📍 {suggestion.location}</p>
+                  )}
+                  {suggestion.website && (
+                    <p className="text-sm text-muted-foreground mt-1">
+                      🔗 <a href={suggestion.website} target="_blank" rel="noopener noreferrer" className="hover:underline">{suggestion.website}</a>
+                    </p>
                   )}
                   <p className="text-xs text-muted-foreground mt-2 capitalize">
                     Status: {suggestion.status}

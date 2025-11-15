@@ -2096,6 +2096,27 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post('/api/admin/suggestions/:id/convert-to-prospect', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const suggestion = await storage.getSuggestion(req.params.id);
+      if (!suggestion) {
+        return res.status(404).json({ error: "Suggestion not found" });
+      }
+
+      if (!suggestion.website) {
+        return res.status(400).json({ error: "Suggestion must have a website URL to be converted" });
+      }
+
+      // Convert the suggestion to a prospect business
+      const prospect = await storage.convertSuggestionToProspect(req.params.id);
+      
+      res.json(prospect);
+    } catch (error: any) {
+      console.error("Error converting suggestion to prospect:", error);
+      res.status(500).json({ error: error.message || "Failed to convert suggestion to prospect" });
+    }
+  });
+
   // Partner contact routes
   app.post('/api/partners', async (req, res) => {
     try {

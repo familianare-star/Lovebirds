@@ -514,6 +514,7 @@ export const suggestions = pgTable("suggestions", {
   description: text("description").notNull(),
   location: varchar("location", { length: 200 }),
   category: varchar("category", { length: 100 }),
+  website: varchar("website", { length: 500 }),
   status: varchar("status", { length: 50 }).default('pending').notNull(), // 'pending', 'reviewed', 'approved', 'rejected'
   createdAt: timestamp("created_at").defaultNow(),
 });

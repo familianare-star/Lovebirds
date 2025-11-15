@@ -230,6 +230,7 @@ export interface IStorage {
   createSuggestion(suggestion: InsertSuggestion): Promise<Suggestion>;
   updateSuggestionStatus(id: string, status: string): Promise<Suggestion | undefined>;
   deleteSuggestion(id: string): Promise<void>;
+  convertSuggestionToProspect(suggestionId: string): Promise<ProspectBusiness>;
   
   // Partner Contact operations
   getPartnerContacts(): Promise<PartnerContactWithUser[]>;
@@ -1296,6 +1297,48 @@ export class DatabaseStorage implements IStorage {
 
   async deleteSuggestion(id: string): Promise<void> {
     await db.delete(suggestions).where(eq(suggestions.id, id));
+  }
+
+  async convertSuggestionToProspect(suggestionId: string): Promise<ProspectBusiness> {
+    // Get the suggestion
+    const suggestion = await this.getSuggestion(suggestionId);
+    if (!suggestion) {
+      throw new Error("Suggestion not found");
+    }
+
+    if (!suggestion.website) {
+      throw new Error("Suggestion must have a website to be converted to a prospect");
+    }
+
+    // Check if a prospect with this website already exists
+    const existing = await db
+      .select()
+      .from(prospectBusinesses)
+      .where(eq(prospectBusinesses.website, suggestion.website))
+      .limit(1);
+
+    if (existing.length > 0) {
+      throw new Error("A prospect with this website already exists");
+    }
+
+    // Create a prospect business from the suggestion
+    const [prospect] = await db
+      .insert(prospectBusinesses)
+      .values({
+        businessName: suggestion.title,
+        categoryId: suggestion.category || null,
+        address: suggestion.location || null,
+        website: suggestion.website,
+        outreachStatus: 'not_contacted',
+        notes: `Converted from user suggestion: ${suggestion.description}\n\nSuggested by user ID: ${suggestion.userId}`,
+        sourceUrl: 'User Suggestion',
+      })
+      .returning();
+
+    // Mark the suggestion as approved
+    await this.updateSuggestionStatus(suggestionId, 'approved');
+
+    return prospect;
   }
 
   // Partner Contact operations

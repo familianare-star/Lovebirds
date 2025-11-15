@@ -34,7 +34,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Pencil, Trash2, ArrowLeft, MapPin, Lightbulb, User, Building2, Check, X, ArrowUp, ArrowDown, Package, DollarSign, CreditCard, TrendingUp, Copy, Star, Mail, ChevronRight, Gift, CheckCircle2, Clock } from "lucide-react";
+import { Plus, Pencil, Trash2, ArrowLeft, MapPin, Lightbulb, User, Building2, Check, X, ArrowUp, ArrowDown, Package, DollarSign, CreditCard, TrendingUp, Copy, Star, Mail, ChevronRight, Gift, CheckCircle2, Clock, Globe } from "lucide-react";
 import type { Category, ActivityWithCategory, InsertActivity, InsertCategory, SuggestionWithUser, UserWithStats, PartnerContactWithUser, PartnershipTier, InsertPartnershipTier, BusinessEntity, Package as DatePackage, InsertPackage, PartnerPromoCode, PartnerTransaction, ProspectBusinessWithCategory } from "@shared/schema";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -1748,6 +1748,36 @@ export default function Admin() {
     setDeleteDialogOpen(true);
   };
 
+  const convertToProspectMutation = useMutation({
+    mutationFn: async (suggestionId: string) => {
+      return await apiRequest("POST", `/api/admin/suggestions/${suggestionId}/convert-to-prospect`, {});
+    },
+    onSuccess: async () => {
+      await queryClient.refetchQueries({ queryKey: ["/api/admin/suggestions"] });
+      await queryClient.refetchQueries({ queryKey: ["/api/admin/prospects"] });
+      toast({ title: "Success", description: "Suggestion converted to prospect business successfully!" });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message || "Failed to convert suggestion to prospect",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleConvertToProspect = (suggestion: SuggestionWithUser) => {
+    if (!suggestion.website) {
+      toast({
+        title: "Website Required",
+        description: "A website URL is required to convert this suggestion to a prospect business",
+        variant: "destructive",
+      });
+      return;
+    }
+    convertToProspectMutation.mutate(suggestion.id);
+  };
+
   // Show loading state while checking authentication
   if (authLoading) {
     return (
@@ -2852,6 +2882,20 @@ export default function Admin() {
                         </div>
                       )}
                       
+                      {suggestion.website && (
+                        <div className="flex items-center gap-1 text-sm text-muted-foreground mb-2">
+                          <Globe className="w-3 h-3" />
+                          <a 
+                            href={suggestion.website} 
+                            target="_blank" 
+                            rel="noopener noreferrer" 
+                            className="hover:underline truncate"
+                          >
+                            {suggestion.website}
+                          </a>
+                        </div>
+                      )}
+                      
                       <div className="flex items-center gap-2 text-xs text-muted-foreground">
                         <User className="w-3 h-3" />
                         <span>{suggestion.user.firstName} {suggestion.user.lastName}</span>
@@ -2878,6 +2922,17 @@ export default function Admin() {
                           <SelectItem value="rejected">Rejected</SelectItem>
                         </SelectContent>
                       </Select>
+                      
+                      <Button
+                        size="sm"
+                        variant="default"
+                        onClick={() => handleConvertToProspect(suggestion)}
+                        disabled={!suggestion.website}
+                        data-testid={`button-convert-prospect-${suggestion.id}`}
+                      >
+                        <Building2 className="w-4 h-4 mr-1" />
+                        Convert
+                      </Button>
                       
                       <Button
                         size="sm"
