@@ -3444,15 +3444,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Verify email domain matches business website domain (strict domain verification)
       const claimEmailDomain = email.split('@')[1]?.toLowerCase();
       
-      // Extract domain from website URL
+      // Extract apex/root domain from website URL using tldts
       let prospectDomain: string | null = null;
       if (prospect.website) {
         try {
-          const url = new URL(prospect.website);
-          // Remove 'www.' prefix for comparison
-          prospectDomain = url.hostname.toLowerCase().replace(/^www\./, '');
+          const { getDomain } = await import('tldts');
+          // getDomain extracts the registrable domain (e.g., "example.co.uk" from "www.shop.example.co.uk")
+          prospectDomain = getDomain(prospect.website);
         } catch {
-          // Invalid URL, skip domain validation
+          // Invalid URL or tldts error, skip domain validation
         }
       }
 
