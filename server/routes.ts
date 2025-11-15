@@ -3399,6 +3399,146 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Claim Your Business - Public Routes
+  app.get('/api/claim-business/prospects', async (req, res) => {
+    try {
+      const { categoryId, search } = req.query;
+      const filters: any = {};
+      
+      if (categoryId) filters.categoryId = categoryId as string;
+      if (search) filters.search = search as string;
+      
+      const prospects = await storage.getClaimableProspects(filters);
+      
+      // Don't expose claim tokens or notes in public API
+      const publicProspects = prospects.map(p => ({
+        id: p.id,
+        businessName: p.businessName,
+        categoryId: p.categoryId,
+        address: p.address,
+        category: p.category,
+        claimStatus: p.claimStatus,
+      }));
+      
+      res.json(publicProspects);
+    } catch (error) {
+      console.error("Error fetching claimable prospects:", error);
+      res.status(500).json({ error: "Failed to fetch claimable prospects" });
+    }
+  });
+
+  app.post('/api/claim-business/initiate', isAuthenticated, async (req: any, res) => {
+    try {
+      const { prospectId, email } = req.body;
+      const userId = req.user.claims.sub;
+
+      if (!prospectId || !email) {
+        return res.status(400).json({ error: "Prospect ID and email are required" });
+      }
+
+      // Get prospect details
+      const prospect = await storage.getProspectBusiness(prospectId);
+      if (!prospect) {
+        return res.status(404).json({ error: "Prospect business not found" });
+      }
+
+      // Verify email matches business email (domain verification)
+      const prospectEmailDomain = prospect.contactEmail?.split('@')[1]?.toLowerCase();
+      const claimEmailDomain = email.split('@')[1]?.toLowerCase();
+
+      if (!prospectEmailDomain || prospectEmailDomain !== claimEmailDomain) {
+        return res.status(403).json({ 
+          error: "Email domain must match business email domain",
+          expectedDomain: prospectEmailDomain 
+        });
+      }
+
+      // Generate claim token
+      const claimToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
+
+      // Update prospect with claim info
+      await storage.initiateProspectClaim(prospectId, userId, claimToken);
+
+      // Send verification email
+      if (resend) {
+        const verificationUrl = `${process.env.REPLIT_DOMAINS || 'http://localhost:5000'}/claim-business/verify?token=${claimToken}`;
+        
+        await resend.emails.send({
+          from: 'Lovebirds <noreply@lovebirds.agency>',
+          to: email,
+          subject: 'Verify Your Business Claim - Lovebirds',
+          html: `
+            <h2>Verify Your Business Claim</h2>
+            <p>You've initiated a claim for <strong>${prospect.businessName}</strong> on Lovebirds.</p>
+            <p>Click the link below to verify and complete your claim:</p>
+            <p><a href="${verificationUrl}" style="display: inline-block; padding: 12px 24px; background-color: #e91e63; color: white; text-decoration: none; border-radius: 6px;">Verify Claim</a></p>
+            <p>Or copy and paste this link: ${verificationUrl}</p>
+            <p>This link will expire in 24 hours.</p>
+            <p>If you didn't initiate this claim, please ignore this email.</p>
+          `,
+        });
+      }
+
+      res.json({ 
+        success: true, 
+        message: "Verification email sent. Please check your inbox.",
+        prospectName: prospect.businessName
+      });
+    } catch (error) {
+      console.error("Error initiating claim:", error);
+      res.status(500).json({ error: "Failed to initiate claim" });
+    }
+  });
+
+  app.post('/api/claim-business/verify', async (req, res) => {
+    try {
+      const { token } = req.body;
+
+      if (!token) {
+        return res.status(400).json({ error: "Verification token is required" });
+      }
+
+      // Verify the claim token
+      const prospect = await storage.verifyProspectClaim(token);
+
+      if (!prospect) {
+        return res.status(400).json({ error: "Invalid or expired verification token" });
+      }
+
+      // Add audit note
+      const note = `${prospect.notes || ''}\n\n[${new Date().toISOString()}] Business claimed by user ${prospect.claimedByUserId}. Auto-converted to partner.`;
+      await storage.updateProspectBusiness(prospect.id, { notes: note });
+
+      res.json({ 
+        success: true, 
+        prospectId: prospect.id,
+        message: "Claim verified! Redirecting to partner onboarding..." 
+      });
+    } catch (error) {
+      console.error("Error verifying claim:", error);
+      res.status(500).json({ error: "Failed to verify claim" });
+    }
+  });
+
+  app.get('/api/claim-business/check/:token', async (req, res) => {
+    try {
+      const prospect = await storage.getProspectByClaimToken(req.params.token);
+
+      if (!prospect) {
+        return res.status(404).json({ error: "Token not found" });
+      }
+
+      res.json({
+        businessName: prospect.businessName,
+        claimStatus: prospect.claimStatus,
+        claimInitiatedAt: prospect.claimInitiatedAt,
+      });
+    } catch (error) {
+      console.error("Error checking claim token:", error);
+      res.status(500).json({ error: "Failed to check claim status" });
+    }
+  });
+
   // POS Integration - Partner Promo Codes (Admin only)
   app.get('/api/admin/promo-codes', isAuthenticated, isAdmin, async (req, res) => {
     try {

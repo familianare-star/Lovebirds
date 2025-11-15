@@ -92,6 +92,10 @@ export const prospectBusinesses = pgTable("prospect_businesses", {
   outreachStatus: varchar("outreach_status", { length: 50 }).default('not_contacted'), // not_contacted, contacted, interested, declined, converted
   notes: text("notes"),
   sourceUrl: varchar("source_url", { length: 500 }), // Where we found this business (Google, Yelp, etc.)
+  claimToken: varchar("claim_token", { length: 100 }), // Email verification token for claim flow
+  claimStatus: varchar("claim_status", { length: 50 }), // null, pending_verification, verified, failed
+  claimInitiatedAt: timestamp("claim_initiated_at", { mode: 'string' }), // When claim process started
+  claimedByUserId: varchar("claimed_by_user_id").references(() => users.id, { onDelete: 'set null' }), // User who claimed it
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

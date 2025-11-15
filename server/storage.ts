@@ -122,7 +122,7 @@ import {
   type InsertNotification,
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, and, or, like, sql } from "drizzle-orm";
+import { eq, and, or, like, sql, isNull } from "drizzle-orm";
 
 export interface IStorage {
   // User operations (IMPORTANT: mandatory for Replit Auth)
@@ -243,6 +243,10 @@ export interface IStorage {
   getProspectBusiness(id: string): Promise<ProspectBusiness | undefined>;
   updateProspectBusiness(id: string, data: Partial<InsertProspectBusiness>): Promise<ProspectBusiness | undefined>;
   getProspectActivities(prospectBusinessId: string): Promise<ActivityWithCategory[]>;
+  getClaimableProspects(filters?: { categoryId?: string; search?: string }): Promise<ProspectBusinessWithCategory[]>;
+  initiateProspectClaim(prospectId: string, userId: string, claimToken: string): Promise<ProspectBusiness | undefined>;
+  verifyProspectClaim(token: string): Promise<ProspectBusiness | undefined>;
+  getProspectByClaimToken(token: string): Promise<ProspectBusiness | undefined>;
   
   // Business Entity operations
   getBusinessEntities(): Promise<BusinessEntity[]>;
@@ -1446,6 +1450,112 @@ export class DatabaseStorage implements IStorage {
       .where(eq(activities.prospectBusinessId, prospectBusinessId));
 
     return results as ActivityWithCategory[];
+  }
+
+  async getClaimableProspects(filters?: { categoryId?: string; search?: string }): Promise<ProspectBusinessWithCategory[]> {
+    let query = db
+      .select({
+        id: prospectBusinesses.id,
+        businessName: prospectBusinesses.businessName,
+        categoryId: prospectBusinesses.categoryId,
+        address: prospectBusinesses.address,
+        contactEmail: prospectBusinesses.contactEmail,
+        contactPhone: prospectBusinesses.contactPhone,
+        website: prospectBusinesses.website,
+        outreachStatus: prospectBusinesses.outreachStatus,
+        notes: prospectBusinesses.notes,
+        sourceUrl: prospectBusinesses.sourceUrl,
+        claimToken: prospectBusinesses.claimToken,
+        claimStatus: prospectBusinesses.claimStatus,
+        claimInitiatedAt: prospectBusinesses.claimInitiatedAt,
+        claimedByUserId: prospectBusinesses.claimedByUserId,
+        createdAt: prospectBusinesses.createdAt,
+        updatedAt: prospectBusinesses.updatedAt,
+        category: {
+          id: categories.id,
+          name: categories.name,
+          description: categories.description,
+          icon: categories.icon,
+          createdAt: categories.createdAt,
+        },
+      })
+      .from(prospectBusinesses)
+      .leftJoin(categories, eq(prospectBusinesses.categoryId, categories.id))
+      .where(
+        and(
+          or(
+            eq(prospectBusinesses.outreachStatus, 'not_contacted'),
+            eq(prospectBusinesses.outreachStatus, 'contacted')
+          ),
+          or(
+            isNull(prospectBusinesses.claimStatus),
+            eq(prospectBusinesses.claimStatus, 'failed')
+          )
+        )
+      )
+      .$dynamic();
+
+    if (filters?.categoryId) {
+      query = query.where(eq(prospectBusinesses.categoryId, filters.categoryId));
+    }
+
+    if (filters?.search) {
+      const searchTerm = `%${filters.search.toLowerCase()}%`;
+      query = query.where(
+        or(
+          sql`LOWER(${prospectBusinesses.businessName}) LIKE ${searchTerm}`,
+          sql`LOWER(${prospectBusinesses.address}) LIKE ${searchTerm}`
+        )
+      );
+    }
+
+    const results = await query.orderBy(prospectBusinesses.businessName);
+    return results as ProspectBusinessWithCategory[];
+  }
+
+  async initiateProspectClaim(prospectId: string, userId: string, claimToken: string): Promise<ProspectBusiness | undefined> {
+    const result = await db
+      .update(prospectBusinesses)
+      .set({
+        claimToken,
+        claimStatus: 'pending_verification',
+        claimInitiatedAt: new Date().toISOString(),
+        claimedByUserId: userId,
+        updatedAt: new Date(),
+      })
+      .where(eq(prospectBusinesses.id, prospectId))
+      .returning();
+
+    return result[0];
+  }
+
+  async verifyProspectClaim(token: string): Promise<ProspectBusiness | undefined> {
+    const result = await db
+      .update(prospectBusinesses)
+      .set({
+        claimStatus: 'verified',
+        outreachStatus: 'converted',
+        updatedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(prospectBusinesses.claimToken, token),
+          eq(prospectBusinesses.claimStatus, 'pending_verification')
+        )
+      )
+      .returning();
+
+    return result[0];
+  }
+
+  async getProspectByClaimToken(token: string): Promise<ProspectBusiness | undefined> {
+    const result = await db
+      .select()
+      .from(prospectBusinesses)
+      .where(eq(prospectBusinesses.claimToken, token))
+      .limit(1);
+
+    return result[0];
   }
 
   // Business Entity operations
