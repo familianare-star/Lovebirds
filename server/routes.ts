@@ -3441,15 +3441,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "Prospect business not found" });
       }
 
-      // Verify email matches business email (strict domain verification)
-      const prospectEmailDomain = prospect.contactEmail?.split('@')[1]?.toLowerCase();
+      // Verify email domain matches business website domain (strict domain verification)
       const claimEmailDomain = email.split('@')[1]?.toLowerCase();
+      
+      // Extract domain from website URL
+      let prospectDomain: string | null = null;
+      if (prospect.website) {
+        try {
+          const url = new URL(prospect.website);
+          // Remove 'www.' prefix for comparison
+          prospectDomain = url.hostname.toLowerCase().replace(/^www\./, '');
+        } catch {
+          // Invalid URL, skip domain validation
+        }
+      }
 
       // Exact domain match - prevents subdomain spoofing
-      if (!prospectEmailDomain || !claimEmailDomain || prospectEmailDomain !== claimEmailDomain) {
+      if (!prospectDomain || !claimEmailDomain || prospectDomain !== claimEmailDomain) {
         return res.status(403).json({ 
           error: "Email domain must exactly match business email domain",
-          expectedDomain: prospectEmailDomain 
+          expectedDomain: prospectDomain 
         });
       }
 
