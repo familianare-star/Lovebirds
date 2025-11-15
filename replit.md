@@ -32,6 +32,14 @@ The frontend uses React with TypeScript, Vite, and shadcn/ui components built on
     - **Activity Linking**: View pending activities linked to each prospect business (activities remain hidden from public until prospect converts to partner)
     - **Admin UI Components**: Table-based interface with inline status updates, notes dialog, activities drawer, and real-time updates via TanStack Query
     - **API Endpoints**: GET /api/admin/prospects (list with filters), PATCH /api/admin/prospects/:id (update status/notes), GET /api/admin/prospects/:id/activities (view linked activities)
+  - **Suggestion-to-Prospect Conversion** (Nov 2024): Community-driven prospect pipeline enabling conversion of user suggestions into claimable prospect businesses
+    - **Website Field**: User suggestions now include optional website URL field for business identification
+    - **Conversion Flow**: Admins can convert approved suggestions with websites into prospect businesses via "Convert to Prospect" button
+    - **Duplicate Prevention**: System validates against existing prospect websites using UNIQUE constraint on prospect_businesses.website
+    - **Data Preservation**: Suggestion details (title, description, category, location) automatically populate prospect fields
+    - **Default Status**: Converted prospects start with outreachStatus 'not_contacted' for tracking
+    - **Notes Transfer**: Original suggestion description and user ID preserved in prospect notes for context
+    - **API Endpoint**: POST /api/admin/suggestions/:id/convert-to-prospect validates and creates prospect from approved suggestion
 - **Simplified Partner Program**: Streamlined partnership system with three tiers (Basic, Professional, Enterprise), supporting immediate Stripe checkout for paid tiers and a contact form for commission-based partnerships.
 - **Combined Partner Onboarding Flow**: Allows users to sign up for partner accounts without prior regular account creation, featuring tokenized sessions and auto-login after payment verification.
 - **Partner Dashboard**: Comprehensive dashboard with Stripe Connect integration for automatic payment splitting, revenue tracking, payment method display, tier information, business profile management, redemption history, and activity submission.
