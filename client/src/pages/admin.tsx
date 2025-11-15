@@ -602,25 +602,37 @@ function ProspectOutreachSection({ categories }: { categories: Category[] }) {
                       </div>
                     </TableCell>
                     <TableCell>
-                      <Select
-                        value={prospect.outreachStatus || "not_contacted"}
-                        onValueChange={(value) => handleStatusChange(prospect.id, value)}
-                        disabled={updateProspectMutation.isPending}
-                      >
-                        <SelectTrigger
-                          className="w-[140px]"
-                          data-testid={`select-status-${prospect.id}`}
+                      <div className="flex flex-col gap-2">
+                        <Select
+                          value={prospect.outreachStatus || "not_contacted"}
+                          onValueChange={(value) => handleStatusChange(prospect.id, value)}
+                          disabled={updateProspectMutation.isPending}
                         >
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="not_contacted">Not Contacted</SelectItem>
-                          <SelectItem value="contacted">Contacted</SelectItem>
-                          <SelectItem value="interested">Interested</SelectItem>
-                          <SelectItem value="declined">Declined</SelectItem>
-                          <SelectItem value="converted">Converted</SelectItem>
-                        </SelectContent>
-                      </Select>
+                          <SelectTrigger
+                            className="w-[140px]"
+                            data-testid={`select-status-${prospect.id}`}
+                          >
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="not_contacted">Not Contacted</SelectItem>
+                            <SelectItem value="contacted">Contacted</SelectItem>
+                            <SelectItem value="interested">Interested</SelectItem>
+                            <SelectItem value="declined">Declined</SelectItem>
+                            <SelectItem value="converted">Converted</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        {prospect.claimStatus === 'pending_verification' && (
+                          <Badge variant="secondary" className="w-fit">
+                            🔒 Claim Pending
+                          </Badge>
+                        )}
+                        {prospect.claimStatus === 'verified' && (
+                          <Badge variant="default" className="w-fit">
+                            ✓ Self-Claimed
+                          </Badge>
+                        )}
+                      </div>
                     </TableCell>
                     <TableCell>
                       <Button

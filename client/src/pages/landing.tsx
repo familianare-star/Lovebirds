@@ -37,13 +37,24 @@ export default function Landing() {
               <img src={logoUrl} alt="Lovebirds" className="w-10 h-10 sm:w-12 sm:h-12" />
               <span className="font-serif text-lg sm:text-xl font-semibold">Lovebirds</span>
             </div>
-            <Button
-              onClick={() => window.location.href = '/api/login'}
-              variant="default"
-              data-testid="button-login"
-            >
-              Sign In
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                onClick={() => window.location.href = '/claim-business'}
+                variant="outline"
+                size="sm"
+                data-testid="button-claim-business-header"
+                className="hidden sm:flex"
+              >
+                Claim Your Business
+              </Button>
+              <Button
+                onClick={() => window.location.href = '/api/login'}
+                variant="default"
+                data-testid="button-login"
+              >
+                Sign In
+              </Button>
+            </div>
           </div>
         </div>
       </nav>

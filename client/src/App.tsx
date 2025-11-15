@@ -46,6 +46,8 @@ import MyCollections from "@/pages/my-collections";
 import Itineraries from "@/pages/itineraries";
 import ItineraryDetail from "@/pages/itinerary-detail";
 import MysteryDates from "@/pages/mystery-dates";
+import ClaimBusiness from "@/pages/claim-business";
+import ClaimVerify from "@/pages/claim-verify";
 import { AIChatbot } from "@/components/ai-chatbot";
 
 function Router() {
@@ -56,6 +58,8 @@ function Router() {
     <Switch>
       {/* Public routes available to everyone */}
       <Route path="/card" component={Card} />
+      <Route path="/claim-business" component={ClaimBusiness} />
+      <Route path="/claim-business/verify" component={ClaimVerify} />
       <Route path="/partners" component={Partners} />
       <Route path="/partnership" component={Partners} />
       <Route path="/partner" component={Partners} />
