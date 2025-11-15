@@ -88,7 +88,7 @@ export const prospectBusinesses = pgTable("prospect_businesses", {
   address: varchar("address", { length: 300 }),
   contactEmail: varchar("contact_email", { length: 200 }),
   contactPhone: varchar("contact_phone", { length: 50 }),
-  website: varchar("website", { length: 500 }),
+  website: varchar("website", { length: 500 }).unique(),
   outreachStatus: varchar("outreach_status", { length: 50 }).default('not_contacted'), // not_contacted, contacted, interested, declined, converted
   notes: text("notes"),
   sourceUrl: varchar("source_url", { length: 500 }), // Where we found this business (Google, Yelp, etc.)
