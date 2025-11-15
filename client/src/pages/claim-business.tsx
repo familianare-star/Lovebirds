@@ -40,6 +40,14 @@ export default function ClaimBusinessPage() {
     queryKey: ['/api/claim-business/prospects', filters],
   });
 
+  // Debug logging
+  console.log('Claim Business Page Debug:', {
+    prospectsLength: prospects?.length,
+    isLoading,
+    filters,
+    prospects: prospects?.slice(0, 2), // Log first 2 prospects
+  });
+
   const claimMutation = useMutation({
     mutationFn: async ({ prospectId, email }: { prospectId: string; email: string }) => {
       return await apiRequest("POST", "/api/claim-business/initiate", { prospectId, email });

@@ -41,6 +41,18 @@ export const getQueryFn: <T>(options: {
           (secondElement.length > 20 || /^[a-f0-9-]{36}$/i.test(secondElement))) {
         // This is likely a detail route, append as path segment
         url = `${url}/${secondElement}`;
+      } else if (secondElement && typeof secondElement === 'object') {
+        // Handle object-based query parameters (e.g., filters)
+        const params = new URLSearchParams();
+        Object.entries(secondElement).forEach(([key, value]) => {
+          if (value !== null && value !== undefined) {
+            params.append(key, String(value));
+          }
+        });
+        const paramString = params.toString();
+        if (paramString) {
+          url = `${url}?${paramString}`;
+        }
       } else {
         // These are query parameters
         const params = new URLSearchParams();
