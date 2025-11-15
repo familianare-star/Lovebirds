@@ -57,7 +57,8 @@ The frontend uses React with TypeScript, Vite, and shadcn/ui components built on
 - **Data Access**: Repository pattern via an `IStorage` interface.
 - **UI Component System**: `shadcn/ui` on `Radix UI` primitives with `Tailwind CSS`.
 - **Responsive Design**: Mobile-first approach.
-- **Geocoding**: OpenStreetMap Nominatim API with memoization caching.
+- **Geocoding**: OpenStreetMap Nominatim API with memoization caching. All 53 Cincinnati activities geocoded with latitude/longitude coordinates.
+- **Location-Based Sorting** (Nov 2024): **CRITICAL CORE FEATURE** - Activities sorted by distance from user location (closest first), with featured badges displayed but not affecting sort order. This ensures local activities always appear at the top of the list, which is the essential purpose of the platform.
 - **Timestamp Handling**: All timestamp columns use `{ mode: 'string' }` in Drizzle schema for consistency and ISO string serialization across API boundaries.
 
 ## External Dependencies

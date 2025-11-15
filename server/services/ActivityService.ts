@@ -96,18 +96,16 @@ export class ActivityService {
         );
       }
 
-      // Sort: featured first, then by distance
+      // Sort: distance first (closest activities appear first)
+      // Featured status is retained for badge display but doesn't affect ordering
       activitiesWithDistance.sort((a, b) => {
-        // Featured activities come first
-        if (a.featured && !b.featured) return -1;
-        if (!a.featured && b.featured) return 1;
-        
-        // Then sort by distance (closest first)
+        // Sort by distance (closest first)
         if (a.distance !== null && a.distance !== undefined && b.distance !== null && b.distance !== undefined) {
           return a.distance - b.distance;
         }
-        if (a.distance !== null) return -1;
-        if (b.distance !== null) return 1;
+        // Activities with distance come before those without
+        if (a.distance !== null && a.distance !== undefined) return -1;
+        if (b.distance !== null && b.distance !== undefined) return 1;
         return 0;
       });
     } else {
