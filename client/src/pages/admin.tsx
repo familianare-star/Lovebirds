@@ -473,7 +473,7 @@ function ProspectOutreachSection({ categories }: { categories: Category[] }) {
   };
 
   return (
-    <div className="mb-12">
+    <div className="mb-12" id="prospect-outreach-section">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-2">
           <Lightbulb className="w-6 h-6" />
@@ -1836,6 +1836,53 @@ export default function Admin() {
         </div>
       </header>
 
+      {/* Section Navigation */}
+      <div className="border-b border-border bg-muted/30">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <ScrollArea className="w-full whitespace-nowrap">
+            <div className="flex gap-2 py-3">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => document.getElementById('categories-section')?.scrollIntoView({ behavior: 'smooth' })}
+              >
+                Categories
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => document.getElementById('partner-pipeline-section')?.scrollIntoView({ behavior: 'smooth' })}
+              >
+                Partner Pipeline
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => document.getElementById('prospect-outreach-section')?.scrollIntoView({ behavior: 'smooth' })}
+                className="bg-primary/10 hover:bg-primary/20"
+              >
+                <Lightbulb className="w-4 h-4 mr-2" />
+                Prospect Outreach
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => document.getElementById('packages-section')?.scrollIntoView({ behavior: 'smooth' })}
+              >
+                Packages
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => document.getElementById('members-section')?.scrollIntoView({ behavior: 'smooth' })}
+              >
+                Members
+              </Button>
+            </div>
+          </ScrollArea>
+        </div>
+      </div>
+
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Seed Database Alert (only shown when database is empty) */}
@@ -1890,7 +1937,7 @@ export default function Admin() {
         <AIInsights className="mb-8" />
 
         {/* Categories Section */}
-        <div className="mb-12">
+        <div className="mb-12" id="categories-section">
           <div className="flex items-center justify-between mb-6">
             <h2 className="font-serif text-2xl font-semibold">Categories</h2>
             <Dialog open={categoryDialogOpen} onOpenChange={(open) => {
@@ -2001,7 +2048,7 @@ export default function Admin() {
         </div>
 
         {/* Partner Pipeline Section */}
-        <div className="mb-12">
+        <div className="mb-12" id="partner-pipeline-section">
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-2">
               <Building2 className="w-6 h-6" />
@@ -2176,7 +2223,7 @@ export default function Admin() {
         <ProspectOutreachSection categories={categories} />
 
         {/* Date Night Packages Section */}
-        <div className="mb-12">
+        <div className="mb-12" id="packages-section">
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-2">
               <Package className="w-6 h-6" />
@@ -3452,7 +3499,7 @@ export default function Admin() {
         </div>
 
         {/* Members Section */}
-        <div>
+        <div id="members-section">
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-2">
               <User className="w-6 h-6" />
