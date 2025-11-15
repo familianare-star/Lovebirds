@@ -624,12 +624,12 @@ function ProspectOutreachSection({ categories }: { categories: Category[] }) {
                         </Select>
                         {prospect.claimStatus === 'pending_verification' && (
                           <Badge variant="secondary" className="w-fit">
-                            🔒 Claim Pending
+                            Claim Pending
                           </Badge>
                         )}
                         {prospect.claimStatus === 'verified' && (
                           <Badge variant="default" className="w-fit">
-                            ✓ Self-Claimed
+                            Self-Claimed
                           </Badge>
                         )}
                       </div>

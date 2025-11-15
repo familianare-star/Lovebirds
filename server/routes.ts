@@ -3427,10 +3427,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  app.post('/api/claim-business/initiate', isAuthenticated, async (req: any, res) => {
+  app.post('/api/claim-business/initiate', async (req: any, res) => {
     try {
       const { prospectId, email } = req.body;
-      const userId = req.user.claims.sub;
 
       if (!prospectId || !email) {
         return res.status(400).json({ error: "Prospect ID and email are required" });
@@ -3442,13 +3441,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "Prospect business not found" });
       }
 
-      // Verify email matches business email (domain verification)
+      // Verify email matches business email (strict domain verification)
       const prospectEmailDomain = prospect.contactEmail?.split('@')[1]?.toLowerCase();
       const claimEmailDomain = email.split('@')[1]?.toLowerCase();
 
-      if (!prospectEmailDomain || prospectEmailDomain !== claimEmailDomain) {
+      // Exact domain match - prevents subdomain spoofing
+      if (!prospectEmailDomain || !claimEmailDomain || prospectEmailDomain !== claimEmailDomain) {
         return res.status(403).json({ 
-          error: "Email domain must match business email domain",
+          error: "Email domain must exactly match business email domain",
           expectedDomain: prospectEmailDomain 
         });
       }
@@ -3456,8 +3456,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Generate claim token
       const claimToken = Math.random().toString(36).substring(2) + Date.now().toString(36);
 
-      // Update prospect with claim info
-      await storage.initiateProspectClaim(prospectId, userId, claimToken);
+      // Update prospect with claim info (userId will be null for unauthenticated claims)
+      await storage.initiateProspectClaim(prospectId, null, claimToken);
 
       // Send verification email
       if (resend) {

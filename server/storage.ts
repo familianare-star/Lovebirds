@@ -244,7 +244,7 @@ export interface IStorage {
   updateProspectBusiness(id: string, data: Partial<InsertProspectBusiness>): Promise<ProspectBusiness | undefined>;
   getProspectActivities(prospectBusinessId: string): Promise<ActivityWithCategory[]>;
   getClaimableProspects(filters?: { categoryId?: string; search?: string }): Promise<ProspectBusinessWithCategory[]>;
-  initiateProspectClaim(prospectId: string, userId: string, claimToken: string): Promise<ProspectBusiness | undefined>;
+  initiateProspectClaim(prospectId: string, userId: string | null, claimToken: string): Promise<ProspectBusiness | undefined>;
   verifyProspectClaim(token: string): Promise<ProspectBusiness | undefined>;
   getProspectByClaimToken(token: string): Promise<ProspectBusiness | undefined>;
   
@@ -1513,7 +1513,7 @@ export class DatabaseStorage implements IStorage {
     return results as ProspectBusinessWithCategory[];
   }
 
-  async initiateProspectClaim(prospectId: string, userId: string, claimToken: string): Promise<ProspectBusiness | undefined> {
+  async initiateProspectClaim(prospectId: string, userId: string | null, claimToken: string): Promise<ProspectBusiness | undefined> {
     const result = await db
       .update(prospectBusinesses)
       .set({
