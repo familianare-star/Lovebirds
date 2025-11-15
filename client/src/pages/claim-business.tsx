@@ -58,15 +58,6 @@ export default function ClaimBusinessPage() {
   });
 
   const handleClaimClick = (prospect: PublicProspect) => {
-    if (!user) {
-      toast({
-        title: "Login Required",
-        description: "Please log in to claim your business.",
-      });
-      window.location.href = '/api/login';
-      return;
-    }
-
     setSelectedProspect(prospect);
     setEmail("");
     setClaimSuccess(false);
@@ -104,14 +95,12 @@ export default function ClaimBusinessPage() {
                 ← Back to Lovebirds
               </Button>
             </div>
-            {!user && (
-              <Button
-                onClick={() => window.location.href = '/api/login'}
-                data-testid="button-login"
-              >
-                Login to Claim
-              </Button>
-            )}
+            <Button
+              onClick={() => window.location.href = '/'}
+              data-testid="button-home"
+            >
+              Home
+            </Button>
           </div>
         </div>
       </header>
