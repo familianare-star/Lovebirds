@@ -4,8 +4,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
-import { Heart, MapPin, Clock, DollarSign, Sun, MessageCircle, ShoppingCart } from "lucide-react";
-import { useState } from "react";
+import { Heart, MapPin, Clock, DollarSign, Sun, MessageCircle, ShoppingCart, Gift, Sparkles } from "lucide-react";
+import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -46,11 +46,31 @@ export default function Collection() {
   const [purchaseActivityId, setPurchaseActivityId] = useState<string | null>(null);
   const [purchaseEmail, setPurchaseEmail] = useState("");
   const [showTipModal, setShowTipModal] = useState(false);
+  const [isRevealed, setIsRevealed] = useState(false);
 
   const { data: collection, isLoading } = useQuery<CollectionData>({
     queryKey: [`/api/collections/share/${token}`],
     enabled: !!token,
   });
+
+  // Check localStorage for previously revealed state
+  useEffect(() => {
+    if (token && typeof window !== 'undefined') {
+      const revealedKey = `collection_revealed_${token}`;
+      const wasRevealed = localStorage.getItem(revealedKey);
+      if (wasRevealed === 'true') {
+        setIsRevealed(true);
+      }
+    }
+  }, [token]);
+
+  const handleReveal = () => {
+    setIsRevealed(true);
+    if (token && typeof window !== 'undefined') {
+      const revealedKey = `collection_revealed_${token}`;
+      localStorage.setItem(revealedKey, 'true');
+    }
+  };
 
   const purchaseMutation = useMutation({
     mutationFn: async ({ activityId, email }: { activityId: string; email: string }) => {
@@ -113,6 +133,56 @@ export default function Collection() {
             </CardContent>
           </Card>
         </div>
+      </div>
+    );
+  }
+
+  // Show reveal overlay if not yet revealed
+  if (!isRevealed) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center px-4" data-testid="overlay-reveal">
+        <Card className="max-w-2xl w-full border-primary/20 bg-gradient-to-br from-primary/5 to-accent/10">
+          <CardContent className="py-16 px-8 text-center">
+            <div className="mb-6 flex justify-center">
+              <div className="relative">
+                <Gift className="w-24 h-24 text-primary" />
+                <Sparkles className="w-8 h-8 text-primary absolute -top-2 -right-2 animate-pulse" />
+              </div>
+            </div>
+            
+            <h1 className="text-4xl md:text-5xl font-serif font-semibold text-primary mb-4">
+              You've Received a Special Gift!
+            </h1>
+            
+            <p className="text-xl text-muted-foreground mb-3">
+              Someone has curated a collection of date night ideas just for you
+            </p>
+            
+            {collection.name && (
+              <div className="mb-8 p-4 bg-background/50 rounded-lg border border-primary/20">
+                <p className="text-lg font-medium text-foreground">
+                  "{collection.name}"
+                </p>
+              </div>
+            )}
+            
+            <div className="space-y-3">
+              <Button
+                size="lg"
+                onClick={handleReveal}
+                className="w-full sm:w-auto text-lg px-8 py-6"
+                data-testid="button-reveal-gift"
+              >
+                <Gift className="w-5 h-5 mr-2" />
+                Reveal Your Gift
+              </Button>
+              
+              <p className="text-sm text-muted-foreground">
+                Click to see your curated date night experiences
+              </p>
+            </div>
+          </CardContent>
+        </Card>
       </div>
     );
   }
