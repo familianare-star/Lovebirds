@@ -636,13 +636,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log('[POST /api/collections/:id/send-email] Activities fetched:', activitiesData.length);
       
       const collectionUrl = `https://lovebirds.agency/collection/${collection.shareToken}`;
-      
-      const activityListHTML = activitiesData.map(activity => `
-        <div style="padding: 12px; background: #f9f9f9; border-radius: 8px; margin-bottom: 8px;">
-          <div style="font-weight: 600; color: #333;">${activity.title}</div>
-          <div style="font-size: 14px; color: #666;">${activity.location}</div>
-        </div>
-      `).join('');
+      const activityCount = activitiesData.length;
       
       const emailPayload = {
         from: 'Lovebirds <connect@lovebirds.agency>',
@@ -663,22 +657,28 @@ export async function registerRoutes(app: Express): Promise<Server> {
               </div>
 
               <div style="background: white; border-radius: 12px; padding: 30px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
-                <h2 style="color: #333; font-size: 24px; margin-top: 0;">${user.firstName} picked these date ideas for you! 💝</h2>
+                <h2 style="color: #333; font-size: 24px; margin-top: 0;">${user.firstName} has a special gift for you! 💝</h2>
                 
                 <div style="background: #FFF3F8; border-left: 4px solid #E91E63; padding: 15px; border-radius: 4px; margin: 20px 0;">
                   <h3 style="margin-top: 0; color: #E91E63; font-size: 18px;">${collection.name}</h3>
                   ${collection.message ? `<p style="color: #666; margin: 10px 0 0 0; font-style: italic;">"${collection.message}"</p>` : ''}
                 </div>
 
-                <div style="margin: 25px 0;">
-                  <h3 style="color: #333; font-size: 18px; margin-bottom: 15px;">Date Night Ideas:</h3>
-                  ${activityListHTML}
+                <div style="margin: 25px 0; text-align: center;">
+                  <p style="color: #666; font-size: 16px; line-height: 1.6; margin-bottom: 20px;">
+                    ${user.firstName} has curated ${activityCount} special date night ${activityCount === 1 ? 'idea' : 'ideas'} just for you. 
+                    Click below to reveal your personalized collection!
+                  </p>
+                  <div style="background: #f9f9f9; border-radius: 8px; padding: 20px; margin: 20px 0;">
+                    <div style="font-size: 48px; margin-bottom: 10px;">🎁</div>
+                    <div style="color: #999; font-size: 14px;">Your surprise awaits...</div>
+                  </div>
                 </div>
 
                 <div style="text-align: center; margin: 30px 0;">
                   <a href="${collectionUrl}" 
                      style="display: inline-block; background: #E91E63; color: white; padding: 14px 32px; text-decoration: none; border-radius: 8px; font-weight: 600; font-size: 16px;">
-                    View My Collection
+                    Reveal Your Gift
                   </a>
                 </div>
 
