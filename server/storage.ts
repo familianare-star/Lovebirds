@@ -722,17 +722,36 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createActivity(activity: InsertActivity): Promise<Activity> {
-    // Auto-geocode if coordinates are missing
     let activityData = { ...activity };
-    if ((!activityData.latitude || !activityData.longitude) && activityData.location) {
-      console.log('[GEOCODING] Attempting to geocode activity:', activityData.title, 'at location:', activityData.location);
-      const geocoded = await geocodeLocation(activityData.location);
-      if (geocoded) {
-        console.log('[GEOCODING] ✅ Successfully geocoded:', geocoded);
-        activityData.latitude = geocoded.latitude;
-        activityData.longitude = geocoded.longitude;
-      } else {
-        console.log('[GEOCODING] ❌ Failed to geocode location:', activityData.location);
+    
+    // Compute location field from structured address fields
+    if (activityData.city && activityData.state) {
+      const parts = [];
+      if (activityData.street) parts.push(activityData.street);
+      parts.push(activityData.city);
+      parts.push(activityData.state);
+      if (activityData.zipCode) parts.push(activityData.zipCode);
+      activityData.location = parts.join(', ');
+    }
+    
+    // Auto-geocode using structured address fields
+    if (!activityData.latitude || !activityData.longitude) {
+      if (activityData.city && activityData.state) {
+        console.log('[GEOCODING] Geocoding activity:', activityData.title);
+        
+        // Build geocoding query from structured fields
+        const geoQuery = activityData.street
+          ? `${activityData.street}, ${activityData.city}, ${activityData.state}${activityData.zipCode ? ' ' + activityData.zipCode : ''}`
+          : `${activityData.city}, ${activityData.state}`;
+        
+        const geocoded = await geocodeLocation(geoQuery);
+        if (geocoded) {
+          console.log('[GEOCODING] ✅ Successfully geocoded to:', geocoded.latitude, geocoded.longitude);
+          activityData.latitude = geocoded.latitude;
+          activityData.longitude = geocoded.longitude;
+        } else {
+          console.log('[GEOCODING] ❌ Failed to geocode');
+        }
       }
     }
     
@@ -741,13 +760,30 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateActivity(id: string, activityData: InsertActivity): Promise<Activity | undefined> {
-    // Auto-geocode if coordinates are missing
     let dataToUpdate = { ...activityData };
-    if ((!dataToUpdate.latitude || !dataToUpdate.longitude) && dataToUpdate.location) {
-      const geocoded = await geocodeLocation(dataToUpdate.location);
-      if (geocoded) {
-        dataToUpdate.latitude = geocoded.latitude;
-        dataToUpdate.longitude = geocoded.longitude;
+    
+    // Compute location field from structured address fields
+    if (dataToUpdate.city && dataToUpdate.state) {
+      const parts = [];
+      if (dataToUpdate.street) parts.push(dataToUpdate.street);
+      parts.push(dataToUpdate.city);
+      parts.push(dataToUpdate.state);
+      if (dataToUpdate.zipCode) parts.push(dataToUpdate.zipCode);
+      dataToUpdate.location = parts.join(', ');
+    }
+    
+    // Auto-geocode using structured address fields
+    if (!dataToUpdate.latitude || !dataToUpdate.longitude) {
+      if (dataToUpdate.city && dataToUpdate.state) {
+        const geoQuery = dataToUpdate.street
+          ? `${dataToUpdate.street}, ${dataToUpdate.city}, ${dataToUpdate.state}${dataToUpdate.zipCode ? ' ' + dataToUpdate.zipCode : ''}`
+          : `${dataToUpdate.city}, ${dataToUpdate.state}`;
+        
+        const geocoded = await geocodeLocation(geoQuery);
+        if (geocoded) {
+          dataToUpdate.latitude = geocoded.latitude;
+          dataToUpdate.longitude = geocoded.longitude;
+        }
       }
     }
     
@@ -932,6 +968,10 @@ export class DatabaseStorage implements IStorage {
           title: activities.title,
           description: activities.description,
           categoryId: activities.categoryId,
+          street: activities.street,
+          city: activities.city,
+          state: activities.state,
+          zipCode: activities.zipCode,
           location: activities.location,
           latitude: activities.latitude,
           longitude: activities.longitude,

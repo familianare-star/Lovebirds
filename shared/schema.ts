@@ -120,7 +120,16 @@ export const activities = pgTable("activities", {
   title: varchar("title", { length: 200 }).notNull(),
   description: text("description").notNull(),
   categoryId: varchar("category_id").notNull().references(() => categories.id, { onDelete: 'cascade' }),
-  location: varchar("location", { length: 200 }).notNull(),
+  
+  // Structured address fields for reliable geocoding
+  street: varchar("street", { length: 200 }), // Optional street address
+  city: varchar("city", { length: 100 }), // City name (nullable during migration, enforced by app for new activities)
+  state: varchar("state", { length: 2 }), // 2-letter state code (nullable during migration, enforced by app for new activities)
+  zipCode: varchar("zip_code", { length: 10 }), // Optional ZIP code
+  
+  // Legacy location field (kept for backwards compatibility and display)
+  location: varchar("location", { length: 200 }).notNull(), // Full address string for display
+  
   latitude: doublePrecision("latitude"),
   longitude: doublePrecision("longitude"),
   website: varchar("website", { length: 500 }), // Optional website URL for the activity/venue

@@ -849,7 +849,11 @@ export default function Admin() {
     title: "",
     description: "",
     categoryId: "",
-    location: "",
+    street: "",
+    city: "",
+    state: "",
+    zipCode: "",
+    location: "", // Legacy field, auto-computed from structured fields
     website: "",
     latitude: undefined as number | undefined,
     longitude: undefined as number | undefined,
@@ -914,6 +918,10 @@ export default function Admin() {
       title: "",
       description: "",
       categoryId: "",
+      street: "",
+      city: "",
+      state: "",
+      zipCode: "",
       location: "",
       website: "",
       latitude: undefined,
@@ -1604,6 +1612,10 @@ export default function Admin() {
       title: activity.title,
       description: activity.description,
       categoryId: activity.categoryId,
+      street: activity.street || "",
+      city: activity.city || "",
+      state: activity.state || "",
+      zipCode: activity.zipCode || "",
       location: activity.location,
       website: activity.website || "",
       latitude: activity.latitude ?? undefined,
@@ -3130,17 +3142,58 @@ export default function Admin() {
                       </SelectContent>
                     </Select>
                   </div>
-                  <div>
-                    <Label htmlFor="activity-location">Location</Label>
-                    <Input
-                      id="activity-location"
-                      value={activityForm.location}
-                      onChange={(e) => setActivityForm({ ...activityForm, location: e.target.value })}
-                      required
-                      data-testid="input-activity-location"
-                      placeholder="e.g., Downtown Seattle, WA"
-                    />
+                  
+                  {/* Structured Address Fields */}
+                  <div className="space-y-4">
+                    <h4 className="text-sm font-medium">Address</h4>
+                    <div>
+                      <Label htmlFor="activity-street">Street Address (Optional)</Label>
+                      <Input
+                        id="activity-street"
+                        value={activityForm.street}
+                        onChange={(e) => setActivityForm({ ...activityForm, street: e.target.value })}
+                        data-testid="input-activity-street"
+                        placeholder="e.g., 123 Main St"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <Label htmlFor="activity-city">City *</Label>
+                        <Input
+                          id="activity-city"
+                          value={activityForm.city}
+                          onChange={(e) => setActivityForm({ ...activityForm, city: e.target.value })}
+                          required
+                          data-testid="input-activity-city"
+                          placeholder="e.g., Cincinnati"
+                        />
+                      </div>
+                      <div>
+                        <Label htmlFor="activity-state">State *</Label>
+                        <Input
+                          id="activity-state"
+                          value={activityForm.state}
+                          onChange={(e) => setActivityForm({ ...activityForm, state: e.target.value.toUpperCase() })}
+                          required
+                          maxLength={2}
+                          data-testid="input-activity-state"
+                          placeholder="e.g., OH"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <Label htmlFor="activity-zipcode">ZIP Code (Optional)</Label>
+                      <Input
+                        id="activity-zipcode"
+                        value={activityForm.zipCode}
+                        onChange={(e) => setActivityForm({ ...activityForm, zipCode: e.target.value })}
+                        data-testid="input-activity-zipcode"
+                        placeholder="e.g., 45202"
+                        maxLength={10}
+                      />
+                    </div>
                   </div>
+                  
                   <div>
                     <Label htmlFor="activity-website">Website (Optional)</Label>
                     <Input
