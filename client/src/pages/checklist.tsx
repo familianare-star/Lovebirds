@@ -5,7 +5,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
-import { Heart, MapPin, Calendar, Check, Clock, DollarSign, Sun } from "lucide-react";
+import { Heart, MapPin, Calendar, Check, Clock, DollarSign, Sun, Instagram } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
@@ -263,6 +263,20 @@ export default function Checklist() {
             <p className="text-muted-foreground">
               Check off activities as you complete them and create lasting memories together!
             </p>
+          </CardContent>
+        </Card>
+
+        <Card className="mt-6 border-primary/20">
+          <CardContent className="py-8 text-center">
+            <Instagram className="w-12 h-12 text-primary mx-auto mb-4" />
+            <h3 className="text-lg font-semibold mb-2">Share Your Date Night Memories!</h3>
+            <p className="text-muted-foreground mb-4 max-w-2xl mx-auto">
+              We'd love to see you enjoying your date night adventures! Share your photos on Instagram and tag <strong>@LovebirdsAgency</strong> with <strong>#LovebirdsDateNight</strong> to inspire other couples. Your special moments could be featured on our page!
+            </p>
+            <div className="flex flex-wrap gap-2 justify-center">
+              <Badge variant="secondary" className="text-sm">@LovebirdsAgency</Badge>
+              <Badge variant="secondary" className="text-sm">#LovebirdsDateNight</Badge>
+            </div>
           </CardContent>
         </Card>
       </div>
