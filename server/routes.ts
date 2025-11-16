@@ -738,6 +738,73 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Collection tip checkout endpoint
+  app.post('/api/collections/:id/tip', async (req, res) => {
+    try {
+      const { amountCents } = req.body;
+      const collectionId = req.params.id;
+      
+      if (!amountCents || amountCents < 100) {
+        return res.status(400).json({ message: "Tip amount must be at least $1.00" });
+      }
+
+      if (!stripe) {
+        return res.status(503).json({ message: "Payment processing unavailable" });
+      }
+
+      // Verify collection exists
+      const collection = await storage.getActivityCollection(collectionId);
+      if (!collection) {
+        return res.status(404).json({ message: "Collection not found" });
+      }
+
+      // Get user ID if authenticated, otherwise allow anonymous tipping
+      const userId = (req as any).user?.claims?.sub || null;
+
+      // Create tip record
+      const tip = await storage.createCollectionTip({
+        collectionId,
+        tippingUserId: userId,
+        amountCents,
+        status: 'pending',
+      });
+
+      // Create Stripe checkout session
+      const session = await stripe.checkout.sessions.create({
+        payment_method_types: ['card'],
+        line_items: [{
+          price_data: {
+            currency: 'usd',
+            product_data: {
+              name: 'Tip for Lovebirds',
+              description: `Supporting the Lovebirds experience - Collection: ${collection.name}`,
+            },
+            unit_amount: amountCents,
+          },
+          quantity: 1,
+        }],
+        mode: 'payment',
+        success_url: `${req.headers.origin || 'http://localhost:5000'}/collection/${collection.shareToken}?tip=success`,
+        cancel_url: `${req.headers.origin || 'http://localhost:5000'}/collection/${collection.shareToken}?tip=canceled`,
+        metadata: {
+          type: 'collection_tip',
+          tipId: tip.id,
+          collectionId: collection.id,
+        },
+      });
+
+      // Update tip with session ID
+      await db.update(collectionTips)
+        .set({ stripeCheckoutSessionId: session.id })
+        .where(eq(collectionTips.id, tip.id));
+
+      res.json({ url: session.url });
+    } catch (error: any) {
+      console.error("Error creating tip checkout:", error);
+      res.status(500).json({ message: "Failed to create tip checkout", error: error?.message });
+    }
+  });
+
   // Activity purchase checkout endpoint
   app.post('/api/activities/:id/checkout', async (req, res) => {
     try {
@@ -1841,6 +1908,22 @@ export async function registerRoutes(app: Express): Promise<Server> {
               console.error('Failed to send welcome email:', emailError);
             }
           }
+        } else if (session.metadata?.type === 'collection_tip') {
+          const tipId = session.metadata.tipId;
+          const collectionId = session.metadata.collectionId;
+          
+          if (!tipId || !collectionId) {
+            console.error('Missing required metadata in collection tip session');
+            return res.status(400).json({ error: 'Missing metadata' });
+          }
+          
+          // Update tip status
+          await storage.updateCollectionTipStatus(tipId, 'paid', session.payment_intent);
+          
+          console.log(`Collection tip ${tipId} marked as paid for collection ${collectionId}`);
+          
+          // Optional: Send thank you email if user email is available
+          // We can skip this for now to keep it simple
         }
       } catch (error) {
         console.error('Error processing checkout session:', error);
