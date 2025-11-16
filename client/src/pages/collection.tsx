@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import { TipModal } from "@/components/tip-modal";
 
 interface CollectionData {
   id: string;
@@ -44,6 +45,7 @@ export default function Collection() {
   const { toast } = useToast();
   const [purchaseActivityId, setPurchaseActivityId] = useState<string | null>(null);
   const [purchaseEmail, setPurchaseEmail] = useState("");
+  const [showTipModal, setShowTipModal] = useState(false);
 
   const { data: collection, isLoading } = useQuery<CollectionData>({
     queryKey: [`/api/collections/share/${token}`],
@@ -214,6 +216,26 @@ export default function Collection() {
         </div>
 
         <div className="mt-8 text-center">
+          <Card className="bg-accent/50 border-accent">
+            <CardContent className="py-6">
+              <Heart className="w-10 h-10 text-primary mx-auto mb-3" />
+              <h3 className="text-lg font-semibold mb-2">Enjoying these date ideas?</h3>
+              <p className="text-sm text-muted-foreground mb-4">
+                Support Lovebirds with a tip to help us keep creating amazing experiences!
+              </p>
+              <Button 
+                onClick={() => setShowTipModal(true)} 
+                variant="default"
+                data-testid="button-leave-tip"
+              >
+                <Heart className="w-4 h-4 mr-2" />
+                Leave a Tip
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="mt-6 text-center">
           <Card className="bg-primary/5 border-primary/20">
             <CardContent className="py-8">
               <Heart className="w-12 h-12 text-primary mx-auto mb-3" />
@@ -290,6 +312,21 @@ export default function Collection() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+
+        {collection && (
+          <TipModal
+            open={showTipModal}
+            onOpenChange={setShowTipModal}
+            collectionId={collection.id}
+            collectionName={collection.name}
+            onComplete={() => {
+              toast({
+                title: "Thank you!",
+                description: "Your support helps us create amazing date experiences.",
+              });
+            }}
+          />
+        )}
       </div>
     </div>
   );
