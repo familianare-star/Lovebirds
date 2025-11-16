@@ -6,6 +6,16 @@ Lovebirds is a web application for discovering and managing date night ideas. It
 ## User Preferences
 Preferred communication style: Simple, everyday language.
 
+## Recent Changes
+
+### Structured Address Fields Implementation (Nov 2024)
+- **Schema Enhancement**: Added structured address fields to activities table (street, city, state, zip_code) - all nullable for backwards compatibility
+- **Form Improvement**: Admin activity form now uses 4-field address input (Street optional, City/State required, ZIP optional) instead of single location field
+- **Auto-Computation**: Storage layer automatically computes display location field from structured components (e.g., "123 Main St, Cincinnati, OH 45202")
+- **Geocoding Enhancement**: Geocoding now uses structured fields directly for more reliable results (street + city + state + ZIP, fallback to city + state)
+- **Data Migration**: Successfully migrated 345/360 (96%) existing activities from free-form location strings to structured fields using right-to-left parsing algorithm
+- **Image Upload Fix**: Fixed critical form bug where image uploads erased other form data by using functional setState to prevent stale closure issues
+
 ## System Architecture
 
 ### UI/UX Decisions

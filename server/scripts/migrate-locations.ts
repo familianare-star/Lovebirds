@@ -22,20 +22,29 @@ function parseLocation(location: string): {
   if (!location) return {};
 
   let remaining = location.trim();
+  let zipCode: string | undefined;
+  let state: string | undefined;
   
-  // Extract ZIP code (5 digits or ZIP+4) from anywhere in string
-  const zipMatch = remaining.match(/\b(\d{5}(?:-\d{4})?)\b/);
-  const zipCode = zipMatch?.[1];
-  if (zipCode) {
-    remaining = remaining.replace(zipCode, '').trim();
-  }
-  
-  // Extract state from the END of string (after removing ZIP)
-  // Look for 2 uppercase letters at the end, possibly preceded by comma/space
-  const stateMatch = remaining.match(/[,\s]+([A-Z]{2})\s*$/);
-  const state = stateMatch?.[1];
-  if (state) {
-    remaining = remaining.slice(0, stateMatch.index).trim();
+  // Try to match state + ZIP at the end: "City, ST 12345" or "City, ST, 12345"
+  const stateZipMatch = remaining.match(/[,\s]+([A-Za-z]{2})[,\s]+(\d{5}(?:-\d{4})?)\s*$/);
+  if (stateZipMatch) {
+    state = stateZipMatch[1].toUpperCase();
+    zipCode = stateZipMatch[2];
+    remaining = remaining.slice(0, stateZipMatch.index!).trim();
+  } else {
+    // Try to match just state at the end: "City, ST"
+    const stateMatch = remaining.match(/[,\s]+([A-Za-z]{2})\s*$/);
+    if (stateMatch) {
+      state = stateMatch[1].toUpperCase();
+      remaining = remaining.slice(0, stateMatch.index!).trim();
+      
+      // After extracting state, check if there's a trailing ZIP
+      const zipMatch = remaining.match(/[,\s]+(\d{5}(?:-\d{4})?)\s*$/);
+      if (zipMatch) {
+        zipCode = zipMatch[1];
+        remaining = remaining.slice(0, zipMatch.index!).trim();
+      }
+    }
   }
   
   // Remove trailing commas and whitespace
