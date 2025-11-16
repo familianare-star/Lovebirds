@@ -52,6 +52,12 @@ The frontend uses React with TypeScript, Vite, and shadcn/ui components built on
 - **Redemption System**: Unique redemption codes (LB-XXXXXX) and QR codes generated for package purchases, integrated with Stripe webhooks and email confirmations.
 - **Branded Member Checklist**: Interactive, shareable checklist system for purchased packages, tracking activity completion.
 - **Gift Shop**: Curated romantic gifts with admin CRUD interface and public storefront.
+- **Social Media Sharing Campaign** (Nov 2024): Comprehensive Instagram marketing campaign encouraging users and partners to share date night photos with @LovebirdsAgency and #LovebirdsDateNight
+  - **Email Integration**: Social sharing CTAs in all transactional emails (activity purchases, package confirmations, package checklists, collection sharing, partner welcome/approval emails)
+  - **Frontend CTAs**: Branded cards on checklist pages and collection detail pages with Instagram icon, badges, and professional messaging
+  - **Dual Messaging Strategy**: User-facing emails emphasize community/inspiration/being featured; partner-facing emails emphasize business awareness/traffic benefits
+  - **Consistent Branding**: All touchpoints use @LovebirdsAgency tag and #LovebirdsDateNight hashtag for unified social proof and brand building
+  - **Professional Design**: Email templates use inline styles with gradient backgrounds; frontend cards follow shadcn/ui patterns with proper spacing and typography
 - **Activity Collections**: Users can create shareable collections of activities. Free activities are immediately accessible, while paid activities can be purchased individually by recipients with **automatic revenue sharing** (when partner has Stripe Connect enabled) or manual payouts (when not enabled). 
   - **Individual Activity Purchase Flow** (Nov 2024): POST /api/activities/:id/checkout creates Stripe checkout sessions with automatic Stripe Connect revenue splitting
     - **With Stripe Connect**: When business has `useAutomaticSplit: true`, `stripeAccountId` set, and `stripeAccountStatus: 'active'`, payment automatically splits via Stripe (90% → Partner Stripe account instantly, 10% → Platform as application fee)

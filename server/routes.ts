@@ -1966,6 +1966,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
                       </ol>
                     </div>
                     
+                    <div style="background: linear-gradient(135deg, #f8f9fa 0%, #fff 100%); border-left: 4px solid #E91E63; padding: 20px; border-radius: 8px; margin: 20px 0;">
+                      <h3 style="color: #E91E63; margin-top: 0;">Help Us Spread the Love!</h3>
+                      <p style="color: #666; margin: 0;">
+                        Encourage your customers to share their date night experiences on Instagram! Ask them to tag <strong>@LovebirdsAgency</strong> with <strong>#LovebirdsDateNight</strong> - it helps build awareness for your business and the Lovebirds platform. Featured photos could bring more couples to your door!
+                      </p>
+                    </div>
+                    
                     <p style="color: #666; font-size: 14px; margin-top: 30px;">
                       Questions? Contact us at connect@lovebirds.agency
                     </p>
@@ -2053,6 +2060,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
                       <p style="color: #666; font-size: 14px;">
                         Show this code at the business location to redeem your package. 
                         You can also find this code in your purchase history on Lovebirds.
+                      </p>
+                    </div>
+                    
+                    <div style="background: linear-gradient(135deg, #f8f9fa 0%, #fff 100%); border-left: 4px solid #E91E63; padding: 20px; border-radius: 8px; margin: 20px 0;">
+                      <h3 style="color: #E91E63; margin-top: 0;">Share Your Date Night Memories!</h3>
+                      <p style="color: #666; margin: 0;">
+                        We'd love to see you enjoying your date night adventures! Share your photos on Instagram and tag <strong>@LovebirdsAgency</strong> with <strong>#LovebirdsDateNight</strong> to inspire other couples. Your special moments could be featured on our page!
                       </p>
                     </div>
                     
