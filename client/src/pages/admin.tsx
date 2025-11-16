@@ -850,6 +850,7 @@ export default function Admin() {
     description: "",
     categoryId: "",
     location: "",
+    website: "",
     latitude: undefined as number | undefined,
     longitude: undefined as number | undefined,
     imageUrl: "",
@@ -914,6 +915,7 @@ export default function Admin() {
       description: "",
       categoryId: "",
       location: "",
+      website: "",
       latitude: undefined,
       longitude: undefined,
       imageUrl: "",
@@ -1603,6 +1605,7 @@ export default function Admin() {
       description: activity.description,
       categoryId: activity.categoryId,
       location: activity.location,
+      website: activity.website || "",
       latitude: activity.latitude ?? undefined,
       longitude: activity.longitude ?? undefined,
       imageUrl: activity.imageUrl || "",
@@ -3136,6 +3139,17 @@ export default function Admin() {
                       required
                       data-testid="input-activity-location"
                       placeholder="e.g., Downtown Seattle, WA"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="activity-website">Website (Optional)</Label>
+                    <Input
+                      id="activity-website"
+                      type="url"
+                      value={activityForm.website}
+                      onChange={(e) => setActivityForm({ ...activityForm, website: e.target.value })}
+                      data-testid="input-activity-website"
+                      placeholder="https://www.example.com"
                     />
                   </div>
                   <div>

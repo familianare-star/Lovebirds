@@ -1120,6 +1120,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.patch('/api/admin/activities/:id', isAuthenticated, isAdmin, async (req, res) => {
     try {
+      console.log('[PATCH /api/admin/activities/:id] Request body:', JSON.stringify(req.body, null, 2));
       const data = insertActivitySchema.parse(req.body);
       const activity = await storage.updateActivity(req.params.id, data);
       if (!activity) {
@@ -1128,6 +1129,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(activity);
     } catch (error) {
       console.error("Error updating activity:", error);
+      if (error instanceof z.ZodError) {
+        console.error("Zod validation errors:", error.errors);
+        return res.status(400).json({ message: "Invalid activity data", errors: error.errors });
+      }
       if (error instanceof Error && error.message.includes('validation')) {
         return res.status(400).json({ message: "Invalid activity data" });
       }
