@@ -738,6 +738,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Public endpoint for fetching tip preset amounts
+  app.get('/api/tip-settings', async (req, res) => {
+    try {
+      const settings = await storage.getTipSettings();
+      if (!settings) {
+        return res.status(404).json({ message: "Tip settings not found" });
+      }
+      res.json(settings);
+    } catch (error) {
+      console.error("Error fetching tip settings:", error);
+      res.status(500).json({ message: "Failed to fetch tip settings" });
+    }
+  });
+
   // Collection tip checkout endpoint
   app.post('/api/collections/:id/tip', async (req, res) => {
     try {
@@ -1047,6 +1061,39 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting category:", error);
       res.status(500).json({ message: "Failed to delete category" });
+    }
+  });
+
+  app.get('/api/admin/tip-settings', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const settings = await storage.getTipSettings();
+      if (!settings) {
+        return res.status(404).json({ message: "Tip settings not found" });
+      }
+      res.json(settings);
+    } catch (error) {
+      console.error("Error fetching tip settings:", error);
+      res.status(500).json({ message: "Failed to fetch tip settings" });
+    }
+  });
+
+  app.patch('/api/admin/tip-settings/:id', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const data = z.object({
+        presetAmountsCents: z.array(z.number().int().positive()).min(1).max(5)
+      }).parse(req.body);
+      
+      const updated = await storage.updateTipSettings(req.params.id, data);
+      if (!updated) {
+        return res.status(404).json({ message: "Tip settings not found" });
+      }
+      res.json(updated);
+    } catch (error) {
+      console.error("Error updating tip settings:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid tip settings data", errors: error.errors });
+      }
+      res.status(500).json({ message: "Failed to update tip settings" });
     }
   });
 
