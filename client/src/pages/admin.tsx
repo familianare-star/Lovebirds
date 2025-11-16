@@ -1565,10 +1565,10 @@ export default function Admin() {
   const handleActivitySubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
-    // Convert featuredUntil string to Date if provided
+    // Convert featuredUntil string to ISO string if provided
     const data = {
       ...activityForm,
-      featuredUntil: activityForm.featuredUntil ? new Date(activityForm.featuredUntil) : null,
+      featuredUntil: activityForm.featuredUntil ? new Date(activityForm.featuredUntil).toISOString() : null,
     };
     
     if (editingActivity) {
@@ -1680,7 +1680,7 @@ export default function Admin() {
       ...packageForm,
       activityIds: Array.from(selectedActivities),
       price: packageForm.price ? Math.round(packageForm.price * 100) : 0,
-      featuredUntil: packageForm.featuredUntil ? new Date(packageForm.featuredUntil) : null,
+      featuredUntil: packageForm.featuredUntil ? new Date(packageForm.featuredUntil).toISOString() : null,
     };
     if (editingPackage) {
       updatePackageMutation.mutate({ id: editingPackage.id, data });
@@ -3174,8 +3174,10 @@ export default function Admin() {
                                 size="sm"
                                 className="absolute top-1 right-1 bg-background/80 hover:bg-background h-6 w-6 p-0"
                                 onClick={() => {
-                                  const newImages = activityForm.imageUrls.filter((_, i) => i !== index);
-                                  setActivityForm({ ...activityForm, imageUrls: newImages });
+                                  setActivityForm(prev => ({
+                                    ...prev,
+                                    imageUrls: prev.imageUrls.filter((_, i) => i !== index)
+                                  }));
                                 }}
                               >
                                 <Trash2 className="w-3 h-3" />
@@ -3223,10 +3225,10 @@ export default function Admin() {
                             }
                             
                             if (newImagePaths.length > 0) {
-                              setActivityForm({ 
-                                ...activityForm, 
-                                imageUrls: [...activityForm.imageUrls, ...newImagePaths].slice(0, 7)
-                              });
+                              setActivityForm(prev => ({ 
+                                ...prev, 
+                                imageUrls: [...prev.imageUrls, ...newImagePaths].slice(0, 7)
+                              }));
                               toast({ 
                                 title: "Success", 
                                 description: `${newImagePaths.length} image(s) uploaded successfully` 
