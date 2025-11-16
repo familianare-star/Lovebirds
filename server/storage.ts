@@ -7,6 +7,7 @@ import {
   packageFavorites,
   wishlists,
   activityCollections,
+  collectionTips,
   reviews,
   packages,
   purchases,
@@ -52,6 +53,8 @@ import {
   type InsertWishlist,
   type ActivityCollection,
   type InsertActivityCollection,
+  type CollectionTip,
+  type InsertCollectionTip,
   type Review,
   type InsertReview,
   type ReviewWithUser,
@@ -187,6 +190,13 @@ export interface IStorage {
   getActivityCollectionByShareToken(shareToken: string): Promise<ActivityCollection | undefined>;
   createActivityCollection(collection: InsertActivityCollection): Promise<ActivityCollection>;
   deleteActivityCollection(id: string): Promise<void>;
+  
+  // Collection Tip operations
+  getCollectionTipsByCollectionId(collectionId: string): Promise<CollectionTip[]>;
+  getCollectionTip(id: string): Promise<CollectionTip | undefined>;
+  getCollectionTipByCheckoutSession(sessionId: string): Promise<CollectionTip | undefined>;
+  createCollectionTip(tip: InsertCollectionTip): Promise<CollectionTip>;
+  updateCollectionTipStatus(id: string, status: string, paymentIntentId?: string): Promise<CollectionTip | undefined>;
   
   // Review operations
   getReviewsByActivityId(activityId: string): Promise<ReviewWithUser[]>;
@@ -999,6 +1009,46 @@ export class DatabaseStorage implements IStorage {
 
   async deleteActivityCollection(id: string): Promise<void> {
     await db.delete(activityCollections).where(eq(activityCollections.id, id));
+  }
+
+  // Collection Tip operations
+  async getCollectionTipsByCollectionId(collectionId: string): Promise<CollectionTip[]> {
+    return await db
+      .select()
+      .from(collectionTips)
+      .where(eq(collectionTips.collectionId, collectionId))
+      .orderBy(collectionTips.createdAt);
+  }
+
+  async getCollectionTip(id: string): Promise<CollectionTip | undefined> {
+    const [tip] = await db.select().from(collectionTips).where(eq(collectionTips.id, id));
+    return tip;
+  }
+
+  async getCollectionTipByCheckoutSession(sessionId: string): Promise<CollectionTip | undefined> {
+    const [tip] = await db
+      .select()
+      .from(collectionTips)
+      .where(eq(collectionTips.stripeCheckoutSessionId, sessionId));
+    return tip;
+  }
+
+  async createCollectionTip(tip: InsertCollectionTip): Promise<CollectionTip> {
+    const [newTip] = await db.insert(collectionTips).values(tip).returning();
+    return newTip;
+  }
+
+  async updateCollectionTipStatus(id: string, status: string, paymentIntentId?: string): Promise<CollectionTip | undefined> {
+    const updateData: any = { status };
+    if (paymentIntentId) {
+      updateData.stripePaymentIntentId = paymentIntentId;
+    }
+    const [updated] = await db
+      .update(collectionTips)
+      .set(updateData)
+      .where(eq(collectionTips.id, id))
+      .returning();
+    return updated;
   }
 
   // Review operations
