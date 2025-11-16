@@ -48,6 +48,7 @@ import { formatDistanceToNow } from "date-fns";
 import { ObjectUploader } from "@/components/ObjectUploader";
 import type { UploadResult } from "@uppy/core";
 import { AIInsights, ContentModerator, DescriptionEnhancer } from "@/components/admin-ai-features";
+import { TipSettingsAdmin } from "@/components/tip-settings-admin";
 import { FEATURE_FLAGS } from "@shared/featureFlags";
 
 function PartnerDetailsSection({ partnerId, isExpanded }: { partnerId: string; isExpanded: boolean }) {
@@ -1920,6 +1921,13 @@ export default function Admin() {
               >
                 Members
               </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => document.getElementById('settings-section')?.scrollIntoView({ behavior: 'smooth' })}
+              >
+                Settings
+              </Button>
             </div>
           </ScrollArea>
         </div>
@@ -3665,6 +3673,15 @@ export default function Admin() {
             </div>
           )}
           </div>
+        </div>
+
+        {/* Settings Section */}
+        <div id="settings-section" className="mt-12">
+          <div className="flex items-center gap-2 mb-6">
+            <h2 className="font-serif text-2xl font-semibold">Settings</h2>
+          </div>
+          
+          <TipSettingsAdmin />
         </div>
       </main>
 

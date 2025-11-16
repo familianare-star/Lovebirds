@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Heart, DollarSign } from "lucide-react";
@@ -16,12 +16,23 @@ interface TipModalProps {
   onComplete: () => void;
 }
 
+interface TipSettings {
+  id: string;
+  presetAmountsCents: number[];
+  updatedAt: string;
+}
+
 export function TipModal({ open, onOpenChange, collectionId, collectionName, onComplete }: TipModalProps) {
   const [selectedAmount, setSelectedAmount] = useState<number | null>(null);
   const [customAmount, setCustomAmount] = useState("");
   const { toast } = useToast();
 
-  const presetAmounts = [500, 1000, 2000]; // $5, $10, $20 in cents
+  const { data: tipSettings } = useQuery<TipSettings>({
+    queryKey: ["/api/tip-settings"],
+    staleTime: 1000 * 60 * 5, // Cache for 5 minutes
+  });
+
+  const presetAmounts = tipSettings?.presetAmountsCents || [500, 1000, 2000]; // Fallback to default values
 
   const tipMutation = useMutation({
     mutationFn: async (amountCents: number) => {
