@@ -8,13 +8,17 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
-### Structured Address Fields Implementation (Nov 2024)
-- **Schema Enhancement**: Added structured address fields to activities table (street, city, state, zip_code) - all nullable for backwards compatibility
-- **Form Improvement**: Admin activity form now uses 4-field address input (Street optional, City/State required, ZIP optional) instead of single location field
+### Structured Address Fields Implementation (Nov 2024) - PRODUCTION READY ✅
+- **Schema Enhancement**: Added structured address fields to activities table (street, city, state, zip_code) with nullable location field that auto-computes from components
+- **Database Migration**: Updated location column to be nullable via ALTER TABLE for backwards compatibility
+- **Form Improvement**: Admin activity form uses 4-field address input (Street optional, City/State required, ZIP optional) with all fields having proper data-testid attributes
 - **Auto-Computation**: Storage layer automatically computes display location field from structured components (e.g., "123 Main St, Cincinnati, OH 45202")
-- **Geocoding Enhancement**: Geocoding now uses structured fields directly for more reliable results (street + city + state + ZIP, fallback to city + state)
-- **Data Migration**: Successfully migrated 345/360 (96%) existing activities from free-form location strings to structured fields using right-to-left parsing algorithm
+- **Geocoding Enhancement**: Geocoding uses structured fields directly for reliable results (street + city + state + ZIP, fallback to city + state)
+- **Route Normalization**: POST and PATCH routes normalize empty strings to undefined for optional fields, auto-convert state to uppercase with null-safe guard, preventing empty inputs from nulling existing data
+- **Data Migration**: Successfully migrated 350/360 (97.2%) existing activities from free-form location strings to structured fields using right-to-left state code parsing algorithm
 - **Image Upload Fix**: Fixed critical form bug where image uploads erased other form data by using functional setState to prevent stale closure issues
+- **Validation**: Zod validation properly returns 400 errors for invalid data (missing city/state), prevents runtime TypeErrors through defensive programming
+- **Seed Data**: Removed seed activity creation to prevent corrupting real data with static defaults
 
 ## System Architecture
 
