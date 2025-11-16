@@ -130,7 +130,7 @@ export const activities = pgTable("activities", {
   timeOfDay: varchar("time_of_day", { length: 20 }),
   duration: varchar("duration", { length: 20 }),
   featured: boolean("featured").default(false).notNull(),
-  featuredUntil: timestamp("featured_until"), // When featured status expires
+  featuredUntil: timestamp("featured_until", { mode: 'string' }), // When featured status expires
   isPaid: boolean("is_paid").default(false).notNull(), // Whether activity requires payment
   price: integer("price"), // Price in cents (null if free/isPaid=false)
   businessEntityId: varchar("business_entity_id").references(() => businessEntities.id, { onDelete: 'set null' }), // Business that owns/provides this activity
@@ -373,7 +373,7 @@ export const packages = pgTable("packages", {
   activityIds: text("activity_ids").array().notNull(), // Array of activity IDs included in the package
   isActive: boolean("is_active").default(true).notNull(),
   featured: boolean("featured").default(false).notNull(),
-  featuredUntil: timestamp("featured_until"), // When featured status expires
+  featuredUntil: timestamp("featured_until", { mode: 'string' }), // When featured status expires
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
