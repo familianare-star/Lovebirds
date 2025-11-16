@@ -2424,6 +2424,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
                     <p style="margin-top: 30px;">If you have any questions or need assistance getting started, please don't hesitate to reach out.</p>
                     
+                    <div class="info-box" style="background: linear-gradient(135deg, #f8f9fa 0%, #fff 100%); border-left: 4px solid #ec4899;">
+                      <strong style="color: #ec4899; font-size: 16px;">Help Us Spread the Love!</strong>
+                      <p style="margin: 10px 0 0 0;">Encourage your customers to share their date night experiences on Instagram! Ask them to tag <strong>@LovebirdsAgency</strong> with <strong>#LovebirdsDateNight</strong> - it helps build awareness for your business and the Lovebirds platform. Featured photos could bring more couples to your door!</p>
+                    </div>
+                    
                     <p style="color: #1f2937; font-weight: 600;">Welcome to the Lovebirds family!</p>
                   </div>
                   <div class="footer">
@@ -2688,6 +2693,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
                   </ul>
 
                   <p style="margin-top: 30px;">If you have any questions or need assistance getting started, please don't hesitate to reach out.</p>
+                  
+                  <div class="info-box" style="background: linear-gradient(135deg, #f8f9fa 0%, #fff 100%); border-left: 4px solid #ec4899;">
+                    <strong style="color: #ec4899; font-size: 16px;">Help Us Spread the Love!</strong>
+                    <p style="margin: 10px 0 0 0;">Encourage your customers to share their date night experiences on Instagram! Ask them to tag <strong>@LovebirdsAgency</strong> with <strong>#LovebirdsDateNight</strong> - it helps build awareness for your business and the Lovebirds platform. Featured photos could bring more couples to your door!</p>
+                  </div>
                   
                   <p style="color: #1f2937; font-weight: 600;">Welcome to the Lovebirds family!</p>
                 </div>
