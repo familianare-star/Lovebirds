@@ -248,6 +248,26 @@ export const insertCollectionTipSchema = createInsertSchema(collectionTips).omit
 export type InsertCollectionTip = z.infer<typeof insertCollectionTipSchema>;
 export type CollectionTip = typeof collectionTips.$inferSelect;
 
+// Tip Settings - platform configuration for tip preset amounts
+export const tipSettings = pgTable("tip_settings", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  presetAmountsCents: integer("preset_amounts_cents").array().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertTipSettingsSchema = createInsertSchema(tipSettings).omit({
+  id: true,
+  updatedAt: true,
+});
+
+export const updateTipSettingsSchema = z.object({
+  presetAmountsCents: z.array(z.number().int().positive()).min(1).max(5),
+});
+
+export type InsertTipSettings = z.infer<typeof insertTipSettingsSchema>;
+export type UpdateTipSettings = z.infer<typeof updateTipSettingsSchema>;
+export type TipSettings = typeof tipSettings.$inferSelect;
+
 // Relations for Drizzle ORM
 export const categoriesRelations = relations(categories, ({ many }) => ({
   activities: many(activities),

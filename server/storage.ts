@@ -8,6 +8,7 @@ import {
   wishlists,
   activityCollections,
   collectionTips,
+  tipSettings,
   reviews,
   packages,
   purchases,
@@ -55,6 +56,9 @@ import {
   type InsertActivityCollection,
   type CollectionTip,
   type InsertCollectionTip,
+  type TipSettings,
+  type InsertTipSettings,
+  type UpdateTipSettings,
   type Review,
   type InsertReview,
   type ReviewWithUser,
@@ -197,6 +201,11 @@ export interface IStorage {
   getCollectionTipByCheckoutSession(sessionId: string): Promise<CollectionTip | undefined>;
   createCollectionTip(tip: InsertCollectionTip): Promise<CollectionTip>;
   updateCollectionTipStatus(id: string, status: string, paymentIntentId?: string): Promise<CollectionTip | undefined>;
+  
+  // Tip Settings operations
+  getTipSettings(): Promise<TipSettings | undefined>;
+  createTipSettings(settings: InsertTipSettings): Promise<TipSettings>;
+  updateTipSettings(id: string, settings: UpdateTipSettings): Promise<TipSettings | undefined>;
   
   // Review operations
   getReviewsByActivityId(activityId: string): Promise<ReviewWithUser[]>;
@@ -1047,6 +1056,26 @@ export class DatabaseStorage implements IStorage {
       .update(collectionTips)
       .set(updateData)
       .where(eq(collectionTips.id, id))
+      .returning();
+    return updated;
+  }
+
+  // Tip Settings operations
+  async getTipSettings(): Promise<TipSettings | undefined> {
+    const [settings] = await db.select().from(tipSettings).limit(1);
+    return settings;
+  }
+
+  async createTipSettings(settings: InsertTipSettings): Promise<TipSettings> {
+    const [newSettings] = await db.insert(tipSettings).values(settings).returning();
+    return newSettings;
+  }
+
+  async updateTipSettings(id: string, settings: UpdateTipSettings): Promise<TipSettings | undefined> {
+    const [updated] = await db
+      .update(tipSettings)
+      .set({ presetAmountsCents: settings.presetAmountsCents, updatedAt: new Date() })
+      .where(eq(tipSettings.id, id))
       .returning();
     return updated;
   }
