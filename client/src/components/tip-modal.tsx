@@ -109,7 +109,7 @@ export function TipModal({ open, onOpenChange, collectionId, collectionName, onC
                   className="h-12"
                   data-testid={`button-tip-${amount / 100}`}
                 >
-                  ${(amount / 100).toFixed(0)}
+                  ${(amount / 100).toFixed(2)}
                 </Button>
               ))}
             </div>
