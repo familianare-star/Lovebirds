@@ -8,6 +8,7 @@ import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Heart, Mail, Share2 } from "lucide-react";
+import { TipModal } from "./tip-modal";
 
 interface CreateCollectionDialogProps {
   selectedActivityIds: string[];
@@ -20,6 +21,8 @@ export function CreateCollectionDialog({ selectedActivityIds, onSuccess, trigger
   const [name, setName] = useState("");
   const [message, setMessage] = useState("");
   const [recipientEmail, setRecipientEmail] = useState("");
+  const [showTipModal, setShowTipModal] = useState(false);
+  const [createdCollection, setCreatedCollection] = useState<{ id: string; name: string } | null>(null);
   const { toast } = useToast();
 
   const createMutation = useMutation({
@@ -39,13 +42,8 @@ export function CreateCollectionDialog({ selectedActivityIds, onSuccess, trigger
         try {
           console.log('[CREATE DIALOG] Attempting to send email for collection:', collection.id);
           console.log('[CREATE DIALOG] Recipient email:', recipientEmail);
-          const emailResult = await apiRequest('POST', `/api/collections/${collection.id}/send-email`, {
+          await apiRequest('POST', `/api/collections/${collection.id}/send-email`, {
             recipientEmail,
-          });
-          console.log('[CREATE DIALOG] Email send result:', emailResult);
-          toast({
-            title: "Collection created and sent!",
-            description: `Your collection has been sent to ${recipientEmail}`,
           });
         } catch (error: any) {
           console.error('[CREATE DIALOG] Email send failed:', error);
@@ -54,24 +52,13 @@ export function CreateCollectionDialog({ selectedActivityIds, onSuccess, trigger
             response: error?.response,
             status: error?.status,
           });
-          toast({
-            title: "Collection created",
-            description: `Collection created but email failed to send: ${error?.message || 'Unknown error'}. You can resend from your collections.`,
-            variant: "destructive",
-          });
         }
-      } else {
-        toast({
-          title: "Collection created!",
-          description: "Your date night collection has been created successfully.",
-        });
       }
       
+      // Close the create dialog and show tip modal
       setOpen(false);
-      setName("");
-      setMessage("");
-      setRecipientEmail("");
-      onSuccess?.();
+      setCreatedCollection({ id: collection.id, name: collection.name });
+      setShowTipModal(true);
     },
     onError: () => {
       toast({
@@ -93,6 +80,28 @@ export function CreateCollectionDialog({ selectedActivityIds, onSuccess, trigger
       return;
     }
     createMutation.mutate();
+  };
+
+  const handleTipComplete = () => {
+    const emailSent = recipientEmail !== "";
+    
+    if (emailSent) {
+      toast({
+        title: "Collection created and sent!",
+        description: `Your collection has been sent to ${recipientEmail}`,
+      });
+    } else {
+      toast({
+        title: "Collection created!",
+        description: "Your date night collection has been created successfully.",
+      });
+    }
+    
+    setName("");
+    setMessage("");
+    setRecipientEmail("");
+    setCreatedCollection(null);
+    onSuccess?.();
   };
 
   return (
@@ -185,6 +194,16 @@ export function CreateCollectionDialog({ selectedActivityIds, onSuccess, trigger
           </div>
         </form>
       </DialogContent>
+
+      {createdCollection && (
+        <TipModal
+          open={showTipModal}
+          onOpenChange={setShowTipModal}
+          collectionId={createdCollection.id}
+          collectionName={createdCollection.name}
+          onComplete={handleTipComplete}
+        />
+      )}
     </Dialog>
   );
 }
