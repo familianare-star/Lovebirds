@@ -1120,7 +1120,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.patch('/api/admin/activities/:id', isAuthenticated, isAdmin, async (req, res) => {
     try {
-      console.log('[PATCH /api/admin/activities/:id] Request body:', JSON.stringify(req.body, null, 2));
       const data = insertActivitySchema.parse(req.body);
       const activity = await storage.updateActivity(req.params.id, data);
       if (!activity) {

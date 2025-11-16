@@ -123,6 +123,7 @@ export const activities = pgTable("activities", {
   location: varchar("location", { length: 200 }).notNull(),
   latitude: doublePrecision("latitude"),
   longitude: doublePrecision("longitude"),
+  website: varchar("website", { length: 500 }), // Optional website URL for the activity/venue
   imageUrl: varchar("image_url", { length: 500 }),
   imageUrls: text("image_urls").array(),
   priceRange: varchar("price_range", { length: 20 }),
