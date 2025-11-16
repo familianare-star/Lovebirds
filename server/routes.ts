@@ -1855,6 +1855,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
                           <p style="margin: 0; font-size: 12px; opacity: 0.9;">Present this code when you arrive</p>
                         </div>
                         <p style="color: #666; line-height: 1.6; margin-top: 20px;">Have a wonderful date night!</p>
+                        
+                        <div style="background: linear-gradient(135deg, #f8f9fa 0%, #fff 100%); border-left: 4px solid #E91E63; border-radius: 8px; padding: 20px; margin: 25px 0;">
+                          <h3 style="color: #E91E63; font-size: 16px; margin-top: 0; margin-bottom: 10px;">Share Your Date Night Memories!</h3>
+                          <p style="color: #666; line-height: 1.6; margin: 0; font-size: 14px;">
+                            We'd love to see you enjoying your date experience! Share your photos on Instagram and tag <strong>@LovebirdsAgency</strong> with <strong>#LovebirdsDateNight</strong> to inspire other couples. Your special moments could be featured on our page!
+                          </p>
+                        </div>
                       </div>
                       <div style="text-align: center; margin-top: 30px; color: #999; font-size: 12px;">
                         <p>© ${new Date().getFullYear()} Lovebirds. All rights reserved.</p>
