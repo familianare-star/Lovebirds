@@ -228,6 +228,26 @@ export const insertActivityCollectionSchema = createInsertSchema(activityCollect
 export type InsertActivityCollection = z.infer<typeof insertActivityCollectionSchema>;
 export type ActivityCollection = typeof activityCollections.$inferSelect;
 
+// Collection Tips - tips given for collections to support the platform
+export const collectionTips = pgTable("collection_tips", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  collectionId: varchar("collection_id").notNull().references(() => activityCollections.id, { onDelete: 'cascade' }),
+  tippingUserId: varchar("tipping_user_id").references(() => users.id, { onDelete: 'set null' }),
+  amountCents: integer("amount_cents").notNull(),
+  stripePaymentIntentId: varchar("stripe_payment_intent_id"),
+  stripeCheckoutSessionId: varchar("stripe_checkout_session_id"),
+  status: varchar("status", { length: 50 }).notNull().default('pending'),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertCollectionTipSchema = createInsertSchema(collectionTips).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertCollectionTip = z.infer<typeof insertCollectionTipSchema>;
+export type CollectionTip = typeof collectionTips.$inferSelect;
+
 // Relations for Drizzle ORM
 export const categoriesRelations = relations(categories, ({ many }) => ({
   activities: many(activities),
