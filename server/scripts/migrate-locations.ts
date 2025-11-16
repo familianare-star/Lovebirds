@@ -105,7 +105,12 @@ async function migrateLocations() {
       continue;
     }
     
-    // Parse location field
+    // Parse location field (skip if null)
+    if (!activity.location) {
+      console.log(`⚠ Skipping "${activity.title}" - no location data`);
+      skipped++;
+      continue;
+    }
     const parsed = parseLocation(activity.location);
     
     if (!parsed.city && !parsed.state) {
