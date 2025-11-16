@@ -130,6 +130,7 @@ import {
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, like, sql, isNull } from "drizzle-orm";
+import { geocodeLocation } from "./utils/geocoding";
 
 export interface IStorage {
   // User operations (IMPORTANT: mandatory for Replit Auth)
@@ -721,14 +722,34 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createActivity(activity: InsertActivity): Promise<Activity> {
-    const [newActivity] = await db.insert(activities).values(activity).returning();
+    // Auto-geocode if coordinates are missing
+    let activityData = { ...activity };
+    if ((!activityData.latitude || !activityData.longitude) && activityData.location) {
+      const geocoded = await geocodeLocation(activityData.location);
+      if (geocoded) {
+        activityData.latitude = geocoded.latitude;
+        activityData.longitude = geocoded.longitude;
+      }
+    }
+    
+    const [newActivity] = await db.insert(activities).values(activityData).returning();
     return newActivity;
   }
 
   async updateActivity(id: string, activityData: InsertActivity): Promise<Activity | undefined> {
+    // Auto-geocode if coordinates are missing
+    let dataToUpdate = { ...activityData };
+    if ((!dataToUpdate.latitude || !dataToUpdate.longitude) && dataToUpdate.location) {
+      const geocoded = await geocodeLocation(dataToUpdate.location);
+      if (geocoded) {
+        dataToUpdate.latitude = geocoded.latitude;
+        dataToUpdate.longitude = geocoded.longitude;
+      }
+    }
+    
     const [updated] = await db
       .update(activities)
-      .set({ ...activityData, updatedAt: new Date() })
+      .set({ ...dataToUpdate, updatedAt: new Date() })
       .where(eq(activities.id, id))
       .returning();
     return updated;
@@ -910,6 +931,7 @@ export class DatabaseStorage implements IStorage {
           location: activities.location,
           latitude: activities.latitude,
           longitude: activities.longitude,
+          website: activities.website,
           imageUrl: activities.imageUrl,
           imageUrls: activities.imageUrls,
           priceRange: activities.priceRange,
