@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
-import { Heart, MapPin, Clock, DollarSign, Sun, MessageCircle, ShoppingCart, Gift, Sparkles } from "lucide-react";
+import { Heart, MapPin, Clock, DollarSign, Sun, MessageCircle, ShoppingCart, Gift, Sparkles, Instagram } from "lucide-react";
 import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -348,6 +348,22 @@ export default function Collection() {
               <Button asChild data-testid="button-browse-activities">
                 <a href="/">Browse Activities</a>
               </Button>
+            </CardContent>
+          </Card>
+        </div>
+
+        <div className="mt-6 text-center">
+          <Card className="border-primary/20">
+            <CardContent className="py-8">
+              <Instagram className="w-12 h-12 text-primary mx-auto mb-3" />
+              <h3 className="text-xl font-semibold mb-2">Share Your Date Night Memories!</h3>
+              <p className="text-muted-foreground mb-4 max-w-2xl mx-auto">
+                We'd love to see you enjoying your date night adventures! Share your photos on Instagram and tag <strong>@LovebirdsAgency</strong> with <strong>#LovebirdsDateNight</strong> to inspire other couples. Your special moments could be featured on our page!
+              </p>
+              <div className="flex flex-wrap gap-2 justify-center">
+                <Badge variant="secondary" className="text-sm">@LovebirdsAgency</Badge>
+                <Badge variant="secondary" className="text-sm">#LovebirdsDateNight</Badge>
+              </div>
             </CardContent>
           </Card>
         </div>
