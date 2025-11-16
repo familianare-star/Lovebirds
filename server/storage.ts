@@ -725,10 +725,14 @@ export class DatabaseStorage implements IStorage {
     // Auto-geocode if coordinates are missing
     let activityData = { ...activity };
     if ((!activityData.latitude || !activityData.longitude) && activityData.location) {
+      console.log('[GEOCODING] Attempting to geocode activity:', activityData.title, 'at location:', activityData.location);
       const geocoded = await geocodeLocation(activityData.location);
       if (geocoded) {
+        console.log('[GEOCODING] ✅ Successfully geocoded:', geocoded);
         activityData.latitude = geocoded.latitude;
         activityData.longitude = geocoded.longitude;
+      } else {
+        console.log('[GEOCODING] ❌ Failed to geocode location:', activityData.location);
       }
     }
     
