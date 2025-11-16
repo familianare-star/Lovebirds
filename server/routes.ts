@@ -687,6 +687,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
                     💡 Want to create your own date night collection? Visit <a href="https://lovebirds.agency" style="color: #E91E63;">Lovebirds</a> to get started!
                   </p>
                 </div>
+                
+                <div style="background: linear-gradient(135deg, #f8f9fa 0%, #fff 100%); border-left: 4px solid #E91E63; border-radius: 8px; padding: 20px; margin-top: 25px;">
+                  <h3 style="color: #E91E63; font-size: 16px; margin-top: 0; margin-bottom: 10px;">Share Your Date Night Memories!</h3>
+                  <p style="color: #666; line-height: 1.6; margin: 0; font-size: 14px;">
+                    Enjoying these date ideas? We'd love to see your photos! Share on Instagram and tag <strong>@LovebirdsAgency</strong> with <strong>#LovebirdsDateNight</strong> to inspire other couples. Your special moments could be featured on our page!
+                  </p>
+                </div>
               </div>
 
               <div style="text-align: center; margin-top: 30px; color: #999; font-size: 12px;">
@@ -1661,6 +1668,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
                 <div style="background: #FFF3F8; border-left: 4px solid #E91E63; padding: 15px; border-radius: 4px; margin-top: 25px;">
                   <p style="margin: 0; color: #333; font-size: 14px;">
                     <strong>💡 Pro Tip:</strong> Bookmark your checklist page to track your progress and check off activities as you complete them together!
+                  </p>
+                </div>
+                
+                <div style="background: linear-gradient(135deg, #f8f9fa 0%, #fff 100%); border-left: 4px solid #E91E63; border-radius: 8px; padding: 20px; margin-top: 25px;">
+                  <h3 style="color: #E91E63; font-size: 16px; margin-top: 0; margin-bottom: 10px;">Share Your Date Night Memories!</h3>
+                  <p style="color: #666; line-height: 1.6; margin: 0; font-size: 14px;">
+                    We'd love to see you enjoying your date night adventures! Share your photos on Instagram and tag <strong>@LovebirdsAgency</strong> with <strong>#LovebirdsDateNight</strong> to inspire other couples. Your special moments could be featured on our page!
                   </p>
                 </div>
               </div>
