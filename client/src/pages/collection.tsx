@@ -258,18 +258,13 @@ export default function Collection() {
                     />
                   )}
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-start justify-between gap-2 mb-2">
-                      <div className="flex-1">
-                        <h3 className="font-semibold text-lg">{activity.title}</h3>
-                        {activity.isPaid && (
-                          <Badge variant="outline" className="mt-1 border-primary text-primary">
-                            Requires Purchase
-                          </Badge>
-                        )}
-                      </div>
-                      <Badge variant="secondary" className="flex-shrink-0">
-                        {activity.category.icon} {activity.category.name}
-                      </Badge>
+                    <div className="mb-2">
+                      <h3 className="font-semibold text-lg">{activity.title}</h3>
+                      {activity.isPaid && (
+                        <Badge variant="outline" className="mt-1 border-primary text-primary">
+                          Requires Purchase
+                        </Badge>
+                      )}
                     </div>
                     <p className="text-muted-foreground text-sm mb-3 line-clamp-2">
                       {activity.description}
