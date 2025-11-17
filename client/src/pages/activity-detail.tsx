@@ -318,6 +318,16 @@ export default function ActivityDetail() {
             </div>
           );
         })()}
+
+        {/* Google Attribution for current image */}
+        {activity.imageAttributions && activity.imageAttributions[currentImageIndex] && (
+          <div className="absolute bottom-2 right-2 bg-background/90 backdrop-blur-sm px-3 py-2 rounded text-xs max-w-xs z-10">
+            <span 
+              className="text-muted-foreground line-clamp-1" 
+              dangerouslySetInnerHTML={{ __html: activity.imageAttributions[currentImageIndex] }} 
+            />
+          </div>
+        )}
         
         {/* Overlay with buttons */}
         <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-transparent to-transparent">
