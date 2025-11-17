@@ -1419,7 +1419,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
       });
     } catch (error) {
       console.error('[BATCH SYNC] Error:', error);
-      res.status(500).json({ message: "Failed to start batch sync" });
+      res.status(500).json({ 
+        success: false,
+        message: "Failed to start batch sync",
+        results: {
+          total: 0,
+          processed: 0,
+          synced: 0,
+          failed: 0,
+          notFound: 0,
+          skipped: 0,
+          results: [],
+        }
+      });
     }
   });
 
