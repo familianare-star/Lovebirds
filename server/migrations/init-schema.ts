@@ -7,10 +7,15 @@ import fs from 'fs';
 const execAsync = promisify(exec);
 
 /**
- * Get database URL from either /tmp/replitdb (production) or environment variable (development)
+ * Get database URL from environment variable or /tmp/replitdb file (production)
  */
 function getDatabaseUrl(): string | null {
-  // For production deployments, DATABASE_URL is stored in /tmp/replitdb file
+  // Check environment variable first
+  if (process.env.DATABASE_URL) {
+    return process.env.DATABASE_URL;
+  }
+  
+  // For production deployments, also check /tmp/replitdb file
   try {
     if (fs.existsSync('/tmp/replitdb')) {
       const url = fs.readFileSync('/tmp/replitdb', 'utf-8').trim();
@@ -22,8 +27,7 @@ function getDatabaseUrl(): string | null {
     // Ignore errors reading file
   }
 
-  // Fall back to environment variable for development
-  return process.env.DATABASE_URL || null;
+  return null;
 }
 
 /**

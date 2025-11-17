@@ -49,13 +49,23 @@ app.use((req, res, next) => {
 });
 
 (async () => {
-  // Initialize database schema if needed (creates tables on first run)
-  await initializeDatabaseSchema();
-  
-  // Run database migrations before starting server
-  await runStartupMigrations();
-  
-  const server = await registerRoutes(app);
+  try {
+    console.log('[SERVER STARTUP] Starting Lovebirds server...');
+    console.log('[SERVER STARTUP] Environment:', process.env.NODE_ENV || 'production');
+    
+    // Initialize database schema if needed (creates tables on first run)
+    console.log('[SERVER STARTUP] Step 1: Initializing database schema...');
+    const schemaInitSuccess = await initializeDatabaseSchema();
+    if (!schemaInitSuccess) {
+      console.error('[SERVER STARTUP] ⚠️  Schema initialization failed, but continuing...');
+    }
+    
+    // Run database migrations before starting server
+    console.log('[SERVER STARTUP] Step 2: Running startup migrations...');
+    await runStartupMigrations();
+    
+    console.log('[SERVER STARTUP] Step 3: Registering routes...');
+    const server = await registerRoutes(app);
 
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
     const status = err.status || err.statusCode || 500;
@@ -100,5 +110,11 @@ app.use((req, res, next) => {
     reusePort: true,
   }, () => {
     log(`serving on port ${port}`);
+    console.log('[SERVER STARTUP] ✅ Server started successfully!');
   });
+  } catch (error) {
+    console.error('[SERVER STARTUP] ❌ Fatal error during startup:', error);
+    console.error('[SERVER STARTUP] Stack trace:', error instanceof Error ? error.stack : 'No stack trace');
+    process.exit(1);
+  }
 })();

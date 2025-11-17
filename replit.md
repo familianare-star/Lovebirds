@@ -43,6 +43,7 @@ The frontend uses React with TypeScript, Vite, and shadcn/ui components built on
 - **Location-Based Sorting**: Activities are sorted by distance from the user's location (closest first), with featured badges displayed but not affecting sort order.
 - **Structured Address Fields**: Activities include structured address fields (street, city, state, zip_code) with auto-computed display location and robust geocoding.
 - **Timestamp Handling**: All timestamp columns use `{ mode: 'string' }` in Drizzle schema for consistency and ISO string serialization.
+- **Database Configuration**: Dual-environment database support that automatically detects development (DATABASE_URL env var) vs production (/tmp/replitdb file or DATABASE_URL env var). Includes automatic database schema initialization on first deployment using drizzle-kit push when tables don't exist, enabling zero-config production deployments.
 
 ## External Dependencies
 
