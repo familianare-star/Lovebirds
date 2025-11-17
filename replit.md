@@ -15,12 +15,12 @@ The frontend uses React with TypeScript, Vite, and shadcn/ui components built on
 - **Frontend**: Client-side routing with `wouter`, state management via TanStack Query. Features include activity browsing with filtering, location-based sorting, activity detail pages, favorites, premium packages, user suggestions, a personalized quiz, a digital business card, and PWA support.
 - **Backend**: Express.js with TypeScript and Node.js, featuring a modular architecture with a service layer. RESTful APIs manage authentication, categories, activities, favorites, reviews, packages, payments, user suggestions, and AI-powered functionalities.
 - **Authentication & Authorization**: Replit Auth using OpenID Connect, Passport.js for session-based authentication, and role-based access control.
-- **AI Features**: Integration with Replit AI (OpenAI GPT-4o-mini) for an AI Chatbot Assistant, AI Content Moderation, AI Analytics Insights, and an AI Description Enhancer.
+- **AI Features**: Integration with Replit AI (OpenAI GPT-4o-mini) for an AI Chatbot Assistant, AI Content Moderation, AI Analytics Insights, an AI Description Enhancer, and a Surprise Date Generator.
 - **Gamification & Engagement**: Includes a points system, streaks, challenges, achievement badges, and a rewards dashboard.
 - **Itinerary Builder**: Allows users to create multi-stop date itineraries.
 - **Premium Subscription**: A Stripe-powered tier unlocks exclusive features.
 - **Referral Program**: Users earn rewards through unique referral codes.
-- **Mystery Date Generator**: A premium, AI-powered feature for surprise dates, generating complete multi-stop itineraries based on user preferences.
+- **Surprise Date Generator**: A free AI-powered feature that provides instant date suggestions (3-5 activities) based on budget and vibe preferences. Uses GPT-4o-mini with fallback to deterministic selection if AI fails. Simpler alternative to the Mystery Date Generator (which remains in codebase but hidden).
 - **Push Notifications**: System for reminders and updates.
 - **SEO & Analytics**: Dynamic meta tags, Open Graph, Schema.org, and Google Analytics 4.
 - **Admin Features**: CRUD operations for content, filter metadata, user suggestion moderation, CRM, database seeding, payout management, package management UI, prospect outreach management, and activity approval workflow for partners.
