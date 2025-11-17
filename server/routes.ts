@@ -4605,7 +4605,87 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // ==================== MYSTERY DATE ROUTES ====================
+  // ==================== SURPRISE DATE GENERATOR (FREE FOR ALL) ====================
+
+  app.post('/api/surprise-date/generate', isAuthenticated, async (req: any, res) => {
+    try {
+      const { priceRange, vibe, location } = req.body;
+
+      if (!priceRange || !vibe) {
+        return res.status(400).json({ message: "Price range and vibe are required" });
+      }
+
+      console.log('[Surprise Date] Generating suggestion:', { priceRange, vibe, location });
+      
+      const allActivities = await storage.getActivities();
+      const filtered = filterActivitiesByPreferences(
+        allActivities,
+        priceRange,
+        vibe
+      );
+      
+      if (filtered.length < 3) {
+        return res.status(422).json({ 
+          message: 'Not enough activities available for your preferences. Try adjusting your budget or vibe, or check back when we have more activities!' 
+        });
+      }
+      
+      const candidateActivities = filtered.slice(0, 20);
+      console.log(`[Surprise Date] Selected ${candidateActivities.length} candidates for AI`);
+
+      let datePlan;
+      try {
+        datePlan = await aiService.generateSurpriseDateSuggestion(
+          { priceRange, vibe, location },
+          candidateActivities
+        );
+        
+        console.log('[Surprise Date] AI generated plan:', datePlan.title);
+
+        const validActivityIds = new Set(candidateActivities.map(a => a.id));
+        const validActivities = datePlan.activities.filter(a => validActivityIds.has(a.activityId));
+        
+        if (validActivities.length < 3) {
+          console.warn('[Surprise Date] AI returned fewer than 3 valid activities, using fallback');
+          throw new Error('Insufficient valid activities from AI');
+        }
+
+        datePlan.activities = validActivities;
+      } catch (aiError) {
+        console.error('[Surprise Date] AI generation failed, using fallback:', aiError);
+        
+        const numActivities = Math.min(5, Math.max(3, candidateActivities.length));
+        datePlan = {
+          title: `${vibe ? vibe.charAt(0).toUpperCase() + vibe.slice(1) : 'Romantic'} Date Experience`,
+          description: `A thoughtfully curated date with ${numActivities} special activities, perfectly suited for ${vibe || 'a romantic evening'}.`,
+          activities: candidateActivities.slice(0, numActivities).map(activity => ({
+            activityId: activity.id,
+            reason: 'Handpicked for your perfect date',
+          })),
+        };
+      }
+
+      const activitiesWithDetails = await Promise.all(
+        datePlan.activities.map(async (item) => {
+          const activity = await storage.getActivity(item.activityId);
+          return {
+            ...item,
+            activity,
+          };
+        })
+      );
+
+      res.json({
+        ...datePlan,
+        activities: activitiesWithDetails,
+      });
+    } catch (error) {
+      console.error('[Surprise Date] Error:', error);
+      res.status(500).json({ message: "Failed to generate surprise date" });
+    }
+  });
+
+  // ==================== MYSTERY DATE ROUTES (OLD - PREMIUM ONLY) ====================
 
   app.get('/api/mystery-dates', isAuthenticated, async (req: any, res) => {
     try {
