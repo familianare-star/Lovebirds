@@ -138,6 +138,9 @@ export const activities = pgTable("activities", {
   imageUrls: text("image_urls").array(),
   imageAttributions: text("image_attributions").array(), // Google Places attribution strings for each image
   googlePlaceId: varchar("google_place_id", { length: 200 }), // Cached Google Place ID for this activity
+  lastImageSyncAt: timestamp("last_image_sync_at", { mode: 'string' }), // Last time images were synced from Google Places
+  imageSource: varchar("image_source", { length: 50 }), // Source of images: 'google_places', 'manual', 'upload'
+  syncStatus: varchar("sync_status", { length: 20 }), // Sync status: 'pending', 'synced', 'failed', 'not_found', 'skipped'
   priceRange: varchar("price_range", { length: 20 }),
   timeOfDay: varchar("time_of_day", { length: 20 }),
   duration: varchar("duration", { length: 20 }),

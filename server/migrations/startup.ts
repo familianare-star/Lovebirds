@@ -39,6 +39,25 @@ export async function runStartupMigrations() {
     `);
     console.log('[STARTUP MIGRATION] ✅ Added google_place_id column');
     
+    // Add image sync tracking columns
+    await db.execute(sql`
+      ALTER TABLE activities 
+      ADD COLUMN IF NOT EXISTS last_image_sync_at TIMESTAMP
+    `);
+    console.log('[STARTUP MIGRATION] ✅ Added last_image_sync_at column');
+    
+    await db.execute(sql`
+      ALTER TABLE activities 
+      ADD COLUMN IF NOT EXISTS image_source VARCHAR(50)
+    `);
+    console.log('[STARTUP MIGRATION] ✅ Added image_source column');
+    
+    await db.execute(sql`
+      ALTER TABLE activities 
+      ADD COLUMN IF NOT EXISTS sync_status VARCHAR(20)
+    `);
+    console.log('[STARTUP MIGRATION] ✅ Added sync_status column');
+    
     console.log('[STARTUP MIGRATION] ✅ All migrations completed successfully!');
   } catch (error) {
     console.error('[STARTUP MIGRATION] ❌ Migration failed:', error);
