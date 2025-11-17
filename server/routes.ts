@@ -14,6 +14,7 @@ import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 import { ObjectPermission } from "./objectAcl";
 import { calculateDistance } from "./utils/distance";
 import { geocodeLocation } from "./utils/geocoding";
+import { googlePlaces } from "./services/googlePlaces";
 import { z } from "zod";
 import * as aiService from "./ai-service";
 import { activitiesRouter } from "./routes/activities";
@@ -1235,6 +1236,166 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting activity:", error);
       res.status(500).json({ message: "Failed to delete activity" });
+    }
+  });
+
+  // Google Places API integration routes
+  app.post('/api/admin/google-photos/preview', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { activityTitle, street, city, state, zipCode } = req.body;
+
+      if (!activityTitle || !city || !state) {
+        return res.status(400).json({ message: "Activity title, city, and state are required" });
+      }
+
+      // Build full address for search
+      const addressParts = [street, city, state, zipCode].filter(Boolean);
+      const fullAddress = addressParts.join(', ');
+
+      const result = await googlePlaces.searchAndGetPhotos(activityTitle, fullAddress);
+
+      if (!result) {
+        return res.status(404).json({ message: "No photos found for this business" });
+      }
+
+      res.json({
+        placeId: result.placeId,
+        photos: result.photos.map(photo => ({
+          photoReference: photo.photoReference,
+          attribution: photo.attribution,
+          width: photo.width,
+          height: photo.height,
+          previewUrl: googlePlaces.getPhotoUrl(photo.photoReference, 400), // Smaller preview
+        })),
+      });
+    } catch (error) {
+      console.error("Error fetching Google Places photos:", error);
+      if (error instanceof Error && error.message.includes('API key not configured')) {
+        return res.status(503).json({ message: "Google Places API is not configured" });
+      }
+      res.status(500).json({ message: "Failed to fetch photos from Google Places" });
+    }
+  });
+
+  app.post('/api/admin/google-photos/import', isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const { photoReferences, attributions, placeId, activityId } = req.body;
+
+      if (!photoReferences || !Array.isArray(photoReferences) || photoReferences.length === 0) {
+        return res.status(400).json({ message: "Photo references are required" });
+      }
+
+      if (!attributions || !Array.isArray(attributions) || attributions.length !== photoReferences.length) {
+        return res.status(400).json({ message: "Attributions must match photo references" });
+      }
+
+      if (!activityId) {
+        return res.status(400).json({ message: "Activity ID is required" });
+      }
+
+      const objectStorageService = new ObjectStorageService();
+      const userId = req.user.claims.sub;
+      const uploadedUrls: string[] = [];
+      const uploadedAttributions: string[] = [];
+
+      // Download each photo and upload to object storage
+      for (let i = 0; i < photoReferences.length; i++) {
+        const photoRef = photoReferences[i];
+        const attribution = attributions[i];
+
+        try {
+          // Download photo from Google
+          const photoBuffer = await googlePlaces.downloadPhoto(photoRef, 1200);
+
+          // Get upload URL from object storage
+          const uploadURL = await objectStorageService.getObjectEntityUploadURL();
+
+          // Upload to object storage
+          const uploadResponse = await fetch(uploadURL, {
+            method: "PUT",
+            body: photoBuffer,
+            headers: {
+              "Content-Type": "image/jpeg",
+            },
+          });
+
+          if (!uploadResponse.ok) {
+            throw new Error(`Failed to upload photo ${i + 1}`);
+          }
+
+          const imageURL = uploadResponse.url.split("?")[0];
+
+          // Set ACL policy to make it public
+          await objectStorageService.trySetObjectEntityAclPolicy(imageURL, {
+            owner: userId,
+            visibility: "public",
+          });
+
+          uploadedUrls.push(imageURL);
+          uploadedAttributions.push(attribution);
+        } catch (photoError) {
+          console.error(`Error processing photo ${i + 1}:`, photoError);
+          // Continue with other photos even if one fails
+        }
+      }
+
+      if (uploadedUrls.length === 0) {
+        return res.status(500).json({ message: "Failed to upload any photos" });
+      }
+
+      // Get current activity to merge with existing images
+      const activity = await storage.getActivity(activityId);
+      if (!activity) {
+        return res.status(404).json({ message: "Activity not found" });
+      }
+
+      // Merge new URLs with existing ones (avoid duplicates)
+      const existingUrls = activity.imageUrls || [];
+      const existingAttributions = activity.imageAttributions || [];
+      const allUrls = [...existingUrls, ...uploadedUrls];
+      const allAttributions = [...existingAttributions, ...uploadedAttributions];
+
+      // Update activity with new photos and Google Place ID
+      await storage.updateActivity(activityId, {
+        title: activity.title,
+        description: activity.description,
+        categoryId: activity.categoryId,
+        city: activity.city || 'Unknown',
+        state: activity.state || 'XX',
+        street: activity.street || undefined,
+        zipCode: activity.zipCode || undefined,
+        location: activity.location || undefined,
+        latitude: activity.latitude || undefined,
+        longitude: activity.longitude || undefined,
+        website: activity.website || undefined,
+        imageUrl: activity.imageUrl || undefined,
+        imageUrls: allUrls,
+        imageAttributions: allAttributions,
+        googlePlaceId: placeId || activity.googlePlaceId || undefined,
+        priceRange: activity.priceRange || undefined,
+        timeOfDay: activity.timeOfDay || undefined,
+        duration: activity.duration || undefined,
+        featured: activity.featured,
+        featuredUntil: activity.featuredUntil || undefined,
+        isPaid: activity.isPaid,
+        price: activity.price || undefined,
+        businessEntityId: activity.businessEntityId || undefined,
+        prospectBusinessId: activity.prospectBusinessId || undefined,
+        revenueSharePercent: activity.revenueSharePercent || undefined,
+        status: activity.status,
+        submittedByUserId: activity.submittedByUserId || undefined,
+        approvedByUserId: activity.approvedByUserId || undefined,
+        publishedAt: activity.publishedAt || undefined,
+      });
+
+      res.json({
+        message: `Successfully imported ${uploadedUrls.length} photo(s)`,
+        imageUrls: uploadedUrls,
+        totalImages: allUrls.length,
+      });
+    } catch (error) {
+      console.error("Error importing Google Places photos:", error);
+      res.status(500).json({ message: "Failed to import photos" });
     }
   });
 
