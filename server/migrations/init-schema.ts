@@ -2,8 +2,29 @@ import { exec } from 'child_process';
 import { promisify } from 'util';
 import { db } from '../db';
 import { sql } from 'drizzle-orm';
+import fs from 'fs';
 
 const execAsync = promisify(exec);
+
+/**
+ * Get database URL from either /tmp/replitdb (production) or environment variable (development)
+ */
+function getDatabaseUrl(): string | null {
+  // For production deployments, DATABASE_URL is stored in /tmp/replitdb file
+  try {
+    if (fs.existsSync('/tmp/replitdb')) {
+      const url = fs.readFileSync('/tmp/replitdb', 'utf-8').trim();
+      if (url) {
+        return url;
+      }
+    }
+  } catch (error) {
+    // Ignore errors reading file
+  }
+
+  // Fall back to environment variable for development
+  return process.env.DATABASE_URL || null;
+}
 
 /**
  * Initialize database schema if tables don't exist
@@ -30,9 +51,19 @@ export async function initializeDatabaseSchema(): Promise<boolean> {
     console.log('[SCHEMA INIT] ⚙️  Initializing database schema...');
     console.log('[SCHEMA INIT] Running drizzle-kit push...');
     
+    // Get database URL and ensure it's set for drizzle-kit
+    const databaseUrl = getDatabaseUrl();
+    if (!databaseUrl) {
+      throw new Error('DATABASE_URL not found in environment or /tmp/replitdb');
+    }
+    
     // Run drizzle-kit push to create all tables
+    // Make sure DATABASE_URL is in the environment for drizzle.config.ts
     const { stdout, stderr } = await execAsync('npx drizzle-kit push --yes', {
-      env: process.env,
+      env: {
+        ...process.env,
+        DATABASE_URL: databaseUrl, // Ensure DATABASE_URL is set
+      },
       timeout: 60000, // 60 second timeout
     });
     
