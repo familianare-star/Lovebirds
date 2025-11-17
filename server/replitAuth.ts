@@ -152,56 +152,62 @@ export async function setupAuth(app: Express) {
     passport.authenticate(`replitauth:${publicDomain}`, {
       failureRedirect: "/api/login",
     })((req as any), res, async (err?: any) => {
-      if (err) {
-        console.error('[CALLBACK] Auth error:', err);
-        return next(err);
-      }
-      console.log('[CALLBACK] Success - Session:', {
-        sessionID: req.sessionID,
-        isAuthenticated: req.isAuthenticated(),
-        hasUser: !!req.user,
-      });
-      console.log('[CALLBACK] Response headers:', res.getHeaders());
-      
-      // COMPREHENSIVE LOGGING FOR DEBUGGING PARTNER REDIRECT
-      console.log('[CALLBACK] User object:', JSON.stringify(req.user, null, 2));
-      
-      // Check if user has a returnTo path in session
-      const returnTo = (req.session as any).returnTo;
-      console.log('[CALLBACK] returnTo from session:', returnTo);
-      if (returnTo) {
-        delete (req.session as any).returnTo;
-        console.log('[CALLBACK] Redirecting to returnTo:', returnTo);
-        return res.redirect(returnTo);
-      }
-      
-      // Check if user is a business/partner
-      if (req.user) {
-        const userClaims = (req.user as any).claims;
-        console.log('[CALLBACK] User claims:', JSON.stringify(userClaims, null, 2));
-        console.log('[CALLBACK] User claims.sub:', userClaims?.sub);
+      try {
+        if (err) {
+          console.error('[CALLBACK] Auth error:', err);
+          return next(err);
+        }
+        console.log('[CALLBACK] Success - Session:', {
+          sessionID: req.sessionID,
+          isAuthenticated: req.isAuthenticated(),
+          hasUser: !!req.user,
+        });
+        console.log('[CALLBACK] Response headers:', res.getHeaders());
         
-        if (userClaims?.sub) {
-          const dbUser = await storage.getUser(userClaims.sub);
-          console.log('[CALLBACK] Database user:', JSON.stringify(dbUser, null, 2));
-          console.log('[CALLBACK] dbUser.isBusiness:', dbUser?.isBusiness);
+        // COMPREHENSIVE LOGGING FOR DEBUGGING PARTNER REDIRECT
+        console.log('[CALLBACK] User object:', JSON.stringify(req.user, null, 2));
+        
+        // Check if user has a returnTo path in session
+        const returnTo = (req.session as any).returnTo;
+        console.log('[CALLBACK] returnTo from session:', returnTo);
+        if (returnTo) {
+          delete (req.session as any).returnTo;
+          console.log('[CALLBACK] Redirecting to returnTo:', returnTo);
+          return res.redirect(returnTo);
+        }
+        
+        // Check if user is a business/partner
+        if (req.user) {
+          const userClaims = (req.user as any).claims;
+          console.log('[CALLBACK] User claims:', JSON.stringify(userClaims, null, 2));
+          console.log('[CALLBACK] User claims.sub:', userClaims?.sub);
           
-          if (dbUser?.isBusiness) {
-            console.log('[CALLBACK] ✅ PARTNER DETECTED - Redirecting to /partner-dashboard');
-            return res.redirect('/partner-dashboard');
+          if (userClaims?.sub) {
+            const dbUser = await storage.getUser(userClaims.sub);
+            console.log('[CALLBACK] Database user:', JSON.stringify(dbUser, null, 2));
+            console.log('[CALLBACK] dbUser.isBusiness:', dbUser?.isBusiness);
+            
+            if (dbUser?.isBusiness) {
+              console.log('[CALLBACK] ✅ PARTNER DETECTED - Redirecting to /partner-dashboard');
+              return res.redirect('/partner-dashboard');
+            } else {
+              console.log('[CALLBACK] ❌ NOT A PARTNER - isBusiness is false or missing');
+            }
           } else {
-            console.log('[CALLBACK] ❌ NOT A PARTNER - isBusiness is false or missing');
+            console.log('[CALLBACK] ❌ NO USER SUB - Cannot check database');
           }
         } else {
-          console.log('[CALLBACK] ❌ NO USER SUB - Cannot check database');
+          console.log('[CALLBACK] ❌ NO REQ.USER - Authentication failed silently');
         }
-      } else {
-        console.log('[CALLBACK] ❌ NO REQ.USER - Authentication failed silently');
+        
+        // Default redirect for regular users
+        console.log('[CALLBACK] Redirecting to default landing page: /');
+        res.redirect('/');
+      } catch (callbackError) {
+        console.error('[CALLBACK] Unexpected error during callback processing:', callbackError);
+        // Still redirect to home page rather than showing error
+        res.redirect('/');
       }
-      
-      // Default redirect for regular users
-      console.log('[CALLBACK] Redirecting to default landing page: /');
-      res.redirect('/');
     });
   });
 
