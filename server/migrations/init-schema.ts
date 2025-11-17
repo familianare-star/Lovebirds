@@ -52,35 +52,18 @@ export async function initializeDatabaseSchema(): Promise<boolean> {
       return true;
     }
     
-    console.log('[SCHEMA INIT] ⚙️  Initializing database schema...');
-    console.log('[SCHEMA INIT] Running drizzle-kit push...');
+    // Tables don't exist - need manual initialization
+    console.log('[SCHEMA INIT] ⚠️  Database tables do not exist yet');
+    console.log('[SCHEMA INIT] Please initialize the database by running:');
+    console.log('[SCHEMA INIT]   npm run db:push');
+    console.log('[SCHEMA INIT] This only needs to be done once for production');
     
-    // Get database URL and ensure it's set for drizzle-kit
-    const databaseUrl = getDatabaseUrl();
-    if (!databaseUrl) {
-      throw new Error('DATABASE_URL not found in environment or /tmp/replitdb');
-    }
-    
-    // Run drizzle-kit push to create all tables
-    // Make sure DATABASE_URL is in the environment for drizzle.config.ts
-    const { stdout, stderr } = await execAsync('npx drizzle-kit push --yes', {
-      env: {
-        ...process.env,
-        DATABASE_URL: databaseUrl, // Ensure DATABASE_URL is set
-      },
-      timeout: 60000, // 60 second timeout
-    });
-    
-    if (stdout) console.log('[SCHEMA INIT]', stdout);
-    if (stderr && !stderr.includes('No config path provided')) {
-      console.error('[SCHEMA INIT]', stderr);
-    }
-    
-    console.log('[SCHEMA INIT] ✅ Database schema initialized successfully!');
-    return true;
+    // Return false but don't throw - let the server start anyway
+    // The migrations will be skipped and the app will show appropriate errors
+    return false;
   } catch (error) {
-    console.error('[SCHEMA INIT] ❌ Failed to initialize database schema:', error);
-    console.error('[SCHEMA INIT] Please run "npm run db:push" manually');
+    console.error('[SCHEMA INIT] ❌ Error checking database schema:', error);
+    console.error('[SCHEMA INIT] The database may not be accessible');
     return false;
   }
 }
