@@ -1399,6 +1399,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Batch sync all activity images from Google Places
+  app.post('/api/admin/batch-sync-images', isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      console.log('[BATCH SYNC] Starting batch image sync for all activities...');
+      
+      // Import the image sync service
+      const { imageSyncService } = await import('./services/imageSyncService');
+      
+      // Start the batch sync
+      const result = await imageSyncService.batchSyncActivityImages();
+      
+      console.log('[BATCH SYNC] Completed:', result);
+      
+      res.json({
+        success: true,
+        message: `Batch sync completed: ${result.synced} synced, ${result.failed} failed, ${result.notFound} not found, ${result.skipped} skipped`,
+        results: result,
+      });
+    } catch (error) {
+      console.error('[BATCH SYNC] Error:', error);
+      res.status(500).json({ message: "Failed to start batch sync" });
+    }
+  });
+
   // OLD Package routes (now handled by packagesRouter) - REMOVE THESE
   /*
   app.get('/api/packages', async (req, res) => {
