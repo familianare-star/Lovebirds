@@ -24,42 +24,38 @@ function getDatabaseConfig(): DatabaseConfig {
   console.log('[DB] Initializing database connection...');
   console.log('[DB] Environment:', process.env.NODE_ENV || 'development');
   
+  const isDeployment = process.env.REPLIT_DEPLOYMENT === '1';
+  console.log('[DB] Is Production Deployment:', isDeployment);
+  
   let url: string | undefined;
   let source: 'replitdb' | 'env' = 'env';
   
-  // For production deployments, PRIORITIZE /tmp/replitdb file
-  // This file contains the production database URL set by Replit
-  try {
-    if (fs.existsSync('/tmp/replitdb')) {
-      const fileUrl = fs.readFileSync('/tmp/replitdb', 'utf-8').trim();
-      if (fileUrl) {
-        url = fileUrl;
-        source = 'replitdb';
-        console.log('[DB] ✅ Using production database from /tmp/replitdb');
-      }
-    }
-  } catch (error) {
-    console.log('[DB] Could not read /tmp/replitdb:', error);
-  }
-  
-  // Fall back to DATABASE_URL environment variable
-  if (!url && process.env.DATABASE_URL) {
+  // Get DATABASE_URL
+  if (process.env.DATABASE_URL) {
     url = process.env.DATABASE_URL;
     source = 'env';
-    console.log('[DB] ✅ Using database from DATABASE_URL environment variable');
+    console.log('[DB] ✅ Found DATABASE_URL environment variable');
   }
   
   if (!url) {
     console.error('[DB] ❌ No database URL found!');
-    console.error('[DB] - /tmp/replitdb file does not exist or is empty');
     console.error('[DB] - DATABASE_URL environment variable is not set');
     throw new Error("DATABASE_URL must be set. Did you forget to provision a database?");
   }
 
-  const useNeonDriver = isNeonDatabase(url);
   const host = url.split('@')[1]?.split('/')[0] || 'unknown';
-  
   console.log('[DB] Database host:', host);
+  
+  // Check if production deployment is trying to use development database
+  if (isDeployment && host.includes('helium')) {
+    console.error('[DB] ❌ CRITICAL ERROR: Production deployment cannot use development database proxy!');
+    console.error('[DB] The "helium" hostname only works in the Replit workspace.');
+    console.error('[DB] You need to provision a production database or update DATABASE_URL.');
+    console.error('[DB] Contact Replit support if production database was not auto-created.');
+    throw new Error('Production deployment requires a production database. Current DATABASE_URL points to development proxy which is not accessible from deployed apps.');
+  }
+
+  const useNeonDriver = isNeonDatabase(url);
   console.log('[DB] Driver:', useNeonDriver ? 'Neon Serverless WebSocket' : 'Standard PostgreSQL (pg)');
   
   return { url, useNeonDriver, source };
