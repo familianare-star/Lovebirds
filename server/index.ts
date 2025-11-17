@@ -1,6 +1,7 @@
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
+import { initializeDatabaseSchema } from "./migrations/init-schema";
 import { runStartupMigrations } from "./migrations/startup";
 
 const app = express();
@@ -48,6 +49,9 @@ app.use((req, res, next) => {
 });
 
 (async () => {
+  // Initialize database schema if needed (creates tables on first run)
+  await initializeDatabaseSchema();
+  
   // Run database migrations before starting server
   await runStartupMigrations();
   

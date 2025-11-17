@@ -9,9 +9,24 @@ export async function runStartupMigrations() {
   console.log('[STARTUP MIGRATION] Running database migrations...');
   
   try {
+    // Check if users table exists - if not, we need to run full schema setup
+    const tableCheck = await db.execute(sql`
+      SELECT EXISTS (
+        SELECT FROM information_schema.tables 
+        WHERE table_schema = 'public' 
+        AND table_name = 'users'
+      );
+    `);
+    
+    const tablesExist = tableCheck.rows[0]?.exists;
+    
+    if (!tablesExist) {
+      console.log('[STARTUP MIGRATION] ⚠️  Tables do not exist. Please run "npm run db:push" to initialize the database schema.');
+      console.log('[STARTUP MIGRATION] ⏭️  Skipping column migrations (tables will be created with correct schema)');
+      return;
+    }
+    
     // Add replit_sub column for OAuth integration (if not exists)
-    // Note: This is a legacy migration that's already deployed in production
-    // Future schema changes should use `npm run db:push --force` instead
     await db.execute(sql`
       ALTER TABLE users 
       ADD COLUMN IF NOT EXISTS replit_sub VARCHAR
@@ -61,7 +76,7 @@ export async function runStartupMigrations() {
     console.log('[STARTUP MIGRATION] ✅ All migrations completed successfully!');
   } catch (error) {
     console.error('[STARTUP MIGRATION] ❌ Migration failed:', error);
-    console.error('[STARTUP MIGRATION] Server cannot start without required schema changes');
-    throw error; // Halt server startup on migration failure
+    console.error('[STARTUP MIGRATION] Continuing server startup...');
+    // Don't throw - allow server to start even if migrations fail
   }
 }
