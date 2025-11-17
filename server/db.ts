@@ -9,29 +9,34 @@ neonConfig.webSocketConstructor = ws;
 
 function getDatabaseUrl(): string {
   console.log('[DB] Checking for database connection...');
+  console.log('[DB] Environment:', process.env.NODE_ENV || 'production');
   
-  // Check for DATABASE_URL environment variable first
-  if (process.env.DATABASE_URL) {
-    console.log('[DB] ✅ Found DATABASE_URL in environment variables');
-    return process.env.DATABASE_URL;
-  }
-  
-  // For production deployments, also check /tmp/replitdb file
+  // For production deployments, PRIORITIZE /tmp/replitdb file
+  // This file contains the production database URL set by Replit
   try {
     if (fs.existsSync('/tmp/replitdb')) {
       const url = fs.readFileSync('/tmp/replitdb', 'utf-8').trim();
       if (url) {
-        console.log('[DB] ✅ Found DATABASE_URL in /tmp/replitdb file (production)');
+        console.log('[DB] ✅ Using production database from /tmp/replitdb');
+        console.log('[DB] Production database host:', url.split('@')[1]?.split('/')[0] || 'unknown');
         return url;
       }
-    } else {
-      console.log('[DB] /tmp/replitdb file does not exist');
     }
   } catch (error) {
-    console.log('[DB] Error reading /tmp/replitdb:', error);
+    console.log('[DB] Could not read /tmp/replitdb:', error);
+  }
+  
+  // Fall back to DATABASE_URL environment variable for development
+  if (process.env.DATABASE_URL) {
+    console.log('[DB] ✅ Using development database from DATABASE_URL env var');
+    const host = process.env.DATABASE_URL.split('@')[1]?.split('/')[0] || 'unknown';
+    console.log('[DB] Development database host:', host);
+    return process.env.DATABASE_URL;
   }
 
-  console.error('[DB] ❌ DATABASE_URL not found in environment or /tmp/replitdb');
+  console.error('[DB] ❌ No database URL found!');
+  console.error('[DB] - /tmp/replitdb file does not exist or is empty');
+  console.error('[DB] - DATABASE_URL environment variable is not set');
   throw new Error(
     "DATABASE_URL must be set. Did you forget to provision a database?",
   );
