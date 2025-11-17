@@ -26,6 +26,19 @@ export async function runStartupMigrations() {
     `);
     console.log('[STARTUP MIGRATION] ✅ Created unique index on replit_sub');
     
+    // Add Google Places integration columns to activities table
+    await db.execute(sql`
+      ALTER TABLE activities 
+      ADD COLUMN IF NOT EXISTS image_attributions TEXT[]
+    `);
+    console.log('[STARTUP MIGRATION] ✅ Added image_attributions column');
+    
+    await db.execute(sql`
+      ALTER TABLE activities 
+      ADD COLUMN IF NOT EXISTS google_place_id VARCHAR(200)
+    `);
+    console.log('[STARTUP MIGRATION] ✅ Added google_place_id column');
+    
     console.log('[STARTUP MIGRATION] ✅ All migrations completed successfully!');
   } catch (error) {
     console.error('[STARTUP MIGRATION] ❌ Migration failed:', error);

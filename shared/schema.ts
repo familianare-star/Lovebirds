@@ -136,6 +136,8 @@ export const activities = pgTable("activities", {
   website: varchar("website", { length: 500 }), // Optional website URL for the activity/venue
   imageUrl: varchar("image_url", { length: 500 }),
   imageUrls: text("image_urls").array(),
+  imageAttributions: text("image_attributions").array(), // Google Places attribution strings for each image
+  googlePlaceId: varchar("google_place_id", { length: 200 }), // Cached Google Place ID for this activity
   priceRange: varchar("price_range", { length: 20 }),
   timeOfDay: varchar("time_of_day", { length: 20 }),
   duration: varchar("duration", { length: 20 }),
