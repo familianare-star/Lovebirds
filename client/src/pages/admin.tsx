@@ -34,7 +34,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Pencil, Trash2, ArrowLeft, MapPin, Lightbulb, User, Building2, Check, X, ArrowUp, ArrowDown, Package, DollarSign, CreditCard, TrendingUp, Copy, Star, Mail, ChevronRight, Gift, CheckCircle2, Clock, Globe } from "lucide-react";
+import { Plus, Pencil, Trash2, ArrowLeft, MapPin, Lightbulb, User, Building2, Check, X, ArrowUp, ArrowDown, Package, DollarSign, CreditCard, TrendingUp, Copy, Star, Mail, ChevronRight, Gift, CheckCircle2, Clock, Globe, Image as ImageIcon } from "lucide-react";
 import type { Category, ActivityWithCategory, InsertActivity, InsertCategory, SuggestionWithUser, UserWithStats, PartnerContactWithUser, PartnershipTier, InsertPartnershipTier, BusinessEntity, Package as DatePackage, InsertPackage, PartnerPromoCode, PartnerTransaction, ProspectBusinessWithCategory } from "@shared/schema";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -912,6 +912,20 @@ export default function Admin() {
 
   const [selectedActivities, setSelectedActivities] = useState<Set<string>>(new Set());
 
+  // Google Photos state
+  const [googlePhotosDialogOpen, setGooglePhotosDialogOpen] = useState(false);
+  const [googlePhotos, setGooglePhotos] = useState<{
+    placeId: string;
+    photos: Array<{
+      photoReference: string;
+      attribution: string;
+      width: number;
+      height: number;
+      previewUrl: string;
+    }>;
+  } | null>(null);
+  const [selectedPhotoIndices, setSelectedPhotoIndices] = useState<Set<number>>(new Set());
+
   // Reset activity form
   const resetActivityForm = () => {
     setActivityForm({
@@ -1085,6 +1099,65 @@ export default function Admin() {
         return;
       }
       toast({ title: "Error", description: "Failed to update featured status", variant: "destructive" });
+    },
+  });
+
+  // Google Photos mutations
+  const fetchGooglePhotosMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", "/api/admin/google-photos/preview", {
+        activityTitle: activityForm.title,
+        street: activityForm.street,
+        city: activityForm.city,
+        state: activityForm.state,
+        zipCode: activityForm.zipCode,
+      });
+      return await response.json();
+    },
+    onSuccess: (data) => {
+      setGooglePhotos(data);
+      setSelectedPhotoIndices(new Set());
+      toast({ title: "Success", description: `Found ${data.photos.length} photo(s) from Google Places` });
+    },
+    onError: (error: Error) => {
+      if (error.message.includes('No photos found')) {
+        toast({ title: "No photos found", description: "Google Places doesn't have photos for this business", variant: "destructive" });
+      } else if (error.message.includes('not configured')) {
+        toast({ title: "Not configured", description: "Google Places API is not set up", variant: "destructive" });
+      } else {
+        toast({ title: "Error", description: "Failed to fetch photos from Google", variant: "destructive" });
+      }
+    },
+  });
+
+  const importGooglePhotosMutation = useMutation({
+    mutationFn: async () => {
+      if (!googlePhotos || selectedPhotoIndices.size === 0) {
+        throw new Error("No photos selected");
+      }
+
+      const selectedPhotos = Array.from(selectedPhotoIndices).map(i => googlePhotos.photos[i]);
+      const response = await apiRequest("POST", "/api/admin/google-photos/import", {
+        photoReferences: selectedPhotos.map(p => p.photoReference),
+        attributions: selectedPhotos.map(p => p.attribution),
+        placeId: googlePhotos.placeId,
+        activityId: editingActivity?.id,
+      });
+      return await response.json();
+    },
+    onSuccess: (data) => {
+      // Add new photos to the form
+      setActivityForm(prev => ({
+        ...prev,
+        imageUrls: [...prev.imageUrls, ...data.imageUrls].slice(0, 7)
+      }));
+      toast({ title: "Success", description: data.message });
+      setGooglePhotosDialogOpen(false);
+      setGooglePhotos(null);
+      setSelectedPhotoIndices(new Set());
+    },
+    onError: (error: Error) => {
+      toast({ title: "Error", description: "Failed to import photos", variant: "destructive" });
     },
   });
 
@@ -3208,6 +3281,9 @@ export default function Admin() {
                   <div>
                     <Label>Images (up to 7)</Label>
                     <div className="space-y-3">
+                      <div className="flex items-center gap-2 text-sm text-muted-foreground mb-2">
+                        <span>Upload your own images or fetch from Google Places</span>
+                      </div>
                       {activityForm.imageUrls.length > 0 && (
                         <div className="grid grid-cols-2 gap-3">
                           {activityForm.imageUrls.map((url, index) => (
@@ -3299,6 +3375,22 @@ export default function Admin() {
                             </span>
                           </div>
                         </ObjectUploader>
+                      )}
+                      {activityForm.imageUrls.length < 7 && activityForm.title && activityForm.city && activityForm.state && (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            fetchGooglePhotosMutation.mutate();
+                            setGooglePhotosDialogOpen(true);
+                          }}
+                          disabled={fetchGooglePhotosMutation.isPending}
+                          data-testid="button-fetch-google-photos"
+                        >
+                          <ImageIcon className="w-4 h-4 mr-2" />
+                          {fetchGooglePhotosMutation.isPending ? 'Fetching...' : 'Fetch from Google'}
+                        </Button>
                       )}
                     </div>
                   </div>
@@ -3513,6 +3605,109 @@ export default function Admin() {
                     </Button>
                   </div>
                 </form>
+              </DialogContent>
+            </Dialog>
+
+            {/* Google Photos Selection Dialog */}
+            <Dialog open={googlePhotosDialogOpen} onOpenChange={setGooglePhotosDialogOpen}>
+              <DialogContent className="max-w-4xl max-h-[80vh] overflow-y-auto">
+                <DialogHeader>
+                  <DialogTitle>Select Photos from Google Places</DialogTitle>
+                  <DialogDescription>
+                    Choose photos to import from Google Places. Selected photos will be added to your activity.
+                  </DialogDescription>
+                </DialogHeader>
+                
+                {fetchGooglePhotosMutation.isPending && (
+                  <div className="flex items-center justify-center py-12">
+                    <div className="text-center space-y-3">
+                      <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-primary border-r-transparent" />
+                      <p className="text-sm text-muted-foreground">Fetching photos from Google Places...</p>
+                    </div>
+                  </div>
+                )}
+
+                {!fetchGooglePhotosMutation.isPending && googlePhotos && googlePhotos.photos.length > 0 && (
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+                      {googlePhotos.photos.map((photo, index) => (
+                        <div
+                          key={index}
+                          className={`relative border-2 rounded-lg overflow-hidden cursor-pointer transition-all ${
+                            selectedPhotoIndices.has(index)
+                              ? 'border-primary ring-2 ring-primary/20'
+                              : 'border-border hover:border-primary/50'
+                          }`}
+                          onClick={() => {
+                            const newSelected = new Set(selectedPhotoIndices);
+                            if (newSelected.has(index)) {
+                              newSelected.delete(index);
+                            } else {
+                              newSelected.add(index);
+                            }
+                            setSelectedPhotoIndices(newSelected);
+                          }}
+                        >
+                          <div className="aspect-square bg-muted">
+                            <img
+                              src={photo.previewUrl}
+                              alt={`Google Places photo ${index + 1}`}
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                          <div className="absolute top-2 right-2">
+                            <div className={`w-6 h-6 rounded-full border-2 flex items-center justify-center ${
+                              selectedPhotoIndices.has(index)
+                                ? 'bg-primary border-primary'
+                                : 'bg-background border-border'
+                            }`}>
+                              {selectedPhotoIndices.has(index) && (
+                                <Check className="w-4 h-4 text-primary-foreground" />
+                              )}
+                            </div>
+                          </div>
+                          <div className="absolute bottom-0 left-0 right-0 bg-background/90 backdrop-blur-sm p-2">
+                            <p className="text-xs text-muted-foreground line-clamp-1" 
+                               dangerouslySetInnerHTML={{ __html: photo.attribution }} />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="flex items-center justify-between pt-4 border-t">
+                      <p className="text-sm text-muted-foreground">
+                        {selectedPhotoIndices.size} photo(s) selected
+                      </p>
+                      <div className="flex gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => {
+                            setGooglePhotosDialogOpen(false);
+                            setGooglePhotos(null);
+                            setSelectedPhotoIndices(new Set());
+                          }}
+                        >
+                          Cancel
+                        </Button>
+                        <Button
+                          type="button"
+                          onClick={() => importGooglePhotosMutation.mutate()}
+                          disabled={selectedPhotoIndices.size === 0 || importGooglePhotosMutation.isPending}
+                          data-testid="button-import-selected-photos"
+                        >
+                          {importGooglePhotosMutation.isPending ? 'Importing...' : `Import ${selectedPhotoIndices.size} Photo(s)`}
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {!fetchGooglePhotosMutation.isPending && googlePhotos && googlePhotos.photos.length === 0 && (
+                  <div className="text-center py-12">
+                    <p className="text-muted-foreground">No photos found for this business on Google Places</p>
+                  </div>
+                )}
               </DialogContent>
             </Dialog>
           </div>
