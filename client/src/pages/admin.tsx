@@ -762,6 +762,96 @@ function ProspectOutreachSection({ categories }: { categories: Category[] }) {
   );
 }
 
+function BatchImageSyncButton() {
+  const { toast } = useToast();
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [syncProgress, setSyncProgress] = useState<{
+    total: number;
+    processed: number;
+    synced: number;
+    failed: number;
+    notFound: number;
+    skipped: number;
+  } | null>(null);
+
+  const handleBatchSync = async () => {
+    try {
+      setIsSyncing(true);
+      setSyncProgress(null);
+
+      const response = await apiRequest("POST", "/api/admin/batch-sync-images", {}) as unknown as {
+        success: boolean;
+        message: string;
+        results: {
+          total: number;
+          processed: number;
+          synced: number;
+          failed: number;
+          notFound: number;
+          skipped: number;
+        };
+      };
+
+      setIsSyncing(false);
+
+      if (response.success) {
+        setSyncProgress(response.results);
+        toast({
+          title: "Batch Sync Complete",
+          description: response.message,
+        });
+        
+        // Invalidate activities cache to refresh the UI
+        queryClient.invalidateQueries({ queryKey: ["/api/activities"] });
+      } else {
+        // Handle non-success response
+        toast({
+          title: "Batch Sync Failed",
+          description: response.message || "Failed to sync images from Google Places",
+          variant: "destructive",
+        });
+      }
+    } catch (error) {
+      setIsSyncing(false);
+      console.error("Batch sync error:", error);
+      toast({
+        title: "Sync Failed",
+        description: "Failed to sync images from Google Places",
+        variant: "destructive",
+      });
+    }
+  };
+
+  return (
+    <div className="flex items-center gap-2">
+      <Button
+        variant="outline"
+        onClick={handleBatchSync}
+        disabled={isSyncing}
+        data-testid="button-batch-sync-images"
+      >
+        {isSyncing ? (
+          <>
+            <Clock className="w-4 h-4 mr-2 animate-spin" />
+            Syncing...
+          </>
+        ) : (
+          <>
+            <ImageIcon className="w-4 h-4 mr-2" />
+            Sync All Images
+          </>
+        )}
+      </Button>
+      
+      {syncProgress && (
+        <div className="text-sm text-muted-foreground">
+          {syncProgress.synced} synced, {syncProgress.failed} failed, {syncProgress.notFound} not found, {syncProgress.skipped} skipped
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function Admin() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   const [, setLocation] = useLocation();
@@ -3150,16 +3240,18 @@ export default function Admin() {
         <div>
           <div className="flex items-center justify-between mb-6">
             <h2 className="font-serif text-2xl font-semibold">Activities</h2>
-            <Dialog open={activityDialogOpen} onOpenChange={(open) => {
-              setActivityDialogOpen(open);
-              if (!open) resetActivityForm();
-            }}>
-              <DialogTrigger asChild>
-                <Button data-testid="button-add-activity">
-                  <Plus className="w-4 h-4 mr-2" />
-                  Add Activity
-                </Button>
-              </DialogTrigger>
+            <div className="flex gap-2">
+              <BatchImageSyncButton />
+              <Dialog open={activityDialogOpen} onOpenChange={(open) => {
+                setActivityDialogOpen(open);
+                if (!open) resetActivityForm();
+              }}>
+                <DialogTrigger asChild>
+                  <Button data-testid="button-add-activity">
+                    <Plus className="w-4 h-4 mr-2" />
+                    Add Activity
+                  </Button>
+                </DialogTrigger>
               <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                   <DialogTitle>{editingActivity ? "Edit Activity" : "Create Activity"}</DialogTitle>
@@ -3710,6 +3802,7 @@ export default function Admin() {
                 )}
               </DialogContent>
             </Dialog>
+          </div>
           </div>
 
           {/* Activities Search and Filter */}
@@ -4415,7 +4508,7 @@ export default function Admin() {
           </div>
         </form>
       </DialogContent>
-    </Dialog>
+      </Dialog>
 
       {/* Delete Confirmation Dialog */}
       <AlertDialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
