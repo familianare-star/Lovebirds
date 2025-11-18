@@ -1572,6 +1572,37 @@ export default function Admin() {
     },
   });
 
+  // Update activity images with real Google Places photos
+  const updateImagesMutation = useMutation({
+    mutationFn: async () => {
+      return await apiRequest("POST", "/api/admin/update-activity-images");
+    },
+    onSuccess: async (data: any) => {
+      await queryClient.refetchQueries({ queryKey: ["/api/activities"] });
+      
+      toast({ 
+        title: "Success!", 
+        description: `Updated ${data.stats.updated} of ${data.stats.total} activity images with real Google Places photos`,
+      });
+    },
+    onError: (error: Error) => {
+      if (isUnauthorizedError(error)) {
+        toast({
+          title: "Unauthorized",
+          description: "You are logged out. Logging in again...",
+          variant: "destructive",
+        });
+        setTimeout(() => window.location.href = "/api/login", 500);
+        return;
+      }
+      toast({ 
+        title: "Error", 
+        description: error.message || "Failed to update activity images",
+        variant: "destructive" 
+      });
+    },
+  });
+
   const handleActivitySubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
@@ -1953,6 +1984,15 @@ export default function Admin() {
                 data-testid="button-seed-database-manual"
               >
                 {seedDatabaseMutation.isPending ? "Seeding..." : "🌱 Seed Database"}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => updateImagesMutation.mutate()}
+                disabled={updateImagesMutation.isPending}
+                data-testid="button-update-images"
+              >
+                {updateImagesMutation.isPending ? "Updating..." : "📸 Update Images"}
               </Button>
             </div>
           </ScrollArea>

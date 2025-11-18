@@ -27,6 +27,7 @@ import { partnerOnboardingRouter } from "./routes/partner-onboarding";
 import { partnerDashboardSimpleRouter } from "./routes/partner-dashboard-simple";
 import { verifyRecaptcha } from "./utils/recaptcha";
 import { seed } from "./seed";
+import { getBusinessPhoto } from "./utils/googlePlaces";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
@@ -3055,6 +3056,73 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error seeding database:", error);
       res.status(500).json({ error: "Failed to seed database" });
+    }
+  });
+
+  // Update activity images with real Google Places photos (admin only)
+  app.post("/api/admin/update-activity-images", isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      if (!process.env.GOOGLE_PLACES_API_KEY) {
+        return res.status(400).json({ error: "GOOGLE_PLACES_API_KEY not configured" });
+      }
+
+      // Get all activities with their prospect businesses
+      const allActivities = await storage.getActivities();
+      const prospectBusinesses = await storage.getProspectBusinesses({});
+
+      let updated = 0;
+      let failed = 0;
+      const errors: string[] = [];
+
+      for (const activity of allActivities) {
+        if (!activity.prospectBusinessId) {
+          continue;
+        }
+
+        const prospect = prospectBusinesses.find(p => p.id === activity.prospectBusinessId);
+        if (!prospect || !prospect.address) {
+          failed++;
+          errors.push(`${activity.title}: No prospect or address found`);
+          continue;
+        }
+
+        try {
+          console.log(`Fetching photo for ${prospect.businessName}...`);
+          const photoUrl = await getBusinessPhoto(prospect.businessName, prospect.address);
+          
+          if (photoUrl) {
+            await storage.updateActivity(activity.id, { imageUrl: photoUrl });
+            updated++;
+            console.log(`✓ Updated ${prospect.businessName}`);
+          } else {
+            failed++;
+            errors.push(`${activity.title}: No photo found`);
+            console.log(`✗ No photo for ${prospect.businessName}`);
+          }
+
+          // Add delay to avoid rate limiting
+          await new Promise(resolve => setTimeout(resolve, 100));
+        } catch (error) {
+          failed++;
+          const errorMsg = error instanceof Error ? error.message : 'Unknown error';
+          errors.push(`${activity.title}: ${errorMsg}`);
+          console.error(`✗ Error for ${prospect.businessName}:`, error);
+        }
+      }
+
+      res.json({
+        success: true,
+        message: `Updated ${updated} activity images`,
+        stats: {
+          total: allActivities.length,
+          updated,
+          failed,
+          errors: errors.slice(0, 10), // Show first 10 errors
+        }
+      });
+    } catch (error) {
+      console.error("Error updating activity images:", error);
+      res.status(500).json({ error: "Failed to update activity images" });
     }
   });
 

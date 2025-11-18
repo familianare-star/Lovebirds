@@ -164,7 +164,7 @@ export interface IStorage {
   getActivity(id: string): Promise<ActivityWithCategory | undefined>;
   getFeaturedActivity(): Promise<ActivityWithCategory | undefined>;
   createActivity(activity: InsertActivity): Promise<Activity>;
-  updateActivity(id: string, activity: InsertActivity): Promise<Activity | undefined>;
+  updateActivity(id: string, activity: Partial<InsertActivity>): Promise<Activity | undefined>;
   toggleActivityFeatured(id: string): Promise<Activity | undefined>;
   deleteActivity(id: string): Promise<void>;
   getActivitiesByBusinessEntity(businessEntityId: string): Promise<ActivityWithCategory[]>;
@@ -759,7 +759,7 @@ export class DatabaseStorage implements IStorage {
     return newActivity;
   }
 
-  async updateActivity(id: string, activityData: InsertActivity): Promise<Activity | undefined> {
+  async updateActivity(id: string, activityData: Partial<InsertActivity>): Promise<Activity | undefined> {
     let dataToUpdate = { ...activityData };
     
     // Compute location field from structured address fields
