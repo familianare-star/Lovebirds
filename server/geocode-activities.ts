@@ -41,20 +41,12 @@ function parseAddress(location: string): {
       // City is usually the part before state
       if (i > 0) {
         const cityPart = parts[i - 1];
-        // Extract just the city name (remove neighborhood if present)
-        const cityWords = cityPart.split(/\s+/);
-        city = cityWords[cityWords.length - 1]; // Last word is usually the city
+        // Use the entire cityPart as the city (preserves multi-word cities like "West Chester")
+        city = cityPart;
         
-        // If there's a part before the city, it's likely the street
+        // If there's a part before the city, it's likely the street (possibly with neighborhood)
         if (i > 1) {
           street = parts.slice(0, i - 1).join(', ');
-        } else if (cityWords.length > 1) {
-          // The rest might be street or neighborhood
-          const potentialStreet = cityWords.slice(0, -1).join(' ');
-          // Check if it looks like a street address (has numbers)
-          if (/\d/.test(potentialStreet)) {
-            street = potentialStreet;
-          }
         }
       }
       break;
@@ -69,7 +61,7 @@ function parseAddress(location: string): {
     
     if (lastPart.includes('OH') || lastPart.includes('KY')) {
       state = lastPart.includes('OH') ? 'OH' : 'KY';
-      city = secondLastPart.split(/\s+/).pop() || null;
+      city = secondLastPart; // Use entire part as city (preserves multi-word cities)
     }
   }
 
