@@ -894,14 +894,6 @@ async function seed() {
 // Export the seed function so it can be called from API endpoints
 export { seed };
 
-// Only run seed if this file is executed directly (not imported)
-if (import.meta.url === `file://${process.argv[1]}`) {
-  seed()
-    .catch((error) => {
-      console.error("Error seeding database:", error);
-      process.exit(1);
-    })
-    .finally(() => {
-      process.exit(0);
-    });
-}
+// NOTE: This file should NOT auto-execute when imported.
+// Only use the exported seed() function via API endpoints.
+// DO NOT add any auto-execution code here as it will crash production deployments.
