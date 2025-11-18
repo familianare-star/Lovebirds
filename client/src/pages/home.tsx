@@ -348,10 +348,10 @@ export default function Home() {
                   <Route className="w-4 h-4 mr-2" />
                   Itineraries
                 </DropdownMenuItem> */}
-                <DropdownMenuItem onClick={() => setLocation("/surprise-date")} data-testid="menu-item-surprise-date">
+                {/* <DropdownMenuItem onClick={() => setLocation("/mystery-dates")} data-testid="menu-item-mystery-dates">
                   <Sparkles className="w-4 h-4 mr-2" />
-                  Surprise Date Generator
-                </DropdownMenuItem>
+                  Mystery Dates
+                </DropdownMenuItem> */}
                 <DropdownMenuItem onClick={() => setLocation("/suggest")} data-testid="menu-item-suggest">
                   <Lightbulb className="w-4 h-4 mr-2" />
                   Suggest

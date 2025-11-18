@@ -46,14 +46,6 @@ export function ActivityCard({ activity, isFavorited = false, onFavoriteToggle, 
                 +{activity.imageUrls.length - 1} more
               </div>
             )}
-            {activity.imageAttributions && activity.imageAttributions[0] && (
-              <div className="absolute bottom-2 right-2 bg-background/90 backdrop-blur-sm px-2 py-1 rounded text-xs max-w-[60%]">
-                <span 
-                  className="text-muted-foreground line-clamp-1" 
-                  dangerouslySetInnerHTML={{ __html: activity.imageAttributions[0] }} 
-                />
-              </div>
-            )}
           </>
         ) : (
           <div className="w-full h-full flex items-center justify-center bg-muted">
