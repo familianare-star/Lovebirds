@@ -14,6 +14,7 @@ import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 import { ObjectPermission } from "./objectAcl";
 import { calculateDistance } from "./utils/distance";
 import { geocodeLocation } from "./utils/geocoding";
+import { googlePlaces } from "./services/googlePlaces";
 import { z } from "zod";
 import * as aiService from "./ai-service";
 import { activitiesRouter } from "./routes/activities";
@@ -1235,6 +1236,100 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting activity:", error);
       res.status(500).json({ message: "Failed to delete activity" });
+    }
+  });
+
+  // Google Places Photo API routes
+  app.post('/api/admin/google-photos/preview', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const schema = z.object({
+        title: z.string().min(1),
+        street: z.string().optional(),
+        city: z.string().min(1),
+        state: z.string().length(2),
+        zipCode: z.string().optional(),
+      });
+      
+      const { title, street, city, state, zipCode } = schema.parse(req.body);
+      
+      // Build address string from structured fields
+      const addressParts = [];
+      if (street) addressParts.push(street);
+      addressParts.push(city);
+      addressParts.push(state);
+      if (zipCode) addressParts.push(zipCode);
+      const address = addressParts.join(', ');
+      
+      const result = await googlePlaces.searchAndGetPhotos(title, address);
+      
+      if (!result) {
+        return res.status(404).json({ message: "No photos found for this business" });
+      }
+      
+      res.json(result);
+    } catch (error) {
+      console.error("Error fetching Google photos preview:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid request data", errors: error.errors });
+      }
+      if (error instanceof Error) {
+        if (error.message.includes('not configured')) {
+          return res.status(503).json({ message: "Google Places API is not configured" });
+        }
+        return res.status(500).json({ message: error.message });
+      }
+      res.status(500).json({ message: "Failed to fetch photos from Google" });
+    }
+  });
+
+  app.post('/api/admin/google-photos/import', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const schema = z.object({
+        activityId: z.string(),
+        photoReferences: z.array(z.string()).min(1).max(10),
+        attributions: z.array(z.string()).min(1).max(10),
+        placeId: z.string(),
+      });
+      
+      const { activityId, photoReferences, attributions, placeId } = schema.parse(req.body);
+      
+      if (photoReferences.length !== attributions.length) {
+        return res.status(400).json({ message: "Photo references and attributions must have same length" });
+      }
+      
+      // Get Google Places photo URLs
+      const photoUrls = photoReferences.map(ref => googlePlaces.getPhotoUrl(ref, 1200));
+      
+      // Update activity with new images and attributions
+      const activity = await storage.getActivity(activityId);
+      if (!activity) {
+        return res.status(404).json({ message: "Activity not found" });
+      }
+      
+      const existingUrls = activity.imageUrls || [];
+      const existingAttributions = activity.imageAttributions || [];
+      
+      const updatedActivity = await storage.updateActivity(activityId, {
+        ...activity,
+        imageUrls: [...existingUrls, ...photoUrls],
+        imageAttributions: [...existingAttributions, ...attributions],
+        googlePlaceId: placeId,
+      });
+      
+      res.json({
+        success: true,
+        imported: photoUrls.length,
+        activity: updatedActivity,
+      });
+    } catch (error) {
+      console.error("Error importing Google photos:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid request data", errors: error.errors });
+      }
+      if (error instanceof Error) {
+        return res.status(500).json({ message: error.message });
+      }
+      res.status(500).json({ message: "Failed to import photos" });
     }
   });
 
