@@ -47,6 +47,17 @@ export default function Landing() {
               >
                 Claim Your Business
               </Button>
+              {import.meta.env.DEV && (
+                <Button
+                  onClick={() => window.location.href = '/api/dev-login-admin'}
+                  variant="default"
+                  size="sm"
+                  data-testid="button-dev-login-admin"
+                  className="bg-orange hover:bg-orange/90"
+                >
+                  Dev Admin Login
+                </Button>
+              )}
               <Button
                 onClick={() => window.location.href = '/api/login'}
                 variant="default"
@@ -78,15 +89,27 @@ export default function Landing() {
               Discover amazing date night ideas in your city
             </p>
             
-            <Button
-              onClick={() => window.location.href = '/api/login'}
-              size="lg"
-              className="text-base w-full sm:w-auto bg-gradient-to-r from-primary to-purple hover:from-primary/90 hover:to-purple/90"
-              data-testid="button-get-started"
-            >
-              Get Started
-              <ChevronRight className="w-4 h-4 ml-1" />
-            </Button>
+            <div className="flex flex-col sm:flex-row gap-3 items-center justify-center">
+              {import.meta.env.DEV && (
+                <Button
+                  onClick={() => window.location.href = '/api/dev-login-admin'}
+                  size="lg"
+                  className="text-base w-full sm:w-auto bg-orange hover:bg-orange/90"
+                  data-testid="button-dev-admin-hero"
+                >
+                  🔧 Dev Admin Login
+                </Button>
+              )}
+              <Button
+                onClick={() => window.location.href = '/api/login'}
+                size="lg"
+                className="text-base w-full sm:w-auto bg-gradient-to-r from-primary to-purple hover:from-primary/90 hover:to-purple/90"
+                data-testid="button-get-started"
+              >
+                Get Started
+                <ChevronRight className="w-4 h-4 ml-1" />
+              </Button>
+            </div>
           </div>
         </div>
       </div>
