@@ -4414,7 +4414,7 @@ export default function Admin() {
                     data-testid={`google-photo-${index}`}
                   >
                     <img
-                      src={`https://places.googleapis.com/v1/${photo.photoReference}/media?maxWidthPx=400&key=${import.meta.env.VITE_GOOGLE_PLACES_API_KEY || ''}`}
+                      src={`/api/google-photo-proxy/${encodeURIComponent(photo.photoReference)}?maxWidth=400`}
                       alt={`Google Place photo ${index + 1}`}
                       className="w-full h-48 object-cover"
                       onError={(e) => {

@@ -1239,6 +1239,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Google Places Photo Proxy - serves photos without exposing API key
+  app.get('/api/google-photo-proxy/:photoReference', async (req, res) => {
+    try {
+      const { photoReference } = req.params;
+      const maxWidth = parseInt(req.query.maxWidth as string) || 800;
+      
+      // Download photo from Google Places
+      const photoBuffer = await googlePlaces.downloadPhoto(photoReference, maxWidth);
+      
+      // Set content type and cache headers
+      res.setHeader('Content-Type', 'image/jpeg');
+      res.setHeader('Cache-Control', 'public, max-age=86400'); // Cache for 24 hours
+      res.send(photoBuffer);
+    } catch (error) {
+      console.error('Error proxying Google photo:', error);
+      res.status(404).send('Photo not found');
+    }
+  });
+
   // Google Places Photo API routes
   app.post('/api/admin/google-photos/preview', isAuthenticated, isAdmin, async (req, res) => {
     try {
@@ -1297,8 +1316,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Photo references and attributions must have same length" });
       }
       
-      // Get Google Places photo URLs
-      const photoUrls = photoReferences.map(ref => googlePlaces.getPhotoUrl(ref, 1200));
+      // Convert photo references to proxy URLs
+      const photoUrls = photoReferences.map(ref => `/api/google-photo-proxy/${encodeURIComponent(ref)}?maxWidth=1200`);
       
       // Update activity with new images and attributions
       const activity = await storage.getActivity(activityId);
@@ -1309,12 +1328,36 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const existingUrls = activity.imageUrls || [];
       const existingAttributions = activity.imageAttributions || [];
       
-      const updatedActivity = await storage.updateActivity(activityId, {
-        ...activity,
+      // Build update data carefully to match schema
+      const updateData = {
+        title: activity.title,
+        description: activity.description,
+        categoryId: activity.categoryId,
+        city: activity.city || '',
+        state: activity.state || '',
+        street: activity.street,
+        zipCode: activity.zipCode,
+        website: activity.website,
+        latitude: activity.latitude,
+        longitude: activity.longitude,
+        imageUrl: activity.imageUrl,
         imageUrls: [...existingUrls, ...photoUrls],
         imageAttributions: [...existingAttributions, ...attributions],
         googlePlaceId: placeId,
-      });
+        priceRange: activity.priceRange,
+        timeOfDay: activity.timeOfDay,
+        duration: activity.duration,
+        isPaid: activity.isPaid,
+        price: activity.price,
+        businessEntityId: activity.businessEntityId,
+        revenueSharePercent: activity.revenueSharePercent,
+        featured: activity.featured,
+        featuredUntil: activity.featuredUntil,
+        status: activity.status,
+        submittedBy: activity.submittedBy,
+      };
+      
+      const updatedActivity = await storage.updateActivity(activityId, updateData);
       
       res.json({
         success: true,
