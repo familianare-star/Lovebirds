@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lovebirds-v2';
+const CACHE_NAME = 'lovebirds-v1';
 const urlsToCache = [
   '/',
   '/src/main.tsx',
@@ -47,12 +47,6 @@ self.addEventListener('fetch', (event) => {
   // Skip non-GET requests
   if (event.request.method !== 'GET') {
     return;
-  }
-
-  // CRITICAL: Never intercept API requests - let them go directly to the backend
-  const url = new URL(event.request.url);
-  if (url.pathname.startsWith('/api/')) {
-    return; // Let the request pass through to the network
   }
 
   event.respondWith(

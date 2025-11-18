@@ -37,7 +37,7 @@ export function getSession() {
     proxy: true, // Required for Replit's TLS proxy to properly handle secure cookies
     cookie: {
       httpOnly: true,
-      secure: true, // Always use secure cookies - Replit serves over HTTPS
+      secure: true, // Always use secure cookies (HTTPS)
       sameSite: 'lax', // Allow cookies during OAuth redirects while maintaining CSRF protection
       maxAge: sessionTtl,
     },
@@ -264,14 +264,9 @@ export async function setupAuth(app: Express) {
         // Get the admin user from database
         const adminUser = await storage.getUserByEmail('familianare@gmail.com');
         
-        console.log('[DEV LOGIN ADMIN] Found user:', JSON.stringify(adminUser, null, 2));
-        
         if (!adminUser) {
           return res.status(404).json({ message: "Admin user not found. Please ensure the test account exists." });
         }
-
-        console.log('[DEV LOGIN ADMIN] User ID:', adminUser.id, 'Type:', typeof adminUser.id);
-        console.log('[DEV LOGIN ADMIN] User isAdmin:', adminUser.isAdmin);
 
         // Create a mock session
         const mockUser = {
@@ -287,20 +282,15 @@ export async function setupAuth(app: Express) {
           expires_at: Math.floor(Date.now() / 1000) + 3600,
         };
 
-        console.log('[DEV LOGIN ADMIN] Mock user created:', JSON.stringify(mockUser, null, 2));
-
         // Log the user in via passport
         req.login(mockUser, (err) => {
           if (err) {
-            console.error('[DEV LOGIN ADMIN] Login failed:', err);
             return res.status(500).json({ message: "Failed to create dev session" });
           }
-          console.log('[DEV LOGIN ADMIN] ✅ Login successful! Session ID:', req.sessionID);
-          console.log('[DEV LOGIN ADMIN] Redirecting to /admin/payouts');
           res.redirect('/admin/payouts');
         });
       } catch (error) {
-        console.error("[DEV LOGIN ADMIN] Error:", error);
+        console.error("Dev login error:", error);
         res.status(500).json({ message: "Dev login failed" });
       }
     });

@@ -14,7 +14,6 @@ import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
 import { ObjectPermission } from "./objectAcl";
 import { calculateDistance } from "./utils/distance";
 import { geocodeLocation } from "./utils/geocoding";
-import { googlePlaces } from "./services/googlePlaces";
 import { z } from "zod";
 import * as aiService from "./ai-service";
 import { activitiesRouter } from "./routes/activities";
@@ -1236,142 +1235,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting activity:", error);
       res.status(500).json({ message: "Failed to delete activity" });
-    }
-  });
-
-  // Google Places Photo Proxy - serves photos without exposing API key
-  app.get('/api/google-photo-proxy/:photoReference', async (req, res) => {
-    try {
-      const { photoReference } = req.params;
-      const maxWidth = parseInt(req.query.maxWidth as string) || 800;
-      
-      // Download photo from Google Places
-      const photoBuffer = await googlePlaces.downloadPhoto(photoReference, maxWidth);
-      
-      // Set content type and cache headers
-      res.setHeader('Content-Type', 'image/jpeg');
-      res.setHeader('Cache-Control', 'public, max-age=86400'); // Cache for 24 hours
-      res.send(photoBuffer);
-    } catch (error) {
-      console.error('Error proxying Google photo:', error);
-      res.status(404).send('Photo not found');
-    }
-  });
-
-  // Google Places Photo API routes
-  app.post('/api/admin/google-photos/preview', isAuthenticated, isAdmin, async (req, res) => {
-    try {
-      const schema = z.object({
-        title: z.string().min(1),
-        street: z.string().optional(),
-        city: z.string().min(1),
-        state: z.string().length(2),
-        zipCode: z.string().optional(),
-      });
-      
-      const { title, street, city, state, zipCode } = schema.parse(req.body);
-      
-      // Build address string from structured fields
-      const addressParts = [];
-      if (street) addressParts.push(street);
-      addressParts.push(city);
-      addressParts.push(state);
-      if (zipCode) addressParts.push(zipCode);
-      const address = addressParts.join(', ');
-      
-      const result = await googlePlaces.searchAndGetPhotos(title, address);
-      
-      if (!result) {
-        return res.status(404).json({ message: "No photos found for this business" });
-      }
-      
-      res.json(result);
-    } catch (error) {
-      console.error("Error fetching Google photos preview:", error);
-      if (error instanceof z.ZodError) {
-        return res.status(400).json({ message: "Invalid request data", errors: error.errors });
-      }
-      if (error instanceof Error) {
-        if (error.message.includes('not configured')) {
-          return res.status(503).json({ message: "Google Places API is not configured" });
-        }
-        return res.status(500).json({ message: error.message });
-      }
-      res.status(500).json({ message: "Failed to fetch photos from Google" });
-    }
-  });
-
-  app.post('/api/admin/google-photos/import', isAuthenticated, isAdmin, async (req, res) => {
-    try {
-      const schema = z.object({
-        activityId: z.string(),
-        photoReferences: z.array(z.string()).min(1).max(10),
-        attributions: z.array(z.string()).min(1).max(10),
-        placeId: z.string(),
-      });
-      
-      const { activityId, photoReferences, attributions, placeId } = schema.parse(req.body);
-      
-      if (photoReferences.length !== attributions.length) {
-        return res.status(400).json({ message: "Photo references and attributions must have same length" });
-      }
-      
-      // Convert photo references to proxy URLs
-      const photoUrls = photoReferences.map(ref => `/api/google-photo-proxy/${encodeURIComponent(ref)}?maxWidth=1200`);
-      
-      // Update activity with new images and attributions
-      const activity = await storage.getActivity(activityId);
-      if (!activity) {
-        return res.status(404).json({ message: "Activity not found" });
-      }
-      
-      const existingUrls = activity.imageUrls || [];
-      const existingAttributions = activity.imageAttributions || [];
-      
-      // Build update data carefully to match schema
-      const updateData = {
-        title: activity.title,
-        description: activity.description,
-        categoryId: activity.categoryId,
-        city: activity.city || '',
-        state: activity.state || '',
-        street: activity.street,
-        zipCode: activity.zipCode,
-        website: activity.website,
-        latitude: activity.latitude,
-        longitude: activity.longitude,
-        imageUrl: activity.imageUrl,
-        imageUrls: [...existingUrls, ...photoUrls],
-        imageAttributions: [...existingAttributions, ...attributions],
-        googlePlaceId: placeId,
-        priceRange: activity.priceRange,
-        timeOfDay: activity.timeOfDay,
-        duration: activity.duration,
-        isPaid: activity.isPaid,
-        price: activity.price,
-        businessEntityId: activity.businessEntityId,
-        revenueSharePercent: activity.revenueSharePercent,
-        featured: activity.featured,
-        featuredUntil: activity.featuredUntil,
-        status: activity.status,
-      };
-      
-      const updatedActivity = await storage.updateActivity(activityId, updateData);
-      
-      res.json({
-        success: true,
-        imported: photoUrls.length,
-        activity: updatedActivity,
-      });
-    } catch (error) {
-      console.error("Error importing Google photos:", error);
-      if (error instanceof z.ZodError) {
-        return res.status(400).json({ message: "Invalid request data", errors: error.errors });
-      }
-      if (error instanceof Error) {
-        return res.status(500).json({ message: error.message });
-      }
-      res.status(500).json({ message: "Failed to import photos" });
     }
   });
 
@@ -4542,40 +4405,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error creating referral:", error);
       res.status(500).json({ message: "Failed to create referral" });
-    }
-  });
-
-  // ==================== SURPRISE DATE ROUTES (SIMPLIFIED - FREE) ====================
-  
-  // Get random surprise date suggestions (no itinerary, free for all users)
-  app.get('/api/surprise-dates/suggestions', async (req, res) => {
-    try {
-      const { priceRange, categoryId, limit = 5 } = req.query;
-      
-      // Get all approved activities with filters
-      const filters: any = { status: 'approved' };
-      if (priceRange && typeof priceRange === 'string') {
-        filters.priceRange = priceRange;
-      }
-      if (categoryId && typeof categoryId === 'string') {
-        filters.categoryId = categoryId;
-      }
-      
-      const activities = await storage.getActivities(filters);
-      
-      // Shuffle and return random suggestions
-      const shuffled = activities.sort(() => Math.random() - 0.5);
-      const limitNum = Math.min(parseInt(limit as string) || 5, 10); // Max 10 suggestions
-      const suggestions = shuffled.slice(0, limitNum);
-      
-      res.json({
-        success: true,
-        suggestions,
-        total: suggestions.length,
-      });
-    } catch (error) {
-      console.error("Error fetching surprise date suggestions:", error);
-      res.status(500).json({ message: "Failed to fetch suggestions" });
     }
   });
 

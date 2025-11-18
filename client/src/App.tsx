@@ -46,7 +46,6 @@ import MyCollections from "@/pages/my-collections";
 import Itineraries from "@/pages/itineraries";
 import ItineraryDetail from "@/pages/itinerary-detail";
 import MysteryDates from "@/pages/mystery-dates";
-import SurpriseDates from "@/pages/surprise-dates";
 import ClaimBusiness from "@/pages/claim-business";
 import ClaimVerify from "@/pages/claim-verify";
 import { AIChatbot } from "@/components/ai-chatbot";
@@ -72,8 +71,6 @@ function Router() {
       <Route path="/privacy" component={PrivacyPolicy} />
       {/* Hidden features - backend intact */}
       {/* <Route path="/premium" component={Premium} /> */}
-      {/* Free surprise dates - simplified random suggestions */}
-      <Route path="/surprise-dates" component={SurpriseDates} />
       <Route path="/partner-setup" component={PartnerSetup} />
       <Route path="/partner-dashboard" component={PartnerDashboard} />
       <Route path="/partner/analytics" component={PartnerAnalytics} />

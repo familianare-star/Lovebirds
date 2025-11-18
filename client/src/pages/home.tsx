@@ -352,10 +352,6 @@ export default function Home() {
                   <Sparkles className="w-4 h-4 mr-2" />
                   Mystery Dates
                 </DropdownMenuItem> */}
-                <DropdownMenuItem onClick={() => setLocation("/surprise-dates")} data-testid="menu-item-surprise-dates">
-                  <Sparkles className="w-4 h-4 mr-2" />
-                  Surprise Dates
-                </DropdownMenuItem>
                 <DropdownMenuItem onClick={() => setLocation("/suggest")} data-testid="menu-item-suggest">
                   <Lightbulb className="w-4 h-4 mr-2" />
                   Suggest
