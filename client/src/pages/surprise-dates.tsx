@@ -73,12 +73,15 @@ export default function SurpriseDatesPage() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="space-y-2">
               <label className="text-sm font-medium">Budget</label>
-              <Select value={priceRange} onValueChange={setPriceRange}>
+              <Select 
+                key={`price-${refreshKey}`} 
+                value={priceRange || undefined} 
+                onValueChange={(val) => setPriceRange(val || "")}
+              >
                 <SelectTrigger data-testid="select-price-range">
                   <SelectValue placeholder="Any budget" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">Any budget</SelectItem>
                   <SelectItem value="$">$ - Under $25</SelectItem>
                   <SelectItem value="$$">$$ - $25-$50</SelectItem>
                   <SelectItem value="$$$">$$$ - $50-$100</SelectItem>
@@ -89,12 +92,15 @@ export default function SurpriseDatesPage() {
 
             <div className="space-y-2">
               <label className="text-sm font-medium">Category</label>
-              <Select value={categoryId} onValueChange={setCategoryId}>
+              <Select 
+                key={`category-${refreshKey}`} 
+                value={categoryId || undefined} 
+                onValueChange={(val) => setCategoryId(val || "")}
+              >
                 <SelectTrigger data-testid="select-category">
                   <SelectValue placeholder="Any category" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">Any category</SelectItem>
                   {categories.map((cat: any) => (
                     <SelectItem key={cat.id} value={cat.id}>
                       {cat.name}
