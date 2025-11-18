@@ -533,8 +533,9 @@ function ProspectOutreachSection({ categories }: { categories: Category[] }) {
 
       {/* Table */}
       <Card>
-        <ScrollArea className="h-[600px]">
-          {prospectsLoading ? (
+        <ScrollArea className="h-[600px] w-full">
+          <div className="min-w-[900px]">
+            {prospectsLoading ? (
             <div className="p-8 space-y-4">
               {[1, 2, 3, 4, 5].map((i) => (
                 <div key={i} className="flex gap-4">
@@ -659,7 +660,8 @@ function ProspectOutreachSection({ categories }: { categories: Category[] }) {
                 ))}
               </TableBody>
             </Table>
-          )}
+            )}
+          </div>
         </ScrollArea>
       </Card>
 
