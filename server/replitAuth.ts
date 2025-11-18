@@ -37,7 +37,7 @@ export function getSession() {
     proxy: true, // Required for Replit's TLS proxy to properly handle secure cookies
     cookie: {
       httpOnly: true,
-      secure: true, // Always use secure cookies (HTTPS)
+      secure: process.env.NODE_ENV === 'production', // Secure cookies in production, non-secure in development
       sameSite: 'lax', // Allow cookies during OAuth redirects while maintaining CSRF protection
       maxAge: sessionTtl,
     },
