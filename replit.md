@@ -71,7 +71,7 @@ The frontend uses React with TypeScript, Vite, and shadcn/ui components built on
 - **Data Access**: Repository pattern via an `IStorage` interface.
 - **UI Component System**: `shadcn/ui` on `Radix UI` primitives with `Tailwind CSS`.
 - **Responsive Design**: Mobile-first approach.
-- **Geocoding**: OpenStreetMap Nominatim API with memoization caching. All 53 Cincinnati activities geocoded with latitude/longitude coordinates.
+- **Geocoding**: OpenStreetMap Nominatim API with memoization caching. All 60 activities geocoded with latitude/longitude coordinates and structured address fields (street, city, state, zip).
 - **Location-Based Sorting** (Nov 2024): **CRITICAL CORE FEATURE** - Activities sorted by distance from user location (closest first), with featured badges displayed but not affecting sort order. This ensures local activities always appear at the top of the list, which is the essential purpose of the platform.
 - **Timestamp Handling**: All timestamp columns use `{ mode: 'string' }` in Drizzle schema for consistency and ISO string serialization across API boundaries.
 - **Database Recovery & Management** (Nov 18, 2024): Complete database restoration system with helper scripts for maintenance
@@ -82,10 +82,12 @@ The frontend uses React with TypeScript, Vite, and shadcn/ui components built on
     - `count-data.ts`: Displays row counts for all main tables for verification
     - `check-db.ts`: Tests database connectivity and displays connection info
     - `add-constraint.ts`: Adds constraints to existing tables (example utility)
-  - **Data Quality Fixes**: Fixed duplicate prospect business websites by appending specific URL paths (e.g., greatparks.org → greatparks.org/parks/winton-woods and greatparks.org/activities/disc-golf); Fixed seed script to create activities with 'approved' status instead of 'pending' so they appear in public API
-  - **Current Data**: 6 categories, 4 partnership tiers, 60 prospect businesses, 60 activities (approved status), 16 preserved users
-  - **Known Issues**: Seeded activities lack geocoded coordinates (latitude/longitude) and structured address fields (street, city, state, zipCode). The `location` field contains full addresses but needs parsing and geocoding to enable location-based sorting
-  - **Future Recommendations**: Consider composite unique constraint on (website, address) instead of website alone to properly support multi-location businesses; implement nightly smoke checks with seed + count scripts to guard against future data loss; implement geocoding for all seeded activities to enable distance-based sorting
+    - `geocode-activities.ts`: Parses location strings, geocodes via OSM Nominatim API, updates activities with coordinates and structured address fields (1-second delay between requests respects OSM rate limits)
+    - `reparse-addresses.ts`: Re-parses location strings to update structured address fields without re-geocoding (useful after parser fixes)
+  - **Data Quality Fixes**: Fixed duplicate prospect business websites by appending specific URL paths (e.g., greatparks.org → greatparks.org/parks/winton-woods and greatparks.org/activities/disc-golf); Fixed seed script to create activities with 'approved' status instead of 'pending' so they appear in public API; Fixed address parser bug that corrupted multi-word city names (e.g., "West Chester" → "Chester")
+  - **Current Data**: 6 categories, 4 partnership tiers, 60 prospect businesses, 60 activities (all approved, geocoded with coordinates and structured addresses), 16 preserved users
+  - **Geocoding Completion** (Nov 18, 2024): All 60 activities now have latitude/longitude coordinates, city, and state fields populated for location-based sorting. 55/60 have street addresses (5 with intentionally vague locations like "Multiple locations across Cincinnati")
+  - **Future Recommendations**: Consider composite unique constraint on (website, address) instead of website alone to properly support multi-location businesses; implement nightly smoke checks with seed + count scripts to guard against future data loss
 
 ## External Dependencies
 
