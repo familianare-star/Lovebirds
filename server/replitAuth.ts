@@ -37,7 +37,7 @@ export function getSession() {
     proxy: true, // Required for Replit's TLS proxy to properly handle secure cookies
     cookie: {
       httpOnly: true,
-      secure: true, // Always use secure cookies (HTTPS)
+      secure: process.env.NODE_ENV === 'production', // HTTPS in production, HTTP allowed in development
       sameSite: 'lax', // Allow cookies during OAuth redirects while maintaining CSRF protection
       maxAge: sessionTtl,
     },
@@ -218,6 +218,7 @@ export async function setupAuth(app: Express) {
   });
 
   // DEV MODE ONLY: Bypass authentication for testing
+  // SECURITY: These endpoints are ONLY enabled in development mode
   if (process.env.NODE_ENV === 'development') {
     app.get("/api/dev-login-partner", async (req, res) => {
       try {
@@ -261,12 +262,21 @@ export async function setupAuth(app: Express) {
 
     app.get("/api/dev-login-admin", async (req, res) => {
       try {
+        console.log('[DEV LOGIN ADMIN] Starting admin dev login');
+        
         // Get the admin user from database
         const adminUser = await storage.getUserByEmail('familianare@gmail.com');
         
         if (!adminUser) {
+          console.error('[DEV LOGIN ADMIN] Admin user not found in database');
           return res.status(404).json({ message: "Admin user not found. Please ensure the test account exists." });
         }
+
+        console.log('[DEV LOGIN ADMIN] Admin user found:', {
+          id: adminUser.id,
+          email: adminUser.email,
+          isAdmin: adminUser.isAdmin,
+        });
 
         // Create a mock session
         const mockUser = {
@@ -285,14 +295,24 @@ export async function setupAuth(app: Express) {
         // Log the user in via passport
         req.login(mockUser, (err) => {
           if (err) {
+            console.error('[DEV LOGIN ADMIN] Login failed:', err);
             return res.status(500).json({ message: "Failed to create dev session" });
           }
-          res.redirect('/admin/payouts');
+          console.log('[DEV LOGIN ADMIN] ✅ Success! Redirecting to /admin');
+          res.redirect('/admin');
         });
       } catch (error) {
-        console.error("Dev login error:", error);
+        console.error("[DEV LOGIN ADMIN] Error:", error);
         res.status(500).json({ message: "Dev login failed" });
       }
+    });
+  } else {
+    // In production, return 404 for dev endpoints
+    app.get("/api/dev-login-partner", (req, res) => {
+      res.status(404).json({ message: "Not found" });
+    });
+    app.get("/api/dev-login-admin", (req, res) => {
+      res.status(404).json({ message: "Not found" });
     });
   }
 }
