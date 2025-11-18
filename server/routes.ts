@@ -1106,30 +1106,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/admin/activities', isAuthenticated, isAdmin, async (req, res) => {
     try {
-      // Normalize empty strings to undefined for optional fields
-      // Convert state to uppercase for validation
-      const normalized = {
-        ...req.body,
-        street: req.body.street?.trim() || undefined,
-        city: req.body.city?.trim(),
-        state: req.body.state ? req.body.state.trim().toUpperCase() : undefined, // Auto-convert to uppercase with null check
-        zipCode: req.body.zipCode?.trim() || undefined,
-        website: req.body.website?.trim() || undefined,
-        imageUrl: req.body.imageUrl?.trim() || undefined,
-        priceRange: req.body.priceRange?.trim() || undefined,
-        timeOfDay: req.body.timeOfDay?.trim() || undefined,
-        duration: req.body.duration?.trim() || undefined,
-      };
-      
-      const data = insertActivitySchema.parse(normalized);
+      const data = insertActivitySchema.parse(req.body);
       const activity = await storage.createActivity(data);
       res.status(201).json(activity);
     } catch (error) {
       console.error("Error creating activity:", error);
-      if (error instanceof z.ZodError) {
-        console.error("Zod validation errors:", error.errors);
-        return res.status(400).json({ message: "Invalid activity data", errors: error.errors });
-      }
       if (error instanceof Error && error.message.includes('validation')) {
         return res.status(400).json({ message: "Invalid activity data" });
       }
@@ -1139,22 +1120,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.patch('/api/admin/activities/:id', isAuthenticated, isAdmin, async (req, res) => {
     try {
-      // Normalize empty strings to undefined for optional fields to prevent nulling out existing data
-      // Convert state to uppercase for validation
-      const normalized = {
-        ...req.body,
-        street: req.body.street?.trim() || undefined,
-        city: req.body.city?.trim(),
-        state: req.body.state ? req.body.state.trim().toUpperCase() : undefined, // Auto-convert to uppercase with null check
-        zipCode: req.body.zipCode?.trim() || undefined,
-        website: req.body.website?.trim() || undefined,
-        imageUrl: req.body.imageUrl?.trim() || undefined,
-        priceRange: req.body.priceRange?.trim() || undefined,
-        timeOfDay: req.body.timeOfDay?.trim() || undefined,
-        duration: req.body.duration?.trim() || undefined,
-      };
-      
-      const data = insertActivitySchema.parse(normalized);
+      const data = insertActivitySchema.parse(req.body);
       const activity = await storage.updateActivity(req.params.id, data);
       if (!activity) {
         return res.status(404).json({ message: "Activity not found" });
@@ -3264,9 +3230,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
           createdCategories[cat.name] = category;
         }
 
-        // Note: Seed data activities skipped because they lack real structured addresses
-        // The admin can add activities through the UI with proper city/state fields
-        console.log('[SEED] Skipping activity creation - use admin UI to add activities with structured addresses');
+        // Create activities
+        for (const act of seedData.activities) {
+          const category = createdCategories[act.categoryName];
+          if (category) {
+            const activity = await storage.createActivity({
+              categoryId: category.id,
+              title: act.title,
+              description: act.description,
+              location: act.location,
+              imageUrl: act.imageUrl,
+              imageUrls: [],
+              priceRange: act.priceRange,
+              timeOfDay: act.timeOfDay,
+              duration: act.duration,
+              latitude: act.latitude || null,
+              longitude: act.longitude || null,
+            });
+            createdActivities.push(activity);
+          }
+        }
       }
 
       // Create partnership tiers if needed

@@ -128,8 +128,7 @@ export const activities = pgTable("activities", {
   zipCode: varchar("zip_code", { length: 10 }), // Optional ZIP code
   
   // Legacy location field (kept for backwards compatibility and display)
-  // Auto-computed from structured fields by storage layer
-  location: varchar("location", { length: 200 }), // Full address string for display (auto-computed from structured fields)
+  location: varchar("location", { length: 200 }).notNull(), // Full address string for display
   
   latitude: doublePrecision("latitude"),
   longitude: doublePrecision("longitude"),
@@ -154,19 +153,11 @@ export const activities = pgTable("activities", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
-export const insertActivitySchema = createInsertSchema(activities)
-  .omit({
-    id: true,
-    createdAt: true,
-    updatedAt: true,
-  })
-  .extend({
-    // Make location optional since it's auto-computed from structured fields
-    location: z.string().optional(),
-    // Ensure city and state are provided (required for new activities)
-    city: z.string().min(1, "City is required"),
-    state: z.string().length(2, "State must be 2-letter code"),
-  });
+export const insertActivitySchema = createInsertSchema(activities).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
 
 export type InsertActivity = z.infer<typeof insertActivitySchema>;
 export type Activity = typeof activities.$inferSelect;

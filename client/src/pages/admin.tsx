@@ -1616,7 +1616,7 @@ export default function Admin() {
       city: activity.city || "",
       state: activity.state || "",
       zipCode: activity.zipCode || "",
-      location: activity.location || "",
+      location: activity.location,
       website: activity.website || "",
       latitude: activity.latitude ?? undefined,
       longitude: activity.longitude ?? undefined,
@@ -3550,7 +3550,7 @@ export default function Admin() {
               {activities.filter((activity) => {
                 const matchesSearch = activitySearch === "" || 
                   activity.title.toLowerCase().includes(activitySearch.toLowerCase()) ||
-                  (activity.location && activity.location.toLowerCase().includes(activitySearch.toLowerCase()));
+                  activity.location.toLowerCase().includes(activitySearch.toLowerCase());
                 const matchesCategory = activityCategoryFilter === "all" || 
                   activity.categoryId === activityCategoryFilter;
                 return matchesSearch && matchesCategory;
@@ -3563,7 +3563,7 @@ export default function Admin() {
                 activities.filter((activity) => {
                 const matchesSearch = activitySearch === "" || 
                   activity.title.toLowerCase().includes(activitySearch.toLowerCase()) ||
-                  (activity.location && activity.location.toLowerCase().includes(activitySearch.toLowerCase()));
+                  activity.location.toLowerCase().includes(activitySearch.toLowerCase());
                 const matchesCategory = activityCategoryFilter === "all" || 
                   activity.categoryId === activityCategoryFilter;
                 return matchesSearch && matchesCategory;
