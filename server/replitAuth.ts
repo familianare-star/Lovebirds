@@ -29,6 +29,17 @@ export function getSession() {
     tableName: "sessions",
   });
   
+  // Get cookie domain for production custom domain
+  let cookieDomain: string | undefined = undefined;
+  if (process.env.PUBLIC_BASE_URL) {
+    try {
+      const url = new URL(process.env.PUBLIC_BASE_URL);
+      cookieDomain = url.hostname; // e.g., "lovebirds.agency"
+    } catch (e) {
+      console.error('Invalid PUBLIC_BASE_URL:', e);
+    }
+  }
+  
   return session({
     secret: process.env.SESSION_SECRET!,
     store: sessionStore,
@@ -40,6 +51,7 @@ export function getSession() {
       secure: process.env.NODE_ENV === 'production', // HTTPS in production, HTTP allowed in development
       sameSite: 'lax', // Allow cookies during OAuth redirects while maintaining CSRF protection
       maxAge: sessionTtl,
+      domain: cookieDomain, // Set to custom domain in production for OAuth to work
     },
   });
 }
