@@ -20,6 +20,19 @@ Preferred communication style: Simple, everyday language.
 - **Validation**: Zod validation properly returns 400 errors for invalid data (missing city/state), prevents runtime TypeErrors through defensive programming
 - **Seed Data**: Removed seed activity creation to prevent corrupting real data with static defaults
 
+### Google Places Photo Integration (Nov 2024) - PRODUCTION READY ✅
+- **GooglePlacesService**: Server-side service for fetching business photos from Google Places API with 1-hour memoization cache
+- **Secure Proxy Pattern**: Photos served through `/api/google-photo-proxy/:photoReference` endpoint to protect API key from client exposure
+- **Admin Workflow**: "Fetch from Google" button in activity form → searches Google Places → previews photos with attributions → imports selected photos
+- **API Endpoints**:
+  - `POST /api/admin/google-photos/preview`: Fetches photos for preview (admin only)
+  - `POST /api/admin/google-photos/import`: Imports selected photos to activity (admin only)
+  - `GET /api/google-photo-proxy/:photoReference`: Serves photos with 24-hour cache headers (public)
+- **Database Schema**: Added `imageAttributions` (text array) and `googlePlaceId` (varchar) columns to activities table
+- **Attribution Display**: HTML attributions from Google stored in database and displayed on activity pages
+- **Security**: API key stored server-side only, never exposed to frontend; all photos served through secure proxy
+- **Performance**: Memoized search with 1-hour TTL reduces API calls; proxy endpoint includes 24-hour cache headers
+
 ## System Architecture
 
 ### UI/UX Decisions
@@ -97,6 +110,7 @@ The frontend uses React with TypeScript, Vite, and shadcn/ui components built on
 -   **Payment Service**: Stripe
 -   **AI Service**: Replit AI Integrations (OpenAI GPT-4o-mini)
 -   **Analytics Service**: Google Analytics 4
+-   **Google Places API**: Business search and photo fetching for activity enrichment
 -   **UI Component Libraries**: Radix UI, Tailwind CSS, Lucide React, React Icons
 -   **Date Utilities**: Date-fns
 -   **Payment UI**: Stripe Elements
