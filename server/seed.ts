@@ -879,7 +879,7 @@ async function seed() {
       priceRange: index < 10 ? "expensive" : index < 20 ? "moderate" : index < 40 ? "budget" : "free",
       timeOfDay: index % 3 === 0 ? "evening" : index % 3 === 1 ? "afternoon" : "morning",
       duration: index % 2 === 0 ? "quick" : "half-day",
-      status: "pending",
+      status: "approved",
     };
   });
 

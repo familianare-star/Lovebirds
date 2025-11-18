@@ -74,6 +74,18 @@ The frontend uses React with TypeScript, Vite, and shadcn/ui components built on
 - **Geocoding**: OpenStreetMap Nominatim API with memoization caching. All 53 Cincinnati activities geocoded with latitude/longitude coordinates.
 - **Location-Based Sorting** (Nov 2024): **CRITICAL CORE FEATURE** - Activities sorted by distance from user location (closest first), with featured badges displayed but not affecting sort order. This ensures local activities always appear at the top of the list, which is the essential purpose of the platform.
 - **Timestamp Handling**: All timestamp columns use `{ mode: 'string' }` in Drizzle schema for consistency and ISO string serialization across API boundaries.
+- **Database Recovery & Management** (Nov 18, 2024): Complete database restoration system with helper scripts for maintenance
+  - **Recovery Process**: Database accidentally deleted, restored from baseline migration (0000_baseline.sql) created from shared/schema.ts via drizzle-kit
+  - **Helper Scripts**: Created utility scripts in server/ directory for database management:
+    - `run-migration.ts`: Executes SQL migrations manually (used when drizzle-kit interactive prompts fail)
+    - `rebuild-schema.ts`: Drops all tables and rebuilds from baseline migration
+    - `count-data.ts`: Displays row counts for all main tables for verification
+    - `check-db.ts`: Tests database connectivity and displays connection info
+    - `add-constraint.ts`: Adds constraints to existing tables (example utility)
+  - **Data Quality Fixes**: Fixed duplicate prospect business websites by appending specific URL paths (e.g., greatparks.org → greatparks.org/parks/winton-woods and greatparks.org/activities/disc-golf); Fixed seed script to create activities with 'approved' status instead of 'pending' so they appear in public API
+  - **Current Data**: 6 categories, 4 partnership tiers, 60 prospect businesses, 60 activities (approved status), 16 preserved users
+  - **Known Issues**: Seeded activities lack geocoded coordinates (latitude/longitude) and structured address fields (street, city, state, zipCode). The `location` field contains full addresses but needs parsing and geocoding to enable location-based sorting
+  - **Future Recommendations**: Consider composite unique constraint on (website, address) instead of website alone to properly support multi-location businesses; implement nightly smoke checks with seed + count scripts to guard against future data loss; implement geocoding for all seeded activities to enable distance-based sorting
 
 ## External Dependencies
 
