@@ -1943,6 +1943,15 @@ export default function Admin() {
               >
                 Settings
               </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => seedDatabaseMutation.mutate()}
+                disabled={seedDatabaseMutation.isPending}
+                data-testid="button-seed-database-manual"
+              >
+                {seedDatabaseMutation.isPending ? "Seeding..." : "🌱 Seed Database"}
+              </Button>
             </div>
           </ScrollArea>
         </div>
