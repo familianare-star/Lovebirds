@@ -1,72 +1,8 @@
 import { db } from './db';
 import { activities } from '@shared/schema';
 import { geocodeLocation } from './utils/geocoding';
+import { parseAddress } from './utils/addressParser';
 import { eq } from 'drizzle-orm';
-
-/**
- * Parse a location string into structured address components
- * Handles formats like:
- * - "810 Matson Place, East Price Hill, Cincinnati, OH"
- * - "6300 Kings Island Drive, Mason, OH"
- * - "Multiple Great Parks locations"
- */
-function parseAddress(location: string): {
-  street: string | null;
-  city: string | null;
-  state: string | null;
-  zipCode: string | null;
-} {
-  if (!location || location.trim() === '') {
-    return { street: null, city: null, state: null, zipCode: null };
-  }
-
-  // Split by comma
-  const parts = location.split(',').map(p => p.trim());
-  
-  let street: string | null = null;
-  let city: string | null = null;
-  let state: string | null = null;
-  let zipCode: string | null = null;
-
-  // Look for state abbreviation (2 capital letters)
-  for (let i = 0; i < parts.length; i++) {
-    const part = parts[i];
-    
-    // Check for state abbreviation at the start or with ZIP code
-    const stateMatch = part.match(/^([A-Z]{2})(?:\s+(\d{5}))?$/);
-    if (stateMatch) {
-      state = stateMatch[1];
-      zipCode = stateMatch[2] || null;
-      
-      // City is usually the part before state
-      if (i > 0) {
-        const cityPart = parts[i - 1];
-        // Use the entire cityPart as the city (preserves multi-word cities like "West Chester")
-        city = cityPart;
-        
-        // If there's a part before the city, it's likely the street (possibly with neighborhood)
-        if (i > 1) {
-          street = parts.slice(0, i - 1).join(', ');
-        }
-      }
-      break;
-    }
-  }
-  
-  // Fallback: if we couldn't parse structured data, try to extract city
-  if (!city && parts.length >= 2) {
-    // Look for common Ohio city names
-    const lastPart = parts[parts.length - 1];
-    const secondLastPart = parts[parts.length - 2];
-    
-    if (lastPart.includes('OH') || lastPart.includes('KY')) {
-      state = lastPart.includes('OH') ? 'OH' : 'KY';
-      city = secondLastPart; // Use entire part as city (preserves multi-word cities)
-    }
-  }
-
-  return { street, city, state, zipCode };
-}
 
 async function geocodeActivities() {
   console.log('Starting geocoding process...\n');
