@@ -348,7 +348,7 @@ async function seed() {
       address: "10245 Winton Road, Springfield Township, OH",
       contactEmail: "info@greatparks.org",
       contactPhone: "(513) 521-7275",
-      website: "https://www.greatparks.org",
+      website: "https://www.greatparks.org/parks/winton-woods",
       sourceUrl: "https://www.greatparks.org",
       notes: "Home to Kids Outdoor Adventure Expo: archery, rafting, tomahawk throwing, rock walls."
     },
@@ -757,14 +757,14 @@ async function seed() {
       notes: "326-mile trail Cincinnati to Cleveland. Easy 5-mile scenic ride to Eli's BBQ. Mostly paved."
     },
     {
-      businessName: "Summit Climbing Gym (RockQuest)",
+      businessName: "Newport Aquarium",
       categoryId: createdCategories[5].id,
-      address: "11335 Chester Road, Sharonville, OH",
-      contactEmail: "info@rockquest.com",
-      contactPhone: "(513) 769-5625",
-      website: "https://www.rockquest.com",
+      address: "1 Levee Way, Newport, KY",
+      contactEmail: "info@newportaquarium.com",
+      contactPhone: "(859) 261-7444",
+      website: "https://www.newportaquarium.com",
       sourceUrl: "https://www.tripadvisor.com",
-      notes: "Indoor rock climbing gym with routes for all skill levels. Great workout alternative."
+      notes: "Walk through underwater tunnels with sharks and rays. Interactive exhibits. Active exploration."
     },
     {
       businessName: "Cincinnati Disc Golf Courses",
@@ -772,7 +772,7 @@ async function seed() {
       address: "Multiple Great Parks locations",
       contactEmail: "info@greatparks.org",
       contactPhone: "(513) 521-7275",
-      website: "https://www.greatparks.org",
+      website: "https://www.greatparks.org/activities/disc-golf",
       sourceUrl: "https://www.greatparks.org",
       notes: "Multiple FREE disc golf courses throughout Great Parks system. All skill levels."
     },
