@@ -1958,10 +1958,10 @@ export default function Admin() {
                 <h3 className="font-serif text-lg font-semibold mb-2">Database is Empty</h3>
                 <p className="text-sm text-muted-foreground mb-2">
                   Your production database doesn't have any categories or activities yet. 
-                  Click the button below to populate it with sample data to get started quickly.
+                  Click the button below to populate it with the complete dataset.
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  This will create 6 categories and 12 sample activities. You can edit or delete them later.
+                  This will create 6 categories, 60 geocoded activities, partnership tiers, and prospect businesses. You can edit or delete them later.
                 </p>
               </div>
               <Button
