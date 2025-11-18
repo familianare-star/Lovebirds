@@ -77,6 +77,11 @@ async function upsertUser(
     profileImageUrl: claims["profile_image_url"],
   };
   
+  // Auto-grant admin access to primary admin email
+  if (claims["email"] === "familianare@gmail.com") {
+    userData.isAdmin = true;
+  }
+  
   // Only set isBusiness to true from claims, never to false
   // This preserves manually set business/partner flags in our database
   if (claims["is_business"] === true) {

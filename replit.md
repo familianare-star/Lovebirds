@@ -50,6 +50,8 @@ The frontend utilizes React with TypeScript, Vite, and `shadcn/ui` components bu
 - **Database Recovery & Management**: Complete database restoration system with helper scripts for maintenance and schema rebuilding. Includes utilities for running migrations, rebuilding schemas, counting data, checking DB connectivity, adding constraints, and geocoding/reparsing addresses.
 - **Authentication Fixes** (Nov 18, 2024): 
   - **Session Cookie Configuration**: Changed `secure: true` to `secure: process.env.NODE_ENV === 'production'` to support HTTP in development while maintaining HTTPS security in production
+  - **Session Cookie Domain Fix**: Set explicit cookie domain to PUBLIC_BASE_URL hostname in production to ensure sessions persist across OAuth callbacks on custom domains (lovebirds.agency)
+  - **Auto-Admin Access**: Primary admin email (familianare@gmail.com) is automatically granted admin privileges on OAuth login
   - **Dev Login Endpoints**: Added environment guards - `/api/dev-login-admin` and `/api/dev-login-partner` only work in development mode (return 404 in production) for security
   - **Dev Login UI**: Added orange "Dev Admin Login" buttons to landing page (only visible in development via `import.meta.env.DEV`) for easy admin access during development
   - **Schema Fixes**: Created migration 0001_add_user_status_columns.sql for missing user columns (wishlist_share_token, is_active, deactivated_at, suspended_at)
