@@ -26,6 +26,7 @@ import { partnershipTiersRouter } from "./routes/partnership-tiers";
 import { partnerOnboardingRouter } from "./routes/partner-onboarding";
 import { partnerDashboardSimpleRouter } from "./routes/partner-dashboard-simple";
 import { verifyRecaptcha } from "./utils/recaptcha";
+import { seed } from "./seed";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
@@ -3041,8 +3042,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // One-time seed endpoint (admin only) - Run this once to populate production database
+  // One-time seed endpoint (admin only) - Run this once to populate production database with all 60 activities
   app.post("/api/admin/seed-database", isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      // Run the full seed script from server/seed.ts
+      await seed();
+      
+      res.json({ 
+        success: true,
+        message: "Database seeded successfully with all activities, categories, tiers, and prospects!"
+      });
+    } catch (error) {
+      console.error("Error seeding database:", error);
+      res.status(500).json({ error: "Failed to seed database" });
+    }
+  });
+
+  // ORIGINAL LONG SEED ENDPOINT REPLACED - keeping for reference if needed
+  app.post("/api/admin/seed-database-OLD", isAuthenticated, isAdmin, async (req, res) => {
     try {
       // Check what data already exists
       const existingCategories = await storage.getCategories();

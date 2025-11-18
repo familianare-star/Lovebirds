@@ -891,11 +891,17 @@ async function seed() {
   console.log("Seeding completed successfully!");
 }
 
-seed()
-  .catch((error) => {
-    console.error("Error seeding database:", error);
-    process.exit(1);
-  })
-  .finally(() => {
-    process.exit(0);
-  });
+// Export the seed function so it can be called from API endpoints
+export { seed };
+
+// Only run seed if this file is executed directly (not imported)
+if (import.meta.url === `file://${process.argv[1]}`) {
+  seed()
+    .catch((error) => {
+      console.error("Error seeding database:", error);
+      process.exit(1);
+    })
+    .finally(() => {
+      process.exit(0);
+    });
+}
