@@ -26,6 +26,38 @@ export async function runStartupMigrations() {
     `);
     console.log('[STARTUP MIGRATION] ✅ Created unique index on replit_sub');
     
+    // Add structured address fields to activities table
+    await db.execute(sql`
+      ALTER TABLE activities 
+      ADD COLUMN IF NOT EXISTS street VARCHAR(200)
+    `);
+    console.log('[STARTUP MIGRATION] ✅ Added street column');
+    
+    await db.execute(sql`
+      ALTER TABLE activities 
+      ADD COLUMN IF NOT EXISTS city VARCHAR(100)
+    `);
+    console.log('[STARTUP MIGRATION] ✅ Added city column');
+    
+    await db.execute(sql`
+      ALTER TABLE activities 
+      ADD COLUMN IF NOT EXISTS state VARCHAR(2)
+    `);
+    console.log('[STARTUP MIGRATION] ✅ Added state column');
+    
+    await db.execute(sql`
+      ALTER TABLE activities 
+      ADD COLUMN IF NOT EXISTS zip_code VARCHAR(10)
+    `);
+    console.log('[STARTUP MIGRATION] ✅ Added zip_code column');
+    
+    // Make location nullable since it will be auto-computed from structured fields
+    await db.execute(sql`
+      ALTER TABLE activities 
+      ALTER COLUMN location DROP NOT NULL
+    `);
+    console.log('[STARTUP MIGRATION] ✅ Made location column nullable');
+    
     // Add Google Places integration columns to activities table
     await db.execute(sql`
       ALTER TABLE activities 
