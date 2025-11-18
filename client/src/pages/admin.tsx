@@ -783,6 +783,15 @@ export default function Admin() {
   const [deletingPackage, setDeletingPackage] = useState<string | null>(null);
   const [expandedPartner, setExpandedPartner] = useState<string | null>(null);
   const [editingPartnerBusiness, setEditingPartnerBusiness] = useState<BusinessEntity | null>(null);
+  
+  // Google Photos state
+  const [googlePhotosDialogOpen, setGooglePhotosDialogOpen] = useState(false);
+  const [googlePhotosLoading, setGooglePhotosLoading] = useState(false);
+  const [googlePhotos, setGooglePhotos] = useState<{
+    photos: Array<{ photoReference: string; attribution: string }>;
+    placeId: string;
+  } | null>(null);
+  const [selectedPhotoIndices, setSelectedPhotoIndices] = useState<Set<number>>(new Set());
 
   // Search state for filtering
   const [activitySearch, setActivitySearch] = useState("");
@@ -1616,7 +1625,7 @@ export default function Admin() {
       city: activity.city || "",
       state: activity.state || "",
       zipCode: activity.zipCode || "",
-      location: activity.location,
+      location: activity.location || "",
       website: activity.website || "",
       latitude: activity.latitude ?? undefined,
       longitude: activity.longitude ?? undefined,
@@ -1743,6 +1752,119 @@ export default function Admin() {
       id: swapTier.id, 
       data: { sortOrder: currentTier.sortOrder } 
     });
+  };
+
+  // Google Photos handlers
+  const handleFetchGooglePhotos = async () => {
+    if (!activityForm.title || !activityForm.city || !activityForm.state) {
+      toast({
+        title: "Missing Information",
+        description: "Please fill in Title, City, and State before fetching photos",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setGooglePhotosLoading(true);
+    try {
+      const response = await fetch('/api/admin/google-photos/preview', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          title: activityForm.title,
+          street: activityForm.street || undefined,
+          city: activityForm.city,
+          state: activityForm.state,
+          zipCode: activityForm.zipCode || undefined,
+        }),
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to fetch photos');
+      }
+
+      const data = await response.json();
+      setGooglePhotos(data);
+      setSelectedPhotoIndices(new Set());
+      setGooglePhotosDialogOpen(true);
+      toast({
+        title: "Success",
+        description: `Found ${data.photos.length} photo(s) from Google Places`,
+      });
+    } catch (error) {
+      console.error('Error fetching Google photos:', error);
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to fetch photos from Google",
+        variant: "destructive",
+      });
+    } finally {
+      setGooglePhotosLoading(false);
+    }
+  };
+
+  const handleImportGooglePhotos = async () => {
+    if (!googlePhotos || !editingActivity || selectedPhotoIndices.size === 0) {
+      toast({
+        title: "No Photos Selected",
+        description: "Please select at least one photo to import",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setGooglePhotosLoading(true);
+    try {
+      const selectedPhotos = Array.from(selectedPhotoIndices).map(index => googlePhotos.photos[index]);
+      
+      const response = await fetch('/api/admin/google-photos/import', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({
+          activityId: editingActivity.id,
+          photoReferences: selectedPhotos.map(p => p.photoReference),
+          attributions: selectedPhotos.map(p => p.attribution),
+          placeId: googlePhotos.placeId,
+        }),
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to import photos');
+      }
+
+      const result = await response.json();
+      
+      // Update the form with the new images
+      setActivityForm(prev => ({
+        ...prev,
+        imageUrls: result.activity.imageUrls || [],
+      }));
+
+      toast({
+        title: "Success",
+        description: `Imported ${result.imported} photo(s) from Google Places`,
+      });
+      
+      setGooglePhotosDialogOpen(false);
+      setGooglePhotos(null);
+      setSelectedPhotoIndices(new Set());
+      
+      // Refresh activities list
+      await queryClient.refetchQueries({ queryKey: ["/api/activities"] });
+    } catch (error) {
+      console.error('Error importing Google photos:', error);
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to import photos",
+        variant: "destructive",
+      });
+    } finally {
+      setGooglePhotosLoading(false);
+    }
   };
 
   const confirmDelete = () => {
@@ -3242,64 +3364,79 @@ export default function Admin() {
                           ))}
                         </div>
                       )}
-                      {activityForm.imageUrls.length < 7 && (
-                        <ObjectUploader
-                          maxNumberOfFiles={7 - activityForm.imageUrls.length}
-                          maxFileSize={10485760}
-                          onGetUploadParameters={async () => {
-                            const response = await fetch('/api/objects/upload', {
-                              method: 'POST',
-                              credentials: 'include',
-                            });
-                            if (!response.ok) {
-                              throw new Error('Failed to get upload URL');
-                            }
-                            const { uploadURL } = await response.json();
-                            return {
-                              method: 'PUT' as const,
-                              url: uploadURL,
-                            };
-                          }}
-                          onComplete={async (result: UploadResult<Record<string, unknown>, Record<string, unknown>>) => {
-                            const uploadedFiles = result.successful || [];
-                            const newImagePaths: string[] = [];
-                            
-                            for (const file of uploadedFiles) {
-                              const response = await fetch('/api/activity-images', {
-                                method: 'PUT',
-                                headers: { 'Content-Type': 'application/json' },
+                      <div className="flex gap-2">
+                        {activityForm.imageUrls.length < 7 && (
+                          <ObjectUploader
+                            maxNumberOfFiles={7 - activityForm.imageUrls.length}
+                            maxFileSize={10485760}
+                            onGetUploadParameters={async () => {
+                              const response = await fetch('/api/objects/upload', {
+                                method: 'POST',
                                 credentials: 'include',
-                                body: JSON.stringify({ imageURL: file.uploadURL }),
                               });
-                              if (response.ok) {
-                                const { objectPath } = await response.json();
-                                newImagePaths.push(objectPath);
+                              if (!response.ok) {
+                                throw new Error('Failed to get upload URL');
                               }
-                            }
-                            
-                            if (newImagePaths.length > 0) {
-                              setActivityForm(prev => ({ 
-                                ...prev, 
-                                imageUrls: [...prev.imageUrls, ...newImagePaths].slice(0, 7)
-                              }));
-                              toast({ 
-                                title: "Success", 
-                                description: `${newImagePaths.length} image(s) uploaded successfully` 
-                              });
-                            }
-                          }}
-                          buttonVariant="outline"
-                          buttonSize="sm"
-                        >
-                          <div className="flex items-center gap-2">
-                            <span>
-                              {activityForm.imageUrls.length === 0 
-                                ? 'Upload Images' 
-                                : `Add More (${activityForm.imageUrls.length}/7)`}
-                            </span>
-                          </div>
-                        </ObjectUploader>
-                      )}
+                              const { uploadURL } = await response.json();
+                              return {
+                                method: 'PUT' as const,
+                                url: uploadURL,
+                              };
+                            }}
+                            onComplete={async (result: UploadResult<Record<string, unknown>, Record<string, unknown>>) => {
+                              const uploadedFiles = result.successful || [];
+                              const newImagePaths: string[] = [];
+                              
+                              for (const file of uploadedFiles) {
+                                const response = await fetch('/api/activity-images', {
+                                  method: 'PUT',
+                                  headers: { 'Content-Type': 'application/json' },
+                                  credentials: 'include',
+                                  body: JSON.stringify({ imageURL: file.uploadURL }),
+                                });
+                                if (response.ok) {
+                                  const { objectPath } = await response.json();
+                                  newImagePaths.push(objectPath);
+                                }
+                              }
+                              
+                              if (newImagePaths.length > 0) {
+                                setActivityForm(prev => ({ 
+                                  ...prev, 
+                                  imageUrls: [...prev.imageUrls, ...newImagePaths].slice(0, 7)
+                                }));
+                                toast({ 
+                                  title: "Success", 
+                                  description: `${newImagePaths.length} image(s) uploaded successfully` 
+                                });
+                              }
+                            }}
+                            buttonVariant="outline"
+                            buttonSize="sm"
+                          >
+                            <div className="flex items-center gap-2">
+                              <span>
+                                {activityForm.imageUrls.length === 0 
+                                  ? 'Upload Images' 
+                                  : `Add More (${activityForm.imageUrls.length}/7)`}
+                              </span>
+                            </div>
+                          </ObjectUploader>
+                        )}
+                        {editingActivity && (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={handleFetchGooglePhotos}
+                            disabled={googlePhotosLoading || !activityForm.title || !activityForm.city || !activityForm.state}
+                            data-testid="button-fetch-google-photos"
+                          >
+                            <Globe className="w-4 h-4 mr-2" />
+                            {googlePhotosLoading ? 'Fetching...' : 'Fetch from Google'}
+                          </Button>
+                        )}
+                      </div>
                     </div>
                   </div>
                   
@@ -3550,7 +3687,7 @@ export default function Admin() {
               {activities.filter((activity) => {
                 const matchesSearch = activitySearch === "" || 
                   activity.title.toLowerCase().includes(activitySearch.toLowerCase()) ||
-                  activity.location.toLowerCase().includes(activitySearch.toLowerCase());
+                  (activity.location || "").toLowerCase().includes(activitySearch.toLowerCase());
                 const matchesCategory = activityCategoryFilter === "all" || 
                   activity.categoryId === activityCategoryFilter;
                 return matchesSearch && matchesCategory;
@@ -3563,7 +3700,7 @@ export default function Admin() {
                 activities.filter((activity) => {
                 const matchesSearch = activitySearch === "" || 
                   activity.title.toLowerCase().includes(activitySearch.toLowerCase()) ||
-                  activity.location.toLowerCase().includes(activitySearch.toLowerCase());
+                  (activity.location || "").toLowerCase().includes(activitySearch.toLowerCase());
                 const matchesCategory = activityCategoryFilter === "all" || 
                   activity.categoryId === activityCategoryFilter;
                 return matchesSearch && matchesCategory;
@@ -4244,6 +4381,89 @@ export default function Admin() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* Google Photos Dialog */}
+      <Dialog open={googlePhotosDialogOpen} onOpenChange={setGooglePhotosDialogOpen}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Select Photos from Google Places</DialogTitle>
+            <DialogDescription>
+              Select photos to import from Google Places. These photos will be added to the activity with proper attribution.
+            </DialogDescription>
+          </DialogHeader>
+          {googlePhotos && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-4">
+                {googlePhotos.photos.map((photo, index) => (
+                  <div
+                    key={index}
+                    className={`relative border-2 rounded-md overflow-hidden cursor-pointer transition-all ${
+                      selectedPhotoIndices.has(index)
+                        ? 'border-primary shadow-md'
+                        : 'border-border hover:border-primary/50'
+                    }`}
+                    onClick={() => {
+                      const newSelection = new Set(selectedPhotoIndices);
+                      if (newSelection.has(index)) {
+                        newSelection.delete(index);
+                      } else {
+                        newSelection.add(index);
+                      }
+                      setSelectedPhotoIndices(newSelection);
+                    }}
+                    data-testid={`google-photo-${index}`}
+                  >
+                    <img
+                      src={`https://places.googleapis.com/v1/${photo.photoReference}/media?maxWidthPx=400&key=${import.meta.env.VITE_GOOGLE_PLACES_API_KEY || ''}`}
+                      alt={`Google Place photo ${index + 1}`}
+                      className="w-full h-48 object-cover"
+                      onError={(e) => {
+                        const target = e.target as HTMLImageElement;
+                        target.src = 'https://via.placeholder.com/400x300?text=Image+Not+Available';
+                      }}
+                    />
+                    {selectedPhotoIndices.has(index) && (
+                      <div className="absolute top-2 right-2 bg-primary text-primary-foreground rounded-full p-1">
+                        <Check className="w-4 h-4" />
+                      </div>
+                    )}
+                    <div className="absolute bottom-0 left-0 right-0 bg-background/90 p-2">
+                      <p className="text-xs text-muted-foreground" dangerouslySetInnerHTML={{ __html: photo.attribution }} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <div className="flex items-center justify-between pt-4 border-t">
+                <p className="text-sm text-muted-foreground">
+                  {selectedPhotoIndices.size} photo(s) selected
+                </p>
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      setGooglePhotosDialogOpen(false);
+                      setGooglePhotos(null);
+                      setSelectedPhotoIndices(new Set());
+                    }}
+                    data-testid="button-cancel-google-photos"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="button"
+                    onClick={handleImportGooglePhotos}
+                    disabled={googlePhotosLoading || selectedPhotoIndices.size === 0}
+                    data-testid="button-import-google-photos"
+                  >
+                    {googlePhotosLoading ? 'Importing...' : `Import ${selectedPhotoIndices.size} Photo(s)`}
+                  </Button>
+                </div>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
