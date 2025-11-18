@@ -1354,7 +1354,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         featured: activity.featured,
         featuredUntil: activity.featuredUntil,
         status: activity.status,
-        submittedBy: activity.submittedBy,
       };
       
       const updatedActivity = await storage.updateActivity(activityId, updateData);
@@ -4543,6 +4542,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error creating referral:", error);
       res.status(500).json({ message: "Failed to create referral" });
+    }
+  });
+
+  // ==================== SURPRISE DATE ROUTES (SIMPLIFIED - FREE) ====================
+  
+  // Get random surprise date suggestions (no itinerary, free for all users)
+  app.get('/api/surprise-dates/suggestions', async (req, res) => {
+    try {
+      const { priceRange, categoryId, limit = 5 } = req.query;
+      
+      // Get all approved activities with filters
+      const filters: any = { status: 'approved' };
+      if (priceRange && typeof priceRange === 'string') {
+        filters.priceRange = priceRange;
+      }
+      if (categoryId && typeof categoryId === 'string') {
+        filters.categoryId = categoryId;
+      }
+      
+      const activities = await storage.getActivities(filters);
+      
+      // Shuffle and return random suggestions
+      const shuffled = activities.sort(() => Math.random() - 0.5);
+      const limitNum = Math.min(parseInt(limit as string) || 5, 10); // Max 10 suggestions
+      const suggestions = shuffled.slice(0, limitNum);
+      
+      res.json({
+        success: true,
+        suggestions,
+        total: suggestions.length,
+      });
+    } catch (error) {
+      console.error("Error fetching surprise date suggestions:", error);
+      res.status(500).json({ message: "Failed to fetch suggestions" });
     }
   });
 
