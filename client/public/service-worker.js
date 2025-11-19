@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lovebirds-v12-nov19-2024';
+const CACHE_NAME = 'lovebirds-v13-nov19-2024';
 const urlsToCache = [
   '/',
   '/src/main.tsx',

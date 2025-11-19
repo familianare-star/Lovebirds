@@ -3799,7 +3799,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       // Send verification email
       if (resend) {
-        const verificationUrl = `${process.env.REPLIT_DOMAINS || 'http://localhost:5000'}/claim-business/verify?token=${claimToken}`;
+        // Use PUBLIC_BASE_URL for production custom domain, fall back to REPLIT_DOMAINS for dev
+        const baseUrl = process.env.PUBLIC_BASE_URL || process.env.REPLIT_DOMAINS || 'http://localhost:5000';
+        const verificationUrl = `${baseUrl}/claim-business/verify?token=${claimToken}`;
         
         await resend.emails.send({
           from: 'Lovebirds <noreply@lovebirds.agency>',
