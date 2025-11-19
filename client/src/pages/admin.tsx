@@ -916,15 +916,15 @@ export default function Admin() {
   }, [isAuthenticated, user, authLoading, toast, setLocation]);
 
   // Fetch data
-  const { data: categories = [], isLoading: categoriesLoading } = useQuery<Category[]>({
+  const { data: categories = [], isLoading: categoriesLoading, error: categoriesError } = useQuery<Category[]>({
     queryKey: ["/api/categories"],
   });
 
-  const { data: activities = [], isLoading: activitiesLoading } = useQuery<ActivityWithCategory[]>({
+  const { data: activities = [], isLoading: activitiesLoading, error: activitiesError } = useQuery<ActivityWithCategory[]>({
     queryKey: ["/api/activities"],
   });
 
-  const { data: suggestions = [], isLoading: suggestionsLoading } = useQuery<SuggestionWithUser[]>({
+  const { data: suggestions = [], isLoading: suggestionsLoading, error: suggestionsError } = useQuery<SuggestionWithUser[]>({
     queryKey: ["/api/admin/suggestions"],
   });
 
@@ -2029,6 +2029,41 @@ export default function Admin() {
           </div>
         </div>
       </header>
+
+      {/* Authentication Error Banner */}
+      {(categoriesError || activitiesError || suggestionsError) && (
+        <div className="bg-destructive/10 border-b border-destructive">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div className="flex items-start gap-3">
+              <X className="w-5 h-5 text-destructive flex-shrink-0 mt-0.5" />
+              <div className="flex-1">
+                <h3 className="font-semibold text-destructive mb-1">Session Expired or Not Authenticated</h3>
+                <p className="text-sm text-destructive/90 mb-3">
+                  Your session has expired or you're not properly logged in. Please sign out and log back in to continue.
+                </p>
+                <div className="flex gap-2">
+                  <Button
+                    size="sm"
+                    variant="destructive"
+                    onClick={() => window.location.href = '/api/logout'}
+                    data-testid="button-reauth"
+                  >
+                    Sign Out & Log Back In
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => window.location.reload()}
+                    data-testid="button-reload-admin"
+                  >
+                    Reload Page
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Section Navigation */}
       <div className="border-b border-border bg-muted/30">
