@@ -268,8 +268,15 @@ export async function setupAuth(app: Express) {
             console.error('[DEV LOGIN] Login failed:', err);
             return res.status(500).json({ message: "Failed to create dev session" });
           }
-          console.log('[DEV LOGIN] Success! Redirecting to /partner-dashboard');
-          res.redirect('/partner-dashboard');
+          // Save session before redirecting to ensure cookie is set
+          req.session.save((saveErr) => {
+            if (saveErr) {
+              console.error('[DEV LOGIN] Session save failed:', saveErr);
+              return res.status(500).json({ message: "Failed to save dev session" });
+            }
+            console.log('[DEV LOGIN] Success! Session saved. Redirecting to /partner-dashboard');
+            res.redirect('/partner-dashboard');
+          });
         });
       } catch (error) {
         console.error("Dev login error:", error);
@@ -315,8 +322,15 @@ export async function setupAuth(app: Express) {
             console.error('[DEV LOGIN ADMIN] Login failed:', err);
             return res.status(500).json({ message: "Failed to create dev session" });
           }
-          console.log('[DEV LOGIN ADMIN] ✅ Success! Redirecting to /admin');
-          res.redirect('/admin');
+          // Save session before redirecting to ensure cookie is set
+          req.session.save((saveErr) => {
+            if (saveErr) {
+              console.error('[DEV LOGIN ADMIN] Session save failed:', saveErr);
+              return res.status(500).json({ message: "Failed to save dev session" });
+            }
+            console.log('[DEV LOGIN ADMIN] ✅ Success! Session saved. Redirecting to /admin');
+            res.redirect('/admin');
+          });
         });
       } catch (error) {
         console.error("[DEV LOGIN ADMIN] Error:", error);
