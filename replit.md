@@ -14,6 +14,7 @@ The frontend utilizes React with TypeScript, Vite, and `shadcn/ui` components bu
 ### Technical Implementations
 - **Frontend**: Client-side routing with `wouter`, state management via TanStack Query. Features include activity browsing with filtering, location-based sorting, activity detail pages, favorites, premium packages, user suggestions, a personalized quiz, a digital business card, and PWA support.
 - **Backend**: Express.js with TypeScript and Node.js, featuring a modular architecture with a service layer. RESTful APIs manage authentication, categories, activities, favorites, reviews, packages, payments, user suggestions, and AI functionalities.
+- **Google Places Integration**: Real business photos fetched via Google Places API. Reusable `FetchPlacesPhotoButton` component with preview/confirm workflow. Backend endpoint `/api/admin/fetch-business-photo` handles API calls. Integrated into activity creation form (adds to imageUrls array) and prospect business cards (updates single imageUrl). All PATCH endpoints use Zod validation for data integrity.
 - **Authentication & Authorization**: Replit Auth using OpenID Connect, Passport.js for session-based authentication, and role-based access control with automatic database migration for OAuth subject ID mismatches.
 - **AI Features**: Integration with Replit AI (OpenAI GPT-4o-mini) for an AI Chatbot Assistant, Content Moderation, Analytics Insights, and Description Enhancement.
 - **Gamification & Engagement**: Includes a points system, streaks, challenges, achievement badges, and a rewards dashboard.

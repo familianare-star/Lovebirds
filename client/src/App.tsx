@@ -78,6 +78,10 @@ function Router() {
       <Route path="/partner/communications" component={PartnerCommunications} />
       <Route path="/partner/milestones" component={PartnerMilestones} />
       <Route path="/admin-emergency" component={AdminEmergency} />
+      <Route path="/admin" component={Admin} />
+      <Route path="/admin/users" component={AdminUsers} />
+      <Route path="/admin/payouts" component={AdminPayouts} />
+      <Route path="/admin/gifts" component={AdminGifts} />
       
       {/* Show landing page when loading or not authenticated */}
       {isLoading || !isAuthenticated ? (
@@ -103,10 +107,6 @@ function Router() {
           <Route path="/checkout" component={Checkout} />
           <Route path="/suggest" component={Suggest} />
           <Route path="/profile" component={Profile} />
-          <Route path="/admin" component={Admin} />
-          <Route path="/admin/users" component={AdminUsers} />
-          <Route path="/admin/payouts" component={AdminPayouts} />
-          <Route path="/admin/gifts" component={AdminGifts} />
         </>
       )}
       
