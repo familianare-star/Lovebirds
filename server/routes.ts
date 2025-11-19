@@ -3708,6 +3708,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const validatedData = updateSchema.parse(req.body);
       console.log('  ✅ Validation passed:', JSON.stringify(validatedData));
       
+      // Defensive check for extremely long URLs
+      if (validatedData.imageUrl && validatedData.imageUrl.length > 3000) {
+        console.warn('  ⚠️ Image URL exceeds 3000 characters:', validatedData.imageUrl.length);
+        return res.status(422).json({ 
+          error: "Image URL too long", 
+          details: `URL length: ${validatedData.imageUrl.length} characters (max: 3000)` 
+        });
+      }
+      
       const updated = await storage.updateProspectBusiness(req.params.id, validatedData);
       if (!updated) {
         console.log('  ❌ Prospect not found');
@@ -3718,10 +3727,113 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       if (error instanceof z.ZodError) {
         console.error('  ❌ Zod validation error:', JSON.stringify(error.errors, null, 2));
-        return res.status(400).json({ error: "Invalid request data", details: error.errors });
+        // Surface detailed validation errors to frontend
+        const errorMessage = error.errors.map(e => `${e.path.join('.')}: ${e.message}`).join(', ');
+        return res.status(400).json({ 
+          error: `Validation failed: ${errorMessage}`, 
+          details: error.errors 
+        });
       }
       console.error("  ❌ Error updating prospect business:", error);
       res.status(500).json({ error: "Failed to update prospect business" });
+    }
+  });
+
+  // Batch fix prospect photos from Google Places API
+  app.post('/api/admin/prospects/batch-fix-photos', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      console.log('🔧 Starting batch photo fix for prospects...');
+      
+      // Check for API key first
+      if (!process.env.GOOGLE_PLACES_API_KEY) {
+        return res.status(500).json({ error: "Google Places API key not configured" });
+      }
+      
+      // Set request timeout to 5 minutes for long operations
+      req.setTimeout(300000);
+      
+      // Get all prospects
+      const allProspects = await storage.getProspectBusinesses({});
+      console.log(`  Found ${allProspects.length} total prospects`);
+      
+      // Filter prospects that need photo updates (no image or want to refresh)
+      const prospectsToFix = allProspects.filter(p => 
+        p.businessName && p.address && (!p.imageUrl || req.body.forceRefresh)
+      );
+      console.log(`  ${prospectsToFix.length} prospects need photo updates`);
+      
+      const results = {
+        total: prospectsToFix.length,
+        success: 0,
+        failed: 0,
+        skipped: 0,
+        errors: [] as Array<{ id: string; name: string; error: string }>
+      };
+      
+      let consecutiveErrors = 0;
+      const MAX_CONSECUTIVE_ERRORS = 5;
+      
+      // Process each prospect
+      for (const prospect of prospectsToFix) {
+        try {
+          console.log(`  Processing: ${prospect.businessName}`);
+          
+          // Fetch photos from Google Places
+          const photos = await getBusinessPhotos(prospect.businessName, prospect.address || '');
+          
+          if (photos && photos.length > 0) {
+            // Use first photo only if different from current
+            const photoUrl = photos[0];
+            if (photoUrl !== prospect.imageUrl) {
+              console.log(`    ✅ Found new photo (${photoUrl.length} chars)`);
+              await storage.updateProspectBusiness(prospect.id, { imageUrl: photoUrl });
+              results.success++;
+            } else {
+              console.log(`    ℹ️ Photo unchanged`);
+              results.skipped++;
+            }
+            consecutiveErrors = 0; // Reset error counter on success
+          } else {
+            console.log(`    ⚠️ No photos found`);
+            results.skipped++;
+          }
+          
+          // Rate limiting: 300ms between requests (meets Google's 10 QPS limit)
+          await new Promise(resolve => setTimeout(resolve, 300));
+          
+        } catch (error: any) {
+          console.error(`    ❌ Error: ${error.message}`);
+          results.failed++;
+          consecutiveErrors++;
+          
+          // Only store first 20 errors to prevent memory issues
+          if (results.errors.length < 20) {
+            results.errors.push({
+              id: prospect.id,
+              name: prospect.businessName,
+              error: error.message
+            });
+          }
+          
+          // Abort if too many consecutive errors (likely API issue)
+          if (consecutiveErrors >= MAX_CONSECUTIVE_ERRORS) {
+            console.error(`  🛑 Aborting: ${MAX_CONSECUTIVE_ERRORS} consecutive errors`);
+            results.errors.push({
+              id: 'system',
+              name: 'Batch operation aborted',
+              error: `Too many consecutive failures (${MAX_CONSECUTIVE_ERRORS})`
+            });
+            break;
+          }
+        }
+      }
+      
+      console.log('🎉 Batch photo fix complete:', results);
+      res.json(results);
+      
+    } catch (error) {
+      console.error("Error in batch photo fix:", error);
+      res.status(500).json({ error: "Failed to run batch photo fix" });
     }
   });
 

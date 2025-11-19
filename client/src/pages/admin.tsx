@@ -490,6 +490,27 @@ function ProspectOutreachSection({ categories }: { categories: Category[] }) {
     setActivitiesDrawerOpen(true);
   };
 
+  const batchFixPhotosMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", "/api/admin/prospects/batch-fix-photos", {});
+      return await response.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/prospects"] });
+      toast({
+        title: "Batch Photo Fix Complete",
+        description: `✅ ${data.success} updated, ⚠️ ${data.skipped} skipped, ❌ ${data.failed} failed`,
+      });
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Batch Fix Failed",
+        description: error.message || "Failed to run batch photo fix",
+        variant: "destructive",
+      });
+    },
+  });
+
   return (
     <div className="mb-12" id="prospect-outreach-section">
       <div className="flex items-center justify-between mb-6">
@@ -498,6 +519,18 @@ function ProspectOutreachSection({ categories }: { categories: Category[] }) {
           <h2 className="font-serif text-2xl font-semibold">Prospect Outreach</h2>
           <Badge variant="secondary">{prospects.length} Businesses</Badge>
         </div>
+        <Button
+          variant="outline"
+          onClick={() => batchFixPhotosMutation.mutate()}
+          disabled={batchFixPhotosMutation.isPending}
+          data-testid="button-batch-fix-photos"
+        >
+          {batchFixPhotosMutation.isPending ? (
+            <>Updating Photos...</>
+          ) : (
+            <>🔧 Fix All Photos</>
+          )}
+        </Button>
       </div>
 
       {/* Filters */}

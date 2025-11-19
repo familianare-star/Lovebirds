@@ -89,7 +89,7 @@ export const prospectBusinesses = pgTable("prospect_businesses", {
   contactEmail: varchar("contact_email", { length: 200 }),
   contactPhone: varchar("contact_phone", { length: 50 }),
   website: varchar("website", { length: 500 }).unique(),
-  imageUrl: varchar("image_url", { length: 500 }), // Google Places photo or uploaded image
+  imageUrl: text("image_url"), // Google Places photo URLs can exceed 500 chars when signed
   outreachStatus: varchar("outreach_status", { length: 50 }).default('not_contacted'), // not_contacted, contacted, interested, declined, converted
   notes: text("notes"),
   sourceUrl: varchar("source_url", { length: 500 }), // Where we found this business (Google, Yelp, etc.)
