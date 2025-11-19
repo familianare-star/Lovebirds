@@ -1699,9 +1699,19 @@ export default function Admin() {
   const handleActivitySubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
+    // Normalize website URL - add https:// if missing protocol
+    let normalizedWebsite = activityForm.website;
+    if (normalizedWebsite && normalizedWebsite.trim()) {
+      normalizedWebsite = normalizedWebsite.trim();
+      if (!normalizedWebsite.match(/^https?:\/\//i)) {
+        normalizedWebsite = `https://${normalizedWebsite}`;
+      }
+    }
+    
     // Convert featuredUntil string to ISO string if provided
     const data = {
       ...activityForm,
+      website: normalizedWebsite,
       featuredUntil: activityForm.featuredUntil ? new Date(activityForm.featuredUntil).toISOString() : null,
     };
     
@@ -3342,12 +3352,15 @@ export default function Admin() {
                     <Label htmlFor="activity-website">Website (Optional)</Label>
                     <Input
                       id="activity-website"
-                      type="url"
+                      type="text"
                       value={activityForm.website}
                       onChange={(e) => setActivityForm({ ...activityForm, website: e.target.value })}
                       data-testid="input-activity-website"
-                      placeholder="https://www.example.com"
+                      placeholder="example.com or https://example.com"
                     />
+                    <p className="text-xs text-muted-foreground mt-1">
+                      https:// will be added automatically if missing
+                    </p>
                   </div>
                   <div>
                     <div className="flex items-center justify-between mb-2">
