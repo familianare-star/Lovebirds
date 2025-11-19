@@ -3777,6 +3777,18 @@ export default function Admin() {
                             {activity.location}
                           </span>
                         </div>
+                        {activity.website && (
+                          <a 
+                            href={activity.website} 
+                            target="_blank" 
+                            rel="noopener noreferrer"
+                            className="text-xs text-primary hover:underline flex items-center gap-1"
+                            data-testid={`link-activity-website-${activity.id}`}
+                          >
+                            <Globe className="w-3 h-3" />
+                            {activity.website.replace(/^https?:\/\//, '').replace(/\/$/, '')}
+                          </a>
+                        )}
                       </div>
                       <div className="flex gap-1 flex-shrink-0">
                         <Button
