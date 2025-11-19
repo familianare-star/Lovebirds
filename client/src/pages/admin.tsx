@@ -97,7 +97,6 @@ function PartnerDetailsSection({ partnerId, isExpanded }: { partnerId: string; i
           description: "You are logged out. Logging in again...",
           variant: "destructive",
         });
-        setTimeout(() => window.location.href = "/api/login", 500);
         return;
       }
       toast({ title: "Error", description: "Failed to update business profile", variant: "destructive" });
@@ -464,7 +463,6 @@ function ProspectOutreachSection({ categories }: { categories: Category[] }) {
           description: "You are logged out. Logging in again...",
           variant: "destructive",
         });
-        setTimeout(() => window.location.href = "/api/login", 500);
         return;
       }
       toast({ title: "Error", description: "Failed to update prospect", variant: "destructive" });
@@ -1119,7 +1117,6 @@ export default function Admin() {
           description: "You are logged out. Logging in again...",
           variant: "destructive",
         });
-        setTimeout(() => window.location.href = "/api/login", 500);
         return;
       }
       toast({ title: "Error", description: "Failed to create activity", variant: "destructive" });
@@ -1143,7 +1140,6 @@ export default function Admin() {
           description: "You are logged out. Logging in again...",
           variant: "destructive",
         });
-        setTimeout(() => window.location.href = "/api/login", 500);
         return;
       }
       toast({ title: "Error", description: "Failed to update activity", variant: "destructive" });
@@ -1167,7 +1163,6 @@ export default function Admin() {
           description: "You are logged out. Logging in again...",
           variant: "destructive",
         });
-        setTimeout(() => window.location.href = "/api/login", 500);
         return;
       }
       toast({ title: "Error", description: "Failed to delete activity", variant: "destructive" });
@@ -1192,7 +1187,6 @@ export default function Admin() {
           description: "You are logged out. Logging in again...",
           variant: "destructive",
         });
-        setTimeout(() => window.location.href = "/api/login", 500);
         return;
       }
       toast({ title: "Error", description: "Failed to update featured status", variant: "destructive" });
@@ -1217,7 +1211,6 @@ export default function Admin() {
           description: "You are logged out. Logging in again...",
           variant: "destructive",
         });
-        setTimeout(() => window.location.href = "/api/login", 500);
         return;
       }
       toast({ title: "Error", description: "Failed to create category", variant: "destructive" });
@@ -1241,7 +1234,6 @@ export default function Admin() {
           description: "You are logged out. Logging in again...",
           variant: "destructive",
         });
-        setTimeout(() => window.location.href = "/api/login", 500);
         return;
       }
       toast({ title: "Error", description: "Failed to update category", variant: "destructive" });
@@ -1265,7 +1257,6 @@ export default function Admin() {
           description: "You are logged out. Logging in again...",
           variant: "destructive",
         });
-        setTimeout(() => window.location.href = "/api/login", 500);
         return;
       }
       toast({ title: "Error", description: "Failed to delete category", variant: "destructive" });
@@ -1288,7 +1279,6 @@ export default function Admin() {
           description: "You are logged out. Logging in again...",
           variant: "destructive",
         });
-        setTimeout(() => window.location.href = "/api/login", 500);
         return;
       }
       toast({ title: "Error", description: "Failed to update suggestion", variant: "destructive" });
@@ -1312,7 +1302,6 @@ export default function Admin() {
           description: "You are logged out. Logging in again...",
           variant: "destructive",
         });
-        setTimeout(() => window.location.href = "/api/login", 500);
         return;
       }
       toast({ title: "Error", description: "Failed to delete suggestion", variant: "destructive" });
@@ -1335,7 +1324,6 @@ export default function Admin() {
           description: "You are logged out. Logging in again...",
           variant: "destructive",
         });
-        setTimeout(() => window.location.href = "/api/login", 500);
         return;
       }
       toast({ title: "Error", description: "Failed to approve partner", variant: "destructive" });
@@ -1357,7 +1345,6 @@ export default function Admin() {
           description: "You are logged out. Logging in again...",
           variant: "destructive",
         });
-        setTimeout(() => window.location.href = "/api/login", 500);
         return;
       }
       toast({ title: "Error", description: "Failed to reject partner", variant: "destructive" });
@@ -1378,7 +1365,6 @@ export default function Admin() {
           description: "You are logged out. Logging in again...",
           variant: "destructive",
         });
-        setTimeout(() => window.location.href = "/api/login", 500);
         return;
       }
       toast({ title: "Error", description: "Failed to send email", variant: "destructive" });
@@ -1401,7 +1387,6 @@ export default function Admin() {
           description: "You are logged out. Logging in again...",
           variant: "destructive",
         });
-        setTimeout(() => window.location.href = "/api/login", 500);
         return;
       }
       toast({ title: "Error", description: "Failed to update business profile", variant: "destructive" });
@@ -1423,7 +1408,6 @@ export default function Admin() {
           description: "You are logged out. Logging in again...",
           variant: "destructive",
         });
-        setTimeout(() => window.location.href = "/api/login", 500);
         return;
       }
       toast({ title: "Error", description: "Failed to delete partner contact", variant: "destructive" });
@@ -1448,7 +1432,6 @@ export default function Admin() {
           description: "You are logged out. Logging in again...",
           variant: "destructive",
         });
-        setTimeout(() => window.location.href = "/api/login", 500);
         return;
       }
       toast({ title: "Error", description: "Failed to approve activity", variant: "destructive" });
@@ -1471,7 +1454,6 @@ export default function Admin() {
           description: "You are logged out. Logging in again...",
           variant: "destructive",
         });
-        setTimeout(() => window.location.href = "/api/login", 500);
         return;
       }
       toast({ title: "Error", description: "Failed to reject activity", variant: "destructive" });
@@ -1497,7 +1479,6 @@ export default function Admin() {
           description: "You are logged out. Logging in again...",
           variant: "destructive",
         });
-        setTimeout(() => window.location.href = "/api/login", 500);
         return;
       }
       toast({ title: "Error", description: "Failed to create partnership tier", variant: "destructive" });
@@ -1522,7 +1503,6 @@ export default function Admin() {
           description: "You are logged out. Logging in again...",
           variant: "destructive",
         });
-        setTimeout(() => window.location.href = "/api/login", 500);
         return;
       }
       toast({ title: "Error", description: "Failed to update partnership tier", variant: "destructive" });
@@ -1547,7 +1527,6 @@ export default function Admin() {
           description: "You are logged out. Logging in again...",
           variant: "destructive",
         });
-        setTimeout(() => window.location.href = "/api/login", 500);
         return;
       }
       toast({ title: "Error", description: "Failed to delete partnership tier", variant: "destructive" });
@@ -1573,7 +1552,6 @@ export default function Admin() {
           description: "You are logged out. Logging in again...",
           variant: "destructive",
         });
-        setTimeout(() => window.location.href = "/api/login", 500);
         return;
       }
       toast({
@@ -1602,7 +1580,6 @@ export default function Admin() {
           description: "You are logged out. Logging in again...",
           variant: "destructive",
         });
-        setTimeout(() => window.location.href = "/api/login", 500);
         return;
       }
       toast({
@@ -1631,7 +1608,6 @@ export default function Admin() {
           description: "You are logged out. Logging in again...",
           variant: "destructive",
         });
-        setTimeout(() => window.location.href = "/api/login", 500);
         return;
       }
       toast({
@@ -1670,7 +1646,6 @@ export default function Admin() {
           description: "You are logged out. Logging in again...",
           variant: "destructive",
         });
-        setTimeout(() => window.location.href = "/api/login", 500);
         return;
       }
       toast({ 
@@ -1709,7 +1684,6 @@ export default function Admin() {
           description: "You are logged out. Logging in again...",
           variant: "destructive",
         });
-        setTimeout(() => window.location.href = "/api/login", 500);
         return;
       }
       toast({ 
