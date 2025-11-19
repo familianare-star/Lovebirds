@@ -3698,20 +3698,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.patch('/api/admin/prospects/:id', isAuthenticated, isAdmin, async (req, res) => {
     try {
+      console.log('📥 PATCH /api/admin/prospects/:id received');
+      console.log('  Prospect ID:', req.params.id);
+      console.log('  Request body:', JSON.stringify(req.body));
+      
       // Validate request body with partial schema
       const updateSchema = insertProspectBusinessSchema.partial();
+      console.log('  Validating with schema...');
       const validatedData = updateSchema.parse(req.body);
+      console.log('  ✅ Validation passed:', JSON.stringify(validatedData));
       
       const updated = await storage.updateProspectBusiness(req.params.id, validatedData);
       if (!updated) {
+        console.log('  ❌ Prospect not found');
         return res.status(404).json({ error: "Prospect business not found" });
       }
+      console.log('  ✅ Prospect updated successfully');
       res.json(updated);
     } catch (error) {
       if (error instanceof z.ZodError) {
+        console.error('  ❌ Zod validation error:', JSON.stringify(error.errors, null, 2));
         return res.status(400).json({ error: "Invalid request data", details: error.errors });
       }
-      console.error("Error updating prospect business:", error);
+      console.error("  ❌ Error updating prospect business:", error);
       res.status(500).json({ error: "Failed to update prospect business" });
     }
   });
