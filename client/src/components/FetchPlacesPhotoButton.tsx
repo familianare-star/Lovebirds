@@ -45,17 +45,30 @@ export function FetchPlacesPhotoButton({
     }
 
     try {
+      console.log('🔍 Fetching photo for:', { businessName, address });
       const result = await fetchPhotoAsync({ businessName, address });
+      console.log('📸 Fetch result:', result);
+      
       if (result && result.photoUrl) {
         setPreviewUrl(result.photoUrl);
         setShowPreview(true);
+      } else {
+        console.warn('⚠️ No photo URL in result:', result);
+        toast({
+          title: "No Photo Found",
+          description: "Could not find a photo for this business on Google Places",
+          variant: "destructive",
+        });
       }
     } catch (error) {
+      console.error('❌ Error fetching photo:', error);
       const errorMessage = error instanceof Error ? error.message : "Failed to fetch photo";
       toast({
         title: "Error",
         description: errorMessage.includes("GOOGLE_PLACES_API_KEY")
           ? "Google Places API is not configured"
+          : errorMessage.includes("401")
+          ? "Please log in as admin to use this feature"
           : errorMessage,
         variant: "destructive",
       });
