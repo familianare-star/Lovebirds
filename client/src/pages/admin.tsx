@@ -3410,6 +3410,10 @@ export default function Admin() {
                                 ...prev,
                                 imageUrls: [...prev.imageUrls, photoUrl].slice(0, 7)
                               }));
+                              toast({
+                                title: "Photo Added!",
+                                description: "Google photo has been added to your image gallery below.",
+                              });
                             }
                           }}
                           size="sm"
@@ -3419,37 +3423,42 @@ export default function Admin() {
                     </div>
                     <div className="space-y-3">
                       {activityForm.imageUrls.length > 0 && (
-                        <div className="grid grid-cols-2 gap-3">
-                          {activityForm.imageUrls.map((url, index) => (
-                            <div key={index} className="relative h-32 border border-border rounded-md overflow-hidden bg-muted">
-                              <img 
-                                src={url} 
-                                alt={`Activity image ${index + 1}`} 
-                                className="w-full h-full object-cover"
-                                onError={(e) => {
-                                  const target = e.target as HTMLImageElement;
-                                  target.style.display = 'none';
-                                }}
-                              />
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                className="absolute top-1 right-1 bg-background/80 hover:bg-background h-6 w-6 p-0"
-                                onClick={() => {
-                                  setActivityForm(prev => ({
-                                    ...prev,
-                                    imageUrls: prev.imageUrls.filter((_, i) => i !== index)
-                                  }));
-                                }}
-                              >
-                                <Trash2 className="w-3 h-3" />
-                              </Button>
-                              <div className="absolute bottom-1 left-1 bg-background/80 px-1.5 py-0.5 rounded text-xs">
-                                {index + 1}
+                        <div className="border-2 border-primary/20 rounded-lg p-3 bg-primary/5">
+                          <p className="text-sm font-medium mb-3 text-primary">
+                            Uploaded Images ({activityForm.imageUrls.length}/7)
+                          </p>
+                          <div className="grid grid-cols-2 gap-3">
+                            {activityForm.imageUrls.map((url, index) => (
+                              <div key={index} className="relative h-32 border border-border rounded-md overflow-hidden bg-muted">
+                                <img 
+                                  src={url} 
+                                  alt={`Activity image ${index + 1}`} 
+                                  className="w-full h-full object-cover"
+                                  onError={(e) => {
+                                    const target = e.target as HTMLImageElement;
+                                    target.style.display = 'none';
+                                  }}
+                                />
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  className="absolute top-1 right-1 bg-background/80 hover:bg-background h-6 w-6 p-0"
+                                  onClick={() => {
+                                    setActivityForm(prev => ({
+                                      ...prev,
+                                      imageUrls: prev.imageUrls.filter((_, i) => i !== index)
+                                    }));
+                                  }}
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                </Button>
+                                <div className="absolute bottom-1 left-1 bg-background/80 px-1.5 py-0.5 rounded text-xs">
+                                  {index + 1}
+                                </div>
                               </div>
-                            </div>
-                          ))}
+                            ))}
+                          </div>
                         </div>
                       )}
                       {activityForm.imageUrls.length < 7 && (
