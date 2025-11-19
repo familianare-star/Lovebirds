@@ -84,10 +84,6 @@ export function FetchPlacesPhotoButton({
       setPreviewUrls([]);
       setSelectedPhotoUrl(null);
       reset();
-      toast({
-        title: "Success",
-        description: "Photo from Google Places has been added",
-      });
     }
   };
 
