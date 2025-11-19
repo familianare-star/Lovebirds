@@ -725,9 +725,21 @@ function ProspectOutreachSection({ categories }: { categories: Category[] }) {
                                 console.error('❌ Full error object:', error);
                                 console.error('❌ Error name:', error instanceof Error ? error.name : 'unknown');
                                 console.error('❌ Error message:', error instanceof Error ? error.message : error);
-                                const errorMessage = error instanceof Error ? error.message : "Failed to update prospect business";
+                                
+                                let errorMessage = "Failed to update prospect business";
+                                let errorTitle = "Update Failed";
+                                
+                                if (error instanceof Error) {
+                                  if (error.message.includes("Unauthorized") || error.message.includes("401")) {
+                                    errorTitle = "Session Expired";
+                                    errorMessage = "Please log out and log back in, then try again";
+                                  } else {
+                                    errorMessage = error.message;
+                                  }
+                                }
+                                
                                 toast({
-                                  title: "Update Failed",
+                                  title: errorTitle,
                                   description: errorMessage,
                                   variant: "destructive"
                                 });
