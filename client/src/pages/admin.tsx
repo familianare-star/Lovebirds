@@ -753,33 +753,11 @@ function ProspectOutreachSection({ categories }: { categories: Category[] }) {
         if (!open) setDrawerProspectId(null);
       }}>
         <DrawerContent className="bg-background">
-          {/* Bright test banner - if you can't see this, there's a rendering/CSS issue */}
-          <div className="bg-primary text-primary-foreground p-4 text-center font-bold text-lg">
-            ✅ DRAWER IS OPEN - If you see this, the drawer is working!
-          </div>
-          
           <DrawerHeader>
             <DrawerTitle>Activities - {drawerProspect?.businessName || "Loading..."}</DrawerTitle>
             <DrawerDescription>
               Pending activities linked to this prospect business
             </DrawerDescription>
-            {/* Debug status badges - visible on iPad for screenshots */}
-            <div className="flex gap-2 flex-wrap mt-2">
-              <Badge variant="outline" data-testid="debug-prospect-id">
-                Prospect: {drawerProspectId || 'none'}
-              </Badge>
-              <Badge variant="outline" data-testid="debug-loading-state">
-                {prospectsLoading ? '🔄 Loading prospects' : activitiesLoading ? '🔄 Loading activities' : '✓ Loaded'}
-              </Badge>
-              {activitiesError && (
-                <Badge variant="destructive" data-testid="debug-error-state">
-                  ⚠️ Error occurred
-                </Badge>
-              )}
-              <Badge variant="outline" data-testid="debug-activities-count">
-                Activities: {prospectActivities.length}
-              </Badge>
-            </div>
           </DrawerHeader>
           <div className="flex-1 overflow-y-auto max-h-[400px] p-4">
             {prospectsLoading ? (

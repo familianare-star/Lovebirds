@@ -56,6 +56,13 @@ The frontend utilizes React with TypeScript, Vite, and `shadcn/ui` components bu
   - **Dev Login Endpoints**: Added environment guards - `/api/dev-login-admin` and `/api/dev-login-partner` only work in development mode (return 404 in production) for security
   - **Dev Login UI**: Added orange "Dev Admin Login" buttons to landing page (only visible in development via `import.meta.env.DEV`) for easy admin access during development
   - **Schema Fixes**: Created migration 0001_add_user_status_columns.sql for missing user columns (wishlist_share_token, is_active, deactivated_at, suspended_at)
+- **Admin Drawer Critical Fix** (Nov 19, 2024):
+  - **Root Cause**: Activities drawer crashed with blank white screen due to `apiRequest()` returning raw `Response` object without JSON parsing. When sessions expired, browser followed 302 redirect to `/api/login` and returned HTML, which code tried to treat as an array, crashing React.
+  - **JSON Parsing Fix**: Updated activities query to call `await response.json()` before using data, ensuring proper JSON parsing
+  - **Error Detection**: Broadened `isUnauthorizedError()` to catch plain "Unauthorized" messages in addition to "401: Unauthorized" format
+  - **Array Guard**: Added `Array.isArray()` validation to prevent crashes when invalid data received, displaying helpful error UI instead
+  - **Removed Auto-Redirects**: Removed 26 automatic `window.location.href` redirects from mutation error handlers that were causing navigation to blank screens on 401 errors
+  - **Result**: Drawer now properly displays activities or shows clear error messages with recovery options instead of crashing to blank screen
 
 ## External Dependencies
 
