@@ -440,8 +440,9 @@ function ProspectOutreachSection({ categories }: { categories: Category[] }) {
     queryKey: ["/api/admin/prospects", drawerProspectId, "activities"],
     queryFn: async () => {
       if (!drawerProspectId) return [];
-      const result = await apiRequest("GET", `/api/admin/prospects/${drawerProspectId}/activities`);
-      return result as unknown as ActivityWithCategory[];
+      const response = await apiRequest("GET", `/api/admin/prospects/${drawerProspectId}/activities`);
+      const data = await response.json();
+      return data as ActivityWithCategory[];
     },
     enabled: !!drawerProspectId && activitiesDrawerOpen,
     retry: 1,
@@ -817,6 +818,29 @@ function ProspectOutreachSection({ categories }: { categories: Category[] }) {
                   <Button 
                     onClick={() => window.location.href = "/api/login"}
                     data-testid="button-login"
+                  >
+                    Log In Again
+                  </Button>
+                </div>
+              </div>
+            ) : !Array.isArray(prospectActivities) ? (
+              <div className="text-center py-12">
+                <X className="w-12 h-12 mx-auto mb-4 text-destructive" />
+                <p className="font-medium text-lg mb-2">Invalid data received</p>
+                <p className="text-sm text-muted-foreground mb-4">
+                  The activities data is not in the expected format. This may indicate a session issue.
+                </p>
+                <div className="flex gap-2 justify-center">
+                  <Button 
+                    variant="outline" 
+                    onClick={() => window.location.reload()}
+                    data-testid="button-reload-invalid-data"
+                  >
+                    Reload Page
+                  </Button>
+                  <Button 
+                    onClick={() => window.location.href = "/api/login"}
+                    data-testid="button-login-invalid-data"
                   >
                     Log In Again
                   </Button>

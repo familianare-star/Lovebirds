@@ -1,4 +1,6 @@
 // From javascript_log_in_with_replit blueprint
 export function isUnauthorizedError(error: Error): boolean {
-  return /^401: .*Unauthorized/.test(error.message);
+  return /^401: .*Unauthorized/.test(error.message) || 
+         error.message === "Unauthorized" ||
+         error.message.includes("Unauthorized");
 }
