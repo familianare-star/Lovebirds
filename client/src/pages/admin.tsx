@@ -534,7 +534,7 @@ function ProspectOutreachSection({ categories }: { categories: Category[] }) {
 
       {/* Table */}
       <Card>
-        <ScrollArea className="h-[600px] w-full">
+        <div className="h-[600px] w-full overflow-x-auto overflow-y-auto">
           <div className="min-w-[900px]">
             {prospectsLoading ? (
             <div className="p-8 space-y-4">
@@ -692,7 +692,7 @@ function ProspectOutreachSection({ categories }: { categories: Category[] }) {
             </Table>
             )}
           </div>
-        </ScrollArea>
+        </div>
       </Card>
 
       {/* Notes Dialog */}
