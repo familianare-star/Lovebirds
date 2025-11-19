@@ -672,19 +672,24 @@ function ProspectOutreachSection({ categories }: { categories: Category[] }) {
                             address={prospect.address}
                             onPhotoSelected={async (photoUrl) => {
                               try {
+                                console.log('📤 Sending PATCH request to update prospect image:', { prospectId: prospect.id, photoUrl });
                                 const response = await apiRequest("PATCH", `/api/admin/prospects/${prospect.id}`, {
                                   imageUrl: photoUrl
                                 });
-                                await response.json();
+                                console.log('✅ PATCH response status:', response.status);
+                                const data = await response.json();
+                                console.log('✅ PATCH response data:', data);
                                 await queryClient.refetchQueries({ queryKey: ["/api/admin/prospects"] });
                                 toast({
                                   title: "Success",
                                   description: "Prospect image updated"
                                 });
                               } catch (error) {
+                                console.error('❌ Error updating prospect image:', error);
+                                const errorMessage = error instanceof Error ? error.message : "Failed to update prospect image";
                                 toast({
                                   title: "Error",
-                                  description: "Failed to update prospect image",
+                                  description: errorMessage,
                                   variant: "destructive"
                                 });
                               }
