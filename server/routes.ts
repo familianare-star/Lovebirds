@@ -27,7 +27,7 @@ import { partnerOnboardingRouter } from "./routes/partner-onboarding";
 import { partnerDashboardSimpleRouter } from "./routes/partner-dashboard-simple";
 import { verifyRecaptcha } from "./utils/recaptcha";
 import { seed } from "./seed";
-import { getBusinessPhoto } from "./utils/googlePlaces";
+import { getBusinessPhoto, getBusinessPhotos } from "./utils/googlePlaces";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
@@ -3067,7 +3067,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Fetch single business photo from Google Places (admin only)
+  // Fetch multiple business photos from Google Places (admin only) - returns up to 3 photos
   app.post("/api/admin/fetch-business-photo", isAuthenticated, isAdmin, async (req, res) => {
     try {
       if (!process.env.GOOGLE_PLACES_API_KEY) {
@@ -3080,14 +3080,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "businessName and address are required" });
       }
 
-      console.log(`Fetching photo for ${businessName} at ${address}...`);
-      const photoUrl = await getBusinessPhoto(businessName, address);
+      console.log(`Fetching photos for ${businessName} at ${address}...`);
+      const photoUrls = await getBusinessPhotos(businessName, address, 3);
       
-      if (!photoUrl) {
-        return res.status(404).json({ error: "No photo found for this business" });
+      if (!photoUrls || photoUrls.length === 0) {
+        return res.status(404).json({ error: "No photos found for this business" });
       }
 
-      res.json({ success: true, photoUrl });
+      res.json({ success: true, photoUrls });
     } catch (error) {
       console.error("Error fetching business photo:", error);
       res.status(500).json({ error: "Failed to fetch business photo" });

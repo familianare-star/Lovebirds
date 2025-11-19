@@ -51,12 +51,12 @@ export async function searchPlace(businessName: string, address: string): Promis
 }
 
 /**
- * Get the first photo URL for a place
+ * Get up to 3 photo URLs for a place
  */
-export async function getPlacePhotoUrl(placeId: string, maxWidth: number = 800): Promise<string | null> {
+export async function getPlacePhotoUrls(placeId: string, maxWidth: number = 800, maxPhotos: number = 3): Promise<string[]> {
   if (!GOOGLE_PLACES_API_KEY) {
     console.warn('GOOGLE_PLACES_API_KEY not configured');
-    return null;
+    return [];
   }
 
   try {
@@ -74,25 +74,37 @@ export async function getPlacePhotoUrl(placeId: string, maxWidth: number = 800):
 
     const photos = detailsResponse.data.photos;
     if (!photos || photos.length === 0) {
-      return null;
+      return [];
     }
 
-    // Get the first photo's resource name
-    const firstPhoto = photos[0];
-    const photoName = firstPhoto.name; // e.g., "places/ChIJ.../photos/ABC..."
+    // Get up to maxPhotos photo URLs
+    const photoUrls: string[] = [];
+    const photosToFetch = Math.min(photos.length, maxPhotos);
+    
+    for (let i = 0; i < photosToFetch; i++) {
+      const photo = photos[i];
+      const photoName = photo.name; // e.g., "places/ChIJ.../photos/ABC..."
+      const photoUrl = `https://places.googleapis.com/v1/${photoName}/media?maxWidthPx=${maxWidth}&key=${GOOGLE_PLACES_API_KEY}`;
+      photoUrls.push(photoUrl);
+    }
 
-    // Construct the photo URL
-    const photoUrl = `https://places.googleapis.com/v1/${photoName}/media?maxWidthPx=${maxWidth}&key=${GOOGLE_PLACES_API_KEY}`;
-
-    return photoUrl;
+    return photoUrls;
   } catch (error) {
-    console.error(`Error fetching photo for place ${placeId}:`, error);
-    return null;
+    console.error(`Error fetching photos for place ${placeId}:`, error);
+    return [];
   }
 }
 
 /**
- * Get business photo by name and address
+ * Get the first photo URL for a place (backwards compatibility)
+ */
+export async function getPlacePhotoUrl(placeId: string, maxWidth: number = 800): Promise<string | null> {
+  const urls = await getPlacePhotoUrls(placeId, maxWidth, 1);
+  return urls[0] || null;
+}
+
+/**
+ * Get business photo by name and address (backwards compatibility)
  */
 export async function getBusinessPhoto(businessName: string, address: string): Promise<string | null> {
   const placeId = await searchPlace(businessName, address);
@@ -101,4 +113,16 @@ export async function getBusinessPhoto(businessName: string, address: string): P
   }
 
   return await getPlacePhotoUrl(placeId);
+}
+
+/**
+ * Get multiple business photos by name and address
+ */
+export async function getBusinessPhotos(businessName: string, address: string, maxPhotos: number = 3): Promise<string[]> {
+  const placeId = await searchPlace(businessName, address);
+  if (!placeId) {
+    return [];
+  }
+
+  return await getPlacePhotoUrls(placeId, 800, maxPhotos);
 }

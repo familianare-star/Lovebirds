@@ -8,7 +8,7 @@ interface FetchPhotoParams {
 
 interface FetchPhotoResponse {
   success: boolean;
-  photoUrl: string;
+  photoUrls: string[];
 }
 
 export function useGooglePlacesPhoto() {
