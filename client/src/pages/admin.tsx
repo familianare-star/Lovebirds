@@ -705,7 +705,11 @@ function ProspectOutreachSection({ categories }: { categories: Category[] }) {
                             address={prospect.address}
                             onPhotoSelected={async (photoUrl) => {
                               try {
-                                console.log('📤 Sending PATCH request to update prospect image:', { prospectId: prospect.id, photoUrl });
+                                console.log('📤 Sending PATCH request to update prospect image:', { 
+                                  prospectId: prospect.id, 
+                                  photoUrl,
+                                  photoUrlLength: photoUrl.length 
+                                });
                                 const response = await apiRequest("PATCH", `/api/admin/prospects/${prospect.id}`, {
                                   imageUrl: photoUrl
                                 });
@@ -715,13 +719,15 @@ function ProspectOutreachSection({ categories }: { categories: Category[] }) {
                                 await queryClient.refetchQueries({ queryKey: ["/api/admin/prospects"] });
                                 toast({
                                   title: "Success",
-                                  description: "Prospect image updated"
+                                  description: "Prospect image updated successfully"
                                 });
                               } catch (error) {
-                                console.error('❌ Error updating prospect image:', error);
-                                const errorMessage = error instanceof Error ? error.message : "Failed to update prospect image";
+                                console.error('❌ Full error object:', error);
+                                console.error('❌ Error name:', error instanceof Error ? error.name : 'unknown');
+                                console.error('❌ Error message:', error instanceof Error ? error.message : error);
+                                const errorMessage = error instanceof Error ? error.message : "Failed to update prospect business";
                                 toast({
-                                  title: "Error",
+                                  title: "Update Failed",
                                   description: errorMessage,
                                   variant: "destructive"
                                 });
