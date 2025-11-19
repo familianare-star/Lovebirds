@@ -51,6 +51,7 @@ import { AIInsights, ContentModerator, DescriptionEnhancer } from "@/components/
 import { TipSettingsAdmin } from "@/components/tip-settings-admin";
 import { FEATURE_FLAGS } from "@shared/featureFlags";
 import { FetchPlacesPhotoButton } from "@/components/FetchPlacesPhotoButton";
+import { DatabaseDiagnostic } from "@/components/DatabaseDiagnostic";
 
 function PartnerDetailsSection({ partnerId, isExpanded }: { partnerId: string; isExpanded: boolean }) {
   const { toast } = useToast();
@@ -2121,6 +2122,11 @@ export default function Admin() {
           </div>
         </div>
       )}
+
+      {/* Database Diagnostic */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+        <DatabaseDiagnostic />
+      </div>
 
       {/* Section Navigation */}
       <div className="border-b border-border bg-muted/30">

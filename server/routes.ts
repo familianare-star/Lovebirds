@@ -5447,6 +5447,79 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Database schema diagnostic endpoint (admin only)
+  app.get('/api/admin/database/schema-check', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      // Check the actual column type in the database
+      const result = await db.execute(sql`
+        SELECT 
+          column_name, 
+          data_type, 
+          character_maximum_length,
+          is_nullable
+        FROM information_schema.columns 
+        WHERE table_name = 'prospect_businesses' 
+        AND column_name = 'image_url'
+      `);
+      
+      res.json({
+        success: true,
+        columnInfo: result.rows[0] || null,
+        expectedType: 'text',
+        needsMigration: result.rows[0]?.data_type !== 'text'
+      });
+    } catch (error) {
+      console.error("Error checking schema:", error);
+      res.status(500).json({ error: "Failed to check database schema" });
+    }
+  });
+
+  // Fix database schema for image_url column (admin only)
+  app.post('/api/admin/database/fix-image-url-column', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      console.log('[DB FIX] Starting image_url column migration...');
+      
+      // First check if it needs fixing
+      const checkResult = await db.execute(sql`
+        SELECT data_type 
+        FROM information_schema.columns 
+        WHERE table_name = 'prospect_businesses' 
+        AND column_name = 'image_url'
+      `);
+      
+      const currentType = checkResult.rows[0]?.data_type;
+      console.log('[DB FIX] Current data_type:', currentType);
+      
+      if (currentType === 'text') {
+        return res.json({ 
+          success: true, 
+          message: 'Column is already TEXT type - no migration needed',
+          alreadyFixed: true
+        });
+      }
+      
+      // Execute the migration
+      await db.execute(sql`
+        ALTER TABLE prospect_businesses 
+        ALTER COLUMN image_url TYPE TEXT
+      `);
+      
+      console.log('[DB FIX] ✅ Successfully altered column to TEXT');
+      
+      res.json({ 
+        success: true, 
+        message: 'Successfully updated image_url column to TEXT type',
+        alreadyFixed: false
+      });
+    } catch (error) {
+      console.error("[DB FIX] ❌ Error fixing schema:", error);
+      res.status(500).json({ 
+        error: "Failed to fix database schema",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
