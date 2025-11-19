@@ -410,6 +410,7 @@ function ProspectOutreachSection({ categories }: { categories: Category[] }) {
   const [notesDialogOpen, setNotesDialogOpen] = useState(false);
   const [activitiesDrawerOpen, setActivitiesDrawerOpen] = useState(false);
   const [selectedProspect, setSelectedProspect] = useState<ProspectBusinessWithCategory | null>(null);
+  const [drawerProspectId, setDrawerProspectId] = useState<string | null>(null);
   const [prospectNotes, setProspectNotes] = useState("");
 
   const filters = {
@@ -421,14 +422,35 @@ function ProspectOutreachSection({ categories }: { categories: Category[] }) {
     queryKey: ["/api/admin/prospects", filters],
   });
 
+  // Find the prospect for the drawer using the ID
+  const drawerProspect = prospects.find(p => p.id === drawerProspectId) || null;
+
   const { data: prospectActivities = [], isLoading: activitiesLoading, error: activitiesError } = useQuery<ActivityWithCategory[]>({
-    queryKey: ["/api/admin/prospects", selectedProspect?.id, "activities"],
+    queryKey: ["/api/admin/prospects", drawerProspectId, "activities"],
     queryFn: async () => {
-      if (!selectedProspect?.id) return [];
-      const result = await apiRequest("GET", `/api/admin/prospects/${selectedProspect.id}/activities`);
-      return result as unknown as ActivityWithCategory[];
+      if (!drawerProspectId) return [];
+      try {
+        const result = await apiRequest("GET", `/api/admin/prospects/${drawerProspectId}/activities`);
+        return result as unknown as ActivityWithCategory[];
+      } catch (error) {
+        console.error("Failed to fetch prospect activities:", error);
+        if (isUnauthorizedError(error as Error)) {
+          setActivitiesDrawerOpen(false);
+          setDrawerProspectId(null);
+          toast({
+            title: "Session Expired",
+            description: "Please log in again",
+            variant: "destructive",
+          });
+          setTimeout(() => window.location.href = "/api/login", 1500);
+          return []; // Don't rethrow to avoid React Query error state
+        }
+        // For other errors, still throw so error state is shown in drawer
+        throw error;
+      }
     },
-    enabled: !!selectedProspect && activitiesDrawerOpen,
+    enabled: !!drawerProspectId && activitiesDrawerOpen,
+    retry: 1,
   });
 
   const updateProspectMutation = useMutation({
@@ -470,7 +492,7 @@ function ProspectOutreachSection({ categories }: { categories: Category[] }) {
   };
 
   const openActivitiesDrawer = (prospect: ProspectBusinessWithCategory) => {
-    setSelectedProspect(prospect);
+    setDrawerProspectId(prospect.id);
     setActivitiesDrawerOpen(true);
   };
 
@@ -732,16 +754,23 @@ function ProspectOutreachSection({ categories }: { categories: Category[] }) {
       </Dialog>
 
       {/* Activities Drawer */}
-      <Drawer open={activitiesDrawerOpen} onOpenChange={setActivitiesDrawerOpen}>
+      <Drawer open={activitiesDrawerOpen} onOpenChange={(open) => {
+        setActivitiesDrawerOpen(open);
+        if (!open) setDrawerProspectId(null);
+      }}>
         <DrawerContent>
           <DrawerHeader>
-            <DrawerTitle>Activities - {selectedProspect?.businessName}</DrawerTitle>
+            <DrawerTitle>Activities - {drawerProspect?.businessName || "Loading..."}</DrawerTitle>
             <DrawerDescription>
               Pending activities linked to this prospect business
             </DrawerDescription>
           </DrawerHeader>
           <div className="flex-1 overflow-y-auto max-h-[400px] p-4">
-            {activitiesLoading ? (
+            {!drawerProspect ? (
+              <div className="text-center text-muted-foreground py-12">
+                <p>No prospect selected</p>
+              </div>
+            ) : activitiesLoading ? (
               <div className="space-y-4">
                 {[1, 2, 3].map((i) => (
                   <Skeleton key={i} className="h-20 w-full" />
@@ -751,7 +780,9 @@ function ProspectOutreachSection({ categories }: { categories: Category[] }) {
               <div className="text-center text-destructive py-12">
                 <X className="w-12 h-12 mx-auto mb-2" />
                 <p>Failed to load activities</p>
-                <p className="text-sm mt-2">Please try again</p>
+                <p className="text-sm mt-2 text-muted-foreground">
+                  {activitiesError instanceof Error ? activitiesError.message : 'Please try again'}
+                </p>
               </div>
             ) : prospectActivities.length === 0 ? (
               <div className="text-center text-muted-foreground py-12">
@@ -790,7 +821,7 @@ function ProspectOutreachSection({ categories }: { categories: Category[] }) {
           </div>
           <DrawerFooter>
             <DrawerClose asChild>
-              <Button variant="outline">Close</Button>
+              <Button variant="outline" data-testid="button-close-activities-drawer">Close</Button>
             </DrawerClose>
           </DrawerFooter>
         </DrawerContent>
