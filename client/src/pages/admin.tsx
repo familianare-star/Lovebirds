@@ -770,7 +770,12 @@ function ProspectOutreachSection({ categories }: { categories: Category[] }) {
         setActivitiesDrawerOpen(open);
         if (!open) setDrawerProspectId(null);
       }}>
-        <DrawerContent>
+        <DrawerContent className="bg-background">
+          {/* Bright test banner - if you can't see this, there's a rendering/CSS issue */}
+          <div className="bg-primary text-primary-foreground p-4 text-center font-bold text-lg">
+            ✅ DRAWER IS OPEN - If you see this, the drawer is working!
+          </div>
+          
           <DrawerHeader>
             <DrawerTitle>Activities - {drawerProspect?.businessName || "Loading..."}</DrawerTitle>
             <DrawerDescription>
