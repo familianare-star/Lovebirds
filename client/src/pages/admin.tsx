@@ -675,6 +675,7 @@ function ProspectOutreachSection({ categories }: { categories: Category[] }) {
                                 const response = await apiRequest("PATCH", `/api/admin/prospects/${prospect.id}`, {
                                   imageUrl: photoUrl
                                 });
+                                await response.json();
                                 await queryClient.refetchQueries({ queryKey: ["/api/admin/prospects"] });
                                 toast({
                                   title: "Success",
