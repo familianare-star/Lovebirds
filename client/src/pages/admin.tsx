@@ -776,6 +776,23 @@ function ProspectOutreachSection({ categories }: { categories: Category[] }) {
             <DrawerDescription>
               Pending activities linked to this prospect business
             </DrawerDescription>
+            {/* Debug status badges - visible on iPad for screenshots */}
+            <div className="flex gap-2 flex-wrap mt-2">
+              <Badge variant="outline" data-testid="debug-prospect-id">
+                Prospect: {drawerProspectId || 'none'}
+              </Badge>
+              <Badge variant="outline" data-testid="debug-loading-state">
+                {prospectsLoading ? '🔄 Loading prospects' : activitiesLoading ? '🔄 Loading activities' : '✓ Loaded'}
+              </Badge>
+              {activitiesError && (
+                <Badge variant="destructive" data-testid="debug-error-state">
+                  ⚠️ Error occurred
+                </Badge>
+              )}
+              <Badge variant="outline" data-testid="debug-activities-count">
+                Activities: {prospectActivities.length}
+              </Badge>
+            </div>
           </DrawerHeader>
           <div className="flex-1 overflow-y-auto max-h-[400px] p-4">
             {prospectsLoading ? (
@@ -821,7 +838,7 @@ function ProspectOutreachSection({ categories }: { categories: Category[] }) {
                         <div>
                           <div className="font-medium">{activity.title}</div>
                           <div className="text-sm text-muted-foreground mt-1">
-                            {activity.category.name} • {activity.location}
+                            {activity.category ? activity.category.name : 'Unknown category'} • {activity.location}
                           </div>
                           <div className="flex gap-2 mt-2">
                             <Badge variant={activity.status === "pending" ? "secondary" : "default"}>
@@ -829,6 +846,9 @@ function ProspectOutreachSection({ categories }: { categories: Category[] }) {
                             </Badge>
                             {activity.priceRange && (
                               <Badge variant="outline">{activity.priceRange}</Badge>
+                            )}
+                            {!activity.category && (
+                              <Badge variant="destructive" data-testid="badge-missing-category">Missing category</Badge>
                             )}
                           </div>
                         </div>
