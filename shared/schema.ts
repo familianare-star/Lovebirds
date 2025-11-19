@@ -89,6 +89,7 @@ export const prospectBusinesses = pgTable("prospect_businesses", {
   contactEmail: varchar("contact_email", { length: 200 }),
   contactPhone: varchar("contact_phone", { length: 50 }),
   website: varchar("website", { length: 500 }).unique(),
+  imageUrl: varchar("image_url", { length: 500 }), // Google Places photo or uploaded image
   outreachStatus: varchar("outreach_status", { length: 50 }).default('not_contacted'), // not_contacted, contacted, interested, declined, converted
   notes: text("notes"),
   sourceUrl: varchar("source_url", { length: 500 }), // Where we found this business (Google, Yelp, etc.)
@@ -565,6 +566,7 @@ export const suggestions = pgTable("suggestions", {
   location: varchar("location", { length: 200 }),
   category: varchar("category", { length: 100 }),
   website: varchar("website", { length: 500 }),
+  imageUrl: varchar("image_url", { length: 500 }), // Google Places photo or uploaded image
   status: varchar("status", { length: 50 }).default('pending').notNull(), // 'pending', 'reviewed', 'approved', 'rejected'
   createdAt: timestamp("created_at").defaultNow(),
 });

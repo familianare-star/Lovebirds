@@ -7,7 +7,7 @@ import { db } from "./db";
 import { eq, and, inArray } from "drizzle-orm";
 import { purchases, activities, activityCompletions, activityPurchases, collectionTips } from "@shared/schema";
 import { setupAuth, isAuthenticated, isAdmin, isBusiness } from "./replitAuth";
-import { insertCategorySchema, insertActivitySchema, insertFavoriteSchema, insertPackageFavoriteSchema, insertWishlistSchema, insertActivityCollectionSchema, insertReviewSchema, insertPackageSchema, insertGiftSchema, insertSuggestionSchema, insertPartnerContactSchema, insertPartnershipTierSchema, updateUserProfileSchema, type Category, type UpsertUser } from "@shared/schema";
+import { insertCategorySchema, insertActivitySchema, insertFavoriteSchema, insertPackageFavoriteSchema, insertWishlistSchema, insertActivityCollectionSchema, insertReviewSchema, insertPackageSchema, insertGiftSchema, insertSuggestionSchema, insertPartnerContactSchema, insertPartnershipTierSchema, insertProspectBusinessSchema, updateUserProfileSchema, type Category, type UpsertUser } from "@shared/schema";
 import Stripe from "stripe";
 import { Resend } from "resend";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
@@ -2245,13 +2245,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.patch('/api/admin/suggestions/:id', isAuthenticated, isAdmin, async (req, res) => {
     try {
-      const { status } = req.body;
-      const suggestion = await storage.updateSuggestionStatus(req.params.id, status);
-      if (!suggestion) {
+      // Validate request body - currently only supports status updates
+      const updateSchema = z.object({
+        status: z.string(),
+      });
+      const validatedData = updateSchema.parse(req.body);
+      
+      const result = await storage.updateSuggestionStatus(req.params.id, validatedData.status);
+      if (!result) {
         return res.status(404).json({ message: "Suggestion not found" });
       }
-      res.json(suggestion);
+      res.json(result);
     } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid request data", details: error.errors });
+      }
       console.error("Error updating suggestion:", error);
       res.status(500).json({ message: "Failed to update suggestion" });
     }
@@ -3059,6 +3067,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Fetch single business photo from Google Places (admin only)
+  app.post("/api/admin/fetch-business-photo", isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      if (!process.env.GOOGLE_PLACES_API_KEY) {
+        return res.status(400).json({ error: "GOOGLE_PLACES_API_KEY not configured" });
+      }
+
+      const { businessName, address } = req.body;
+      
+      if (!businessName || !address) {
+        return res.status(400).json({ error: "businessName and address are required" });
+      }
+
+      console.log(`Fetching photo for ${businessName} at ${address}...`);
+      const photoUrl = await getBusinessPhoto(businessName, address);
+      
+      if (!photoUrl) {
+        return res.status(404).json({ error: "No photo found for this business" });
+      }
+
+      res.json({ success: true, photoUrl });
+    } catch (error) {
+      console.error("Error fetching business photo:", error);
+      res.status(500).json({ error: "Failed to fetch business photo" });
+    }
+  });
+
   // Update activity images with real Google Places photos (admin only)
   app.post("/api/admin/update-activity-images", isAuthenticated, isAdmin, async (req, res) => {
     try {
@@ -3663,12 +3698,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.patch('/api/admin/prospects/:id', isAuthenticated, isAdmin, async (req, res) => {
     try {
-      const updated = await storage.updateProspectBusiness(req.params.id, req.body);
+      // Validate request body with partial schema
+      const updateSchema = insertProspectBusinessSchema.partial();
+      const validatedData = updateSchema.parse(req.body);
+      
+      const updated = await storage.updateProspectBusiness(req.params.id, validatedData);
       if (!updated) {
         return res.status(404).json({ error: "Prospect business not found" });
       }
       res.json(updated);
     } catch (error) {
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ error: "Invalid request data", details: error.errors });
+      }
       console.error("Error updating prospect business:", error);
       res.status(500).json({ error: "Failed to update prospect business" });
     }

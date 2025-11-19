@@ -50,6 +50,7 @@ import type { UploadResult } from "@uppy/core";
 import { AIInsights, ContentModerator, DescriptionEnhancer } from "@/components/admin-ai-features";
 import { TipSettingsAdmin } from "@/components/tip-settings-admin";
 import { FEATURE_FLAGS } from "@shared/featureFlags";
+import { FetchPlacesPhotoButton } from "@/components/FetchPlacesPhotoButton";
 
 function PartnerDetailsSection({ partnerId, isExpanded }: { partnerId: string; isExpanded: boolean }) {
   const { toast } = useToast();
@@ -647,14 +648,42 @@ function ProspectOutreachSection({ categories }: { categories: Category[] }) {
                       </Button>
                     </TableCell>
                     <TableCell>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => openNotesDialog(prospect)}
-                        data-testid={`button-edit-notes-${prospect.id}`}
-                      >
-                        <Pencil className="w-4 h-4" />
-                      </Button>
+                      <div className="flex items-center gap-1">
+                        {prospect.businessName && prospect.address && (
+                          <FetchPlacesPhotoButton
+                            businessName={prospect.businessName}
+                            address={prospect.address}
+                            onPhotoSelected={async (photoUrl) => {
+                              try {
+                                const response = await apiRequest("PATCH", `/api/admin/prospects/${prospect.id}`, {
+                                  imageUrl: photoUrl
+                                });
+                                await queryClient.refetchQueries({ queryKey: ["/api/admin/prospects"] });
+                                toast({
+                                  title: "Success",
+                                  description: "Prospect image updated"
+                                });
+                              } catch (error) {
+                                toast({
+                                  title: "Error",
+                                  description: "Failed to update prospect image",
+                                  variant: "destructive"
+                                });
+                              }
+                            }}
+                            size="sm"
+                            variant="ghost"
+                          />
+                        )}
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => openNotesDialog(prospect)}
+                          data-testid={`button-edit-notes-${prospect.id}`}
+                        >
+                          <Pencil className="w-4 h-4" />
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -1580,10 +1609,18 @@ export default function Admin() {
     onSuccess: async (data: any) => {
       await queryClient.refetchQueries({ queryKey: ["/api/activities"] });
       
-      toast({ 
-        title: "Success!", 
-        description: `Updated ${data.stats.updated} of ${data.stats.total} activity images with real Google Places photos`,
-      });
+      // Check if we have stats in the response
+      if (data && data.stats) {
+        toast({ 
+          title: "Success!", 
+          description: `Updated ${data.stats.updated || 0} of ${data.stats.total || 0} activity images with real Google Places photos`,
+        });
+      } else {
+        toast({ 
+          title: "Success!", 
+          description: data.message || "Activity images updated",
+        });
+      }
     },
     onError: (error: Error) => {
       if (isUnauthorizedError(error)) {
@@ -1597,7 +1634,7 @@ export default function Admin() {
       }
       toast({ 
         title: "Error", 
-        description: error.message || "Failed to update activity images",
+        description: error.message || "Failed to update activity images. Make sure GOOGLE_PLACES_API_KEY is configured.",
         variant: "destructive" 
       });
     },
@@ -3257,7 +3294,25 @@ export default function Admin() {
                     />
                   </div>
                   <div>
-                    <Label>Images (up to 7)</Label>
+                    <div className="flex items-center justify-between mb-2">
+                      <Label>Images (up to 7)</Label>
+                      {activityForm.title && (activityForm.city || activityForm.street) && activityForm.imageUrls.length < 7 && (
+                        <FetchPlacesPhotoButton
+                          businessName={activityForm.title}
+                          address={activityForm.street ? `${activityForm.street}, ${activityForm.city}, ${activityForm.state}` : `${activityForm.city}, ${activityForm.state}`}
+                          onPhotoSelected={(photoUrl) => {
+                            if (!activityForm.imageUrls.includes(photoUrl)) {
+                              setActivityForm(prev => ({
+                                ...prev,
+                                imageUrls: [...prev.imageUrls, photoUrl].slice(0, 7)
+                              }));
+                            }
+                          }}
+                          size="sm"
+                          variant="outline"
+                        />
+                      )}
+                    </div>
                     <div className="space-y-3">
                       {activityForm.imageUrls.length > 0 && (
                         <div className="grid grid-cols-2 gap-3">
