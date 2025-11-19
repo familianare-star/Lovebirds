@@ -648,7 +648,7 @@ function ProspectOutreachSection({ categories }: { categories: Category[] }) {
                       </Button>
                     </TableCell>
                     <TableCell>
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-2">
                         {prospect.businessName && prospect.address && (
                           <FetchPlacesPhotoButton
                             businessName={prospect.businessName}
@@ -672,7 +672,7 @@ function ProspectOutreachSection({ categories }: { categories: Category[] }) {
                               }
                             }}
                             size="sm"
-                            variant="ghost"
+                            variant="outline"
                           />
                         )}
                         <Button
@@ -758,27 +758,29 @@ function ProspectOutreachSection({ categories }: { categories: Category[] }) {
                 <p>No activities linked to this prospect</p>
               </div>
             ) : (
-              <div className="space-y-4">
-                {prospectActivities.map((activity) => (
-                  <Card key={activity.id} className="p-4">
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <div className="font-medium">{activity.title}</div>
-                        <div className="text-sm text-muted-foreground mt-1">
-                          {activity.category.name} • {activity.location}
-                        </div>
-                        <div className="flex gap-2 mt-2">
-                          <Badge variant={activity.status === "pending" ? "secondary" : "default"}>
-                            {activity.status}
-                          </Badge>
-                          {activity.priceRange && (
-                            <Badge variant="outline">{activity.priceRange}</Badge>
-                          )}
+              <div className="overflow-x-auto pb-4">
+                <div className="flex gap-4 min-w-max">
+                  {prospectActivities.map((activity) => (
+                    <Card key={activity.id} className="p-4 min-w-[300px] flex-shrink-0">
+                      <div className="flex items-start justify-between">
+                        <div>
+                          <div className="font-medium">{activity.title}</div>
+                          <div className="text-sm text-muted-foreground mt-1">
+                            {activity.category.name} • {activity.location}
+                          </div>
+                          <div className="flex gap-2 mt-2">
+                            <Badge variant={activity.status === "pending" ? "secondary" : "default"}>
+                              {activity.status}
+                            </Badge>
+                            {activity.priceRange && (
+                              <Badge variant="outline">{activity.priceRange}</Badge>
+                            )}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  </Card>
-                ))}
+                    </Card>
+                  ))}
+                </div>
               </div>
             )}
           </ScrollArea>
