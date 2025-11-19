@@ -740,7 +740,7 @@ function ProspectOutreachSection({ categories }: { categories: Category[] }) {
               Pending activities linked to this prospect business
             </DrawerDescription>
           </DrawerHeader>
-          <ScrollArea className="flex-1 p-4">
+          <div className="flex-1 overflow-y-auto max-h-[400px] p-4">
             {activitiesLoading ? (
               <div className="space-y-4">
                 {[1, 2, 3].map((i) => (
@@ -759,10 +759,13 @@ function ProspectOutreachSection({ categories }: { categories: Category[] }) {
                 <p>No activities linked to this prospect</p>
               </div>
             ) : (
-              <div className="overflow-x-auto pb-4">
-                <div className="flex gap-4 min-w-max">
+              <div 
+                className="overflow-x-auto pb-4 -mx-4 px-4"
+                style={{ touchAction: 'pan-x' }}
+              >
+                <div className="flex gap-4">
                   {prospectActivities.map((activity) => (
-                    <Card key={activity.id} className="p-4 min-w-[300px] flex-shrink-0">
+                    <Card key={activity.id} className="p-4 min-w-[300px] max-w-[300px] flex-shrink-0">
                       <div className="flex items-start justify-between">
                         <div>
                           <div className="font-medium">{activity.title}</div>
@@ -784,7 +787,7 @@ function ProspectOutreachSection({ categories }: { categories: Category[] }) {
                 </div>
               </div>
             )}
-          </ScrollArea>
+          </div>
           <DrawerFooter>
             <DrawerClose asChild>
               <Button variant="outline">Close</Button>
