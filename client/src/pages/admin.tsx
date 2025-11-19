@@ -639,6 +639,7 @@ function ProspectOutreachSection({ categories }: { categories: Category[] }) {
                     </TableCell>
                     <TableCell>
                       <Button
+                        type="button"
                         size="sm"
                         variant="outline"
                         onClick={() => openActivitiesDrawer(prospect)}
