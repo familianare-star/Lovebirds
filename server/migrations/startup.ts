@@ -26,6 +26,14 @@ export async function runStartupMigrations() {
     `);
     console.log('[STARTUP MIGRATION] ✅ Created unique index on replit_sub');
     
+    // Fix image_url column to support long Google Places URLs
+    // Google Places photo URLs are often >500 characters
+    await db.execute(sql`
+      ALTER TABLE prospect_businesses 
+      ALTER COLUMN image_url TYPE TEXT
+    `);
+    console.log('[STARTUP MIGRATION] ✅ Fixed image_url column to TEXT type for long URLs');
+    
     console.log('[STARTUP MIGRATION] ✅ All migrations completed successfully!');
   } catch (error) {
     console.error('[STARTUP MIGRATION] ❌ Migration failed:', error);

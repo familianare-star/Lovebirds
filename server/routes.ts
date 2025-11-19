@@ -4,7 +4,7 @@ import express from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { db } from "./db";
-import { eq, and, inArray } from "drizzle-orm";
+import { eq, and, inArray, sql } from "drizzle-orm";
 import { purchases, activities, activityCompletions, activityPurchases, collectionTips } from "@shared/schema";
 import { setupAuth, isAuthenticated, isAdmin, isBusiness } from "./replitAuth";
 import { insertCategorySchema, insertActivitySchema, insertFavoriteSchema, insertPackageFavoriteSchema, insertWishlistSchema, insertActivityCollectionSchema, insertReviewSchema, insertPackageSchema, insertGiftSchema, insertSuggestionSchema, insertPartnerContactSchema, insertPartnershipTierSchema, insertProspectBusinessSchema, updateUserProfileSchema, type Category, type UpsertUser } from "@shared/schema";
