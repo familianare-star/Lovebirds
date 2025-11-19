@@ -424,6 +424,18 @@ function ProspectOutreachSection({ categories }: { categories: Category[] }) {
 
   // Find the prospect for the drawer using the ID
   const drawerProspect = prospects.find(p => p.id === drawerProspectId) || null;
+  
+  // Debug logging for drawer state
+  useEffect(() => {
+    if (activitiesDrawerOpen && drawerProspectId) {
+      console.log('[DRAWER DEBUG]', {
+        drawerProspectId,
+        drawerProspect: drawerProspect ? { id: drawerProspect.id, name: drawerProspect.businessName } : null,
+        prospectsCount: prospects.length,
+        prospectsLoading,
+      });
+    }
+  }, [activitiesDrawerOpen, drawerProspectId, drawerProspect, prospects.length, prospectsLoading]);
 
   const { data: prospectActivities = [], isLoading: activitiesLoading, error: activitiesError } = useQuery<ActivityWithCategory[]>({
     queryKey: ["/api/admin/prospects", drawerProspectId, "activities"],
@@ -766,9 +778,17 @@ function ProspectOutreachSection({ categories }: { categories: Category[] }) {
             </DrawerDescription>
           </DrawerHeader>
           <div className="flex-1 overflow-y-auto max-h-[400px] p-4">
-            {!drawerProspect ? (
+            {prospectsLoading ? (
+              <div className="space-y-4">
+                <p className="text-center text-muted-foreground">Loading prospect data...</p>
+                {[1, 2, 3].map((i) => (
+                  <Skeleton key={i} className="h-20 w-full" />
+                ))}
+              </div>
+            ) : !drawerProspect ? (
               <div className="text-center text-muted-foreground py-12">
-                <p>No prospect selected</p>
+                <p>No prospect found</p>
+                <p className="text-sm mt-2">This prospect may have been filtered or deleted</p>
               </div>
             ) : activitiesLoading ? (
               <div className="space-y-4">
