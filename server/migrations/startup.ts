@@ -28,9 +28,19 @@ export async function runStartupMigrations() {
     
     // Fix image_url column to support long Google Places URLs
     // Google Places photo URLs are often >500 characters
+    // Only alter if the column exists and isn't already TEXT
     await db.execute(sql`
-      ALTER TABLE prospect_businesses 
-      ALTER COLUMN image_url TYPE TEXT
+      DO $$ 
+      BEGIN
+        IF EXISTS (
+          SELECT 1 FROM information_schema.columns 
+          WHERE table_name = 'prospect_businesses' 
+          AND column_name = 'image_url'
+          AND data_type != 'text'
+        ) THEN
+          ALTER TABLE prospect_businesses ALTER COLUMN image_url TYPE TEXT;
+        END IF;
+      END $$;
     `);
     console.log('[STARTUP MIGRATION] ✅ Fixed image_url column to TEXT type for long URLs');
     
