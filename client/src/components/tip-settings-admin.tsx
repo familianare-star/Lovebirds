@@ -19,8 +19,30 @@ export function TipSettingsAdmin() {
   const [editMode, setEditMode] = useState(false);
   const [presetAmounts, setPresetAmounts] = useState<number[]>([]);
 
-  const { data: settings, isLoading } = useQuery<TipSettings>({
+  const { data: settings, isLoading, refetch } = useQuery<TipSettings>({
     queryKey: ["/api/admin/tip-settings"],
+  });
+
+  const initializeMutation = useMutation({
+    mutationFn: async () => {
+      return await apiRequest("POST", "/api/admin/tip-settings/initialize", {});
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/tip-settings"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/tip-settings"] });
+      refetch();
+      toast({
+        title: "Success",
+        description: "Tip settings initialized with default amounts",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "Failed to initialize tip settings",
+        variant: "destructive",
+      });
+    },
   });
 
   const updateMutation = useMutation({
@@ -97,7 +119,23 @@ export function TipSettingsAdmin() {
   }
 
   if (!settings) {
-    return <div className="text-center py-8">No tip settings found</div>;
+    return (
+      <Card className="p-6">
+        <div className="text-center py-8">
+          <h3 className="font-serif text-lg font-medium mb-2">Tip Settings Not Found</h3>
+          <p className="text-sm text-muted-foreground mb-4">
+            Initialize the tip settings to configure preset amounts for user tips
+          </p>
+          <Button
+            onClick={() => initializeMutation.mutate()}
+            disabled={initializeMutation.isPending}
+            data-testid="button-initialize-tip-settings"
+          >
+            {initializeMutation.isPending ? "Initializing..." : "Initialize Tip Settings"}
+          </Button>
+        </div>
+      </Card>
+    );
   }
 
   return (

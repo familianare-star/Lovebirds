@@ -1086,6 +1086,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.post('/api/admin/tip-settings/initialize', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      console.log('[TIP SETTINGS] Checking if tip settings already exist...');
+      const existing = await storage.getTipSettings();
+      if (existing) {
+        console.log('[TIP SETTINGS] Settings already exist, returning existing');
+        return res.json(existing);
+      }
+      
+      console.log('[TIP SETTINGS] Creating default tip settings...');
+      const defaultSettings = {
+        presetAmountsCents: [500, 1000, 2000], // $5, $10, $20
+      };
+      
+      const created = await storage.createTipSettings(defaultSettings);
+      console.log('[TIP SETTINGS] ✅ Tip settings initialized successfully');
+      res.status(201).json(created);
+    } catch (error) {
+      console.error('[TIP SETTINGS] ❌ Error initializing tip settings:', error);
+      res.status(500).json({ message: "Failed to initialize tip settings" });
+    }
+  });
+
   app.patch('/api/admin/tip-settings/:id', isAuthenticated, isAdmin, async (req, res) => {
     try {
       const data = z.object({
@@ -2136,27 +2159,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Invalid suggestion data" });
       }
       if (error instanceof Error && error.message.includes('foreign key')) {
-        // If anonymous user doesn't exist in database, create it
-        console.log('[SUGGESTION] Anonymous user not found, creating...');
-        try {
-          await storage.createUser({
-            id: 'anonymous',
-            email: 'anonymous@lovebirds.agency',
-            displayName: 'Anonymous User',
-            isAdmin: false,
-          });
-          // Retry suggestion creation
-          const data = insertSuggestionSchema.parse({
-            ...req.body,
-            userId: 'anonymous',
-          });
-          const suggestion = await storage.createSuggestion(data);
-          console.log('[SUGGESTION] ✅ Created anonymous user and suggestion:', suggestion.id);
-          return res.status(201).json(suggestion);
-        } catch (retryError) {
-          console.error('[SUGGESTION] Failed to create anonymous user:', retryError);
-          return res.status(500).json({ message: "Failed to create suggestion" });
-        }
+        // Anonymous user doesn't exist - this should be created manually by admin
+        console.log('[SUGGESTION] ❌ Anonymous user not found in database');
+        console.log('[SUGGESTION] Please create a user with id="anonymous" in the database');
+        return res.status(500).json({ 
+          message: "Anonymous user not found. Please contact administrator." 
+        });
       }
       res.status(500).json({ message: "Failed to create suggestion" });
     }
