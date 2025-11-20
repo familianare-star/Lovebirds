@@ -38,6 +38,8 @@ import {
   referrals,
   mysteryDates,
   notifications,
+  ingestionJobs,
+  ingestionResults,
   type User,
   type UpsertUser,
   type UserWithStats,
@@ -127,6 +129,10 @@ import {
   type InsertMysteryDate,
   type Notification,
   type InsertNotification,
+  type IngestionJob,
+  type InsertIngestionJob,
+  type IngestionResult,
+  type InsertIngestionResult,
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, or, like, sql, isNull } from "drizzle-orm";
@@ -402,6 +408,14 @@ export interface IStorage {
   createNotification(notification: InsertNotification): Promise<Notification>;
   markNotificationAsRead(id: string): Promise<Notification | undefined>;
   markAllNotificationsAsRead(userId: string): Promise<void>;
+
+  // Ingestion operations
+  createIngestionJob(job: InsertIngestionJob): Promise<IngestionJob>;
+  getIngestionJobsByStatus(status: string): Promise<IngestionJob[]>;
+  getIngestionJobStats(): Promise<{ total: number; pending: number; processing: number; completed: number; failed: number }>;
+  updateIngestionJob(id: string, updates: Partial<InsertIngestionJob>): Promise<IngestionJob | undefined>;
+  createIngestionResult(result: InsertIngestionResult): Promise<IngestionResult>;
+  getIngestionResultsByJobId(jobId: string): Promise<IngestionResult[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -2673,6 +2687,63 @@ export class DatabaseStorage implements IStorage {
       ...itinerary[0],
       stops,
     };
+  }
+
+  // Ingestion operations
+  async createIngestionJob(job: InsertIngestionJob): Promise<IngestionJob> {
+    const [result] = await db.insert(ingestionJobs).values(job).returning();
+    return result;
+  }
+
+  async getIngestionJobsByStatus(status: string): Promise<IngestionJob[]> {
+    return await db
+      .select()
+      .from(ingestionJobs)
+      .where(eq(ingestionJobs.status, status))
+      .orderBy(ingestionJobs.createdAt);
+  }
+
+  async getIngestionJobStats(): Promise<{ total: number; pending: number; processing: number; completed: number; failed: number }> {
+    const result = await db
+      .select({
+        status: ingestionJobs.status,
+        count: sql<number>`count(*)::int`,
+      })
+      .from(ingestionJobs)
+      .groupBy(ingestionJobs.status);
+
+    const stats = { total: 0, pending: 0, processing: 0, completed: 0, failed: 0 };
+    for (const row of result) {
+      const count = Number(row.count);
+      stats.total += count;
+      if (row.status === 'pending') stats.pending = count;
+      else if (row.status === 'processing') stats.processing = count;
+      else if (row.status === 'completed') stats.completed = count;
+      else if (row.status === 'failed') stats.failed = count;
+    }
+    return stats;
+  }
+
+  async updateIngestionJob(id: string, updates: Partial<InsertIngestionJob>): Promise<IngestionJob | undefined> {
+    const [result] = await db
+      .update(ingestionJobs)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(ingestionJobs.id, id))
+      .returning();
+    return result;
+  }
+
+  async createIngestionResult(result: InsertIngestionResult): Promise<IngestionResult> {
+    const [created] = await db.insert(ingestionResults).values(result).returning();
+    return created;
+  }
+
+  async getIngestionResultsByJobId(jobId: string): Promise<IngestionResult[]> {
+    return await db
+      .select()
+      .from(ingestionResults)
+      .where(eq(ingestionResults.jobId, jobId))
+      .orderBy(ingestionResults.createdAt);
   }
 }
 

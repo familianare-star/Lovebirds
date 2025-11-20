@@ -5728,6 +5728,64 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Initialize batch ingestion jobs (admin only) - creates jobs for all city/category combinations
+  app.post('/api/admin/ingestion/initialize-jobs', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      console.log('[INGESTION] Initializing batch jobs...');
+      
+      // Import configuration
+      const { TOP_50_US_CITIES } = await import('./config/placesIngestion');
+      
+      // Fetch all categories
+      const allCategories = await storage.getCategories();
+      console.log(`[INGESTION] Found ${allCategories.length} categories`);
+      
+      const created = [];
+      const skipped = [];
+      
+      // Create a job for each city × category combination
+      for (const city of TOP_50_US_CITIES) {
+        for (const category of allCategories) {
+          try {
+            const job = await storage.createIngestionJob({
+              cityName: city.name,
+              cityState: city.state,
+              categoryId: category.id,
+              status: 'pending',
+            });
+            created.push({ city: city.name, category: category.name });
+          } catch (error) {
+            // Skip if duplicate (unique constraint violation)
+            if (error instanceof Error && error.message.includes('unique')) {
+              skipped.push({ city: city.name, category: category.name, reason: 'already exists' });
+            } else {
+              throw error; // Re-throw unexpected errors
+            }
+          }
+        }
+      }
+      
+      console.log(`[INGESTION] ✅ Created ${created.length} jobs, skipped ${skipped.length} duplicates`);
+      
+      res.json({
+        success: true,
+        summary: {
+          created: created.length,
+          skipped: skipped.length,
+          total: TOP_50_US_CITIES.length * allCategories.length,
+        },
+        createdJobs: created,
+        skippedJobs: skipped,
+      });
+    } catch (error) {
+      console.error('[INGESTION] ❌ Error initializing jobs:', error);
+      res.status(500).json({
+        error: 'Failed to initialize ingestion jobs',
+        details: error instanceof Error ? error.message : String(error),
+      });
+    }
+  });
+
   // Create ingestion tracking tables for Google Places batch imports (admin only)
   app.post('/api/admin/database/create-ingestion-tables', isAuthenticated, isAdmin, async (req, res) => {
     try {
