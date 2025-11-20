@@ -30,7 +30,11 @@ export function ActivityCard({ activity, isFavorited = false, onFavoriteToggle, 
   return (
     <Card
       className="group overflow-hidden hover-elevate active-elevate-2 cursor-pointer transition-transform duration-200"
-      onClick={handleCardClick}
+      onClick={(e) => {
+        if (!reportDialogOpen) {
+          handleCardClick();
+        }
+      }}
       data-testid={`card-activity-${activity.id}`}
     >
       {/* Image Container */}
