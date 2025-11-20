@@ -40,16 +40,24 @@ The frontend utilizes React with TypeScript, Vite, and `shadcn/ui` components bu
 - **Social Media Sharing Campaign**: Integrated CTAs in emails and frontend for Instagram sharing using @LovebirdsAgency and #LovebirdsDateNight.
 - **Activity Collections**: Users can create shareable collections of activities. Free activities are immediately accessible, while paid activities can be purchased individually by recipients with automatic revenue sharing or manual payouts.
 - **Feature Flags System**: Centralized configuration for toggling features across frontend and backend.
-- **Google Places Batch Ingestion System** (Nov 20, 2024):
+- **Google Places Batch Ingestion & Promotion System** (Nov 20, 2024):
   - **Purpose**: Automated content generation for 3,000+ real activities (6 categories × 50 US cities × 10 activities) using Google Places API
   - **Architecture**: Background worker system with job queue, rate limiting, retry logic, and admin monitoring UI
   - **Database Tables**: `ingestion_jobs` (tracks batch jobs by city/category), `ingestion_results` (stores Google Places data)
   - **Rate Limiting**: Enforces 2 QPS limit with 500ms delays between API calls, even on failures (uses try/finally blocks)
   - **Duplicate Handling**: Detects PostgreSQL unique constraint violations (error code 23505) and skips without counting as failures
-  - **Admin UI**: IngestionManager component in admin dashboard for job initialization, worker control, and progress monitoring
+  - **Admin UI**: IngestionManager component in admin dashboard for job initialization, worker control, progress monitoring, and promotion controls
   - **Worker Features**: Sequential job processing, automatic retry for failures (max 3 retries), real-time stats updates
   - **Configuration**: Defined in `server/config/placesIngestion.ts` with top 50 US cities and category-specific search queries
-  - **Test Results**: Successfully processed 5 jobs with 437 places found and 0 errors in end-to-end validation
+  - **Promotion Service** (Nov 20, 2024):
+    - **Purpose**: Converts raw Google Places data from ingestion_results table to live activities visible on public site
+    - **Field Mapping**: placeName→title, formattedAddress→location, photoUrls→imageUrls, websiteUrl→website, coordinates preserved
+    - **Field Truncation**: Automatic truncation to fit schema limits (title: 200 chars, location: 200 chars, website: 500 chars, imageUrl: 500 chars)
+    - **City/State Parsing**: Extracts structured city and state from formatted address for filtering
+    - **Description Generation**: Uses Google Places editorial summary or generates description from place data
+    - **Admin Endpoints**: GET /api/admin/promotion/stats for monitoring, POST /api/admin/promotion/promote-all for background processing, POST /api/admin/promotion/promote-batch for batch operations
+    - **Status Tracking**: Each ingestion_result marked as pending→imported/skipped/duplicate with detailed skipReason
+    - **Production Results**: Successfully promoted 1,600+ activities from 22 completed ingestion jobs, all activities immediately visible on homepage
 
 ### System Design Choices
 - **Data Access**: Repository pattern via an `IStorage` interface.

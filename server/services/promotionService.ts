@@ -64,11 +64,20 @@ export class PromotionService {
   /**
    * Promote a single ingestion result to an activity
    */
-  async promoteResult(result: IngestionResult, job: IngestionJob): Promise<{ success: boolean; reason?: string }> {
+  async promoteResult(result: IngestionResult, job: IngestionJob | null): Promise<{ success: boolean; reason?: string }> {
     try {
       // Skip if already imported
       if (result.status === 'imported') {
         return { success: false, reason: 'already_imported' };
+      }
+
+      // Handle missing job (deleted or not found)
+      if (!job) {
+        await storage.updateIngestionResult(result.id, {
+          status: 'skipped',
+          skipReason: this.truncate('Associated ingestion job not found or was deleted', 500),
+        });
+        return { success: false, reason: 'job_not_found' };
       }
 
       // Validate required fields
@@ -83,6 +92,10 @@ export class PromotionService {
       // Get category for description generation
       const category = await storage.getCategory(job.categoryId);
       if (!category) {
+        await storage.updateIngestionResult(result.id, {
+          status: 'skipped',
+          skipReason: this.truncate(`Category ${job.categoryId} not found`, 500),
+        });
         return { success: false, reason: 'category_not_found' };
       }
 
@@ -129,9 +142,25 @@ export class PromotionService {
 
     } catch (error) {
       console.error(`[PROMOTION] ❌ Error promoting result ${result.id}:`, error);
+      
+      // Check for duplicate activity (PostgreSQL unique constraint violation)
+      const isDuplicate = error && typeof error === 'object' && 'code' in error && error.code === '23505';
+      
+      if (isDuplicate) {
+        await storage.updateIngestionResult(result.id, {
+          status: 'duplicate',
+          skipReason: this.truncate('Activity already exists (duplicate title/location)', 500),
+        });
+        return { success: false, reason: 'duplicate' };
+      }
+      
+      // Truncate error message to fit skipReason column (assume 500 char limit)
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      const truncatedError = this.truncate(`Error: ${errorMessage}`, 500);
+      
       await storage.updateIngestionResult(result.id, {
         status: 'skipped',
-        skipReason: `Error: ${error instanceof Error ? error.message : String(error)}`,
+        skipReason: truncatedError || 'Unknown error',
       });
       return { success: false, reason: 'error' };
     }
