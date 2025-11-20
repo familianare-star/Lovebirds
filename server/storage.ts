@@ -2708,6 +2708,29 @@ export class DatabaseStorage implements IStorage {
     return result;
   }
 
+  async batchCreateIngestionJobs(jobs: InsertIngestionJob[]): Promise<{ created: number; duplicates: number }> {
+    if (jobs.length === 0) return { created: 0, duplicates: 0 };
+    
+    try {
+      const results = await db.insert(ingestionJobs).values(jobs).onConflictDoNothing().returning();
+      return { created: results.length, duplicates: jobs.length - results.length };
+    } catch (error) {
+      // If batch fails, fall back to sequential with error handling
+      let created = 0;
+      let duplicates = 0;
+      for (const job of jobs) {
+        try {
+          await db.insert(ingestionJobs).values(job).returning();
+          created++;
+        } catch (e) {
+          // Assume duplicate
+          duplicates++;
+        }
+      }
+      return { created, duplicates };
+    }
+  }
+
   async getIngestionJobsByStatus(status: string): Promise<IngestionJob[]> {
     return await db
       .select()

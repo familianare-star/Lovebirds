@@ -5877,44 +5877,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Fetch all categories
       const allCategories = await storage.getCategories();
-      console.log(`[INGESTION] Found ${allCategories.length} categories`);
+      console.log(`[INGESTION] Found ${allCategories.length} categories, ${TOP_50_US_CITIES.length} cities`);
       
-      const created = [];
-      const skipped = [];
-      
-      // Create a job for each city × category combination
+      // Build all jobs upfront for batch insertion
+      const allJobs: InsertIngestionJob[] = [];
       for (const city of TOP_50_US_CITIES) {
         for (const category of allCategories) {
-          try {
-            const job = await storage.createIngestionJob({
-              cityName: city.name,
-              cityState: city.state,
-              categoryId: category.id,
-              status: 'pending',
-            });
-            created.push({ city: city.name, category: category.name });
-          } catch (error) {
-            // Skip if duplicate (unique constraint violation)
-            if (error instanceof Error && error.message.includes('unique')) {
-              skipped.push({ city: city.name, category: category.name, reason: 'already exists' });
-            } else {
-              throw error; // Re-throw unexpected errors
-            }
-          }
+          allJobs.push({
+            cityName: city.name,
+            cityState: city.state,
+            categoryId: category.id,
+            status: 'pending',
+          });
         }
       }
       
-      console.log(`[INGESTION] ✅ Created ${created.length} jobs, skipped ${skipped.length} duplicates`);
+      console.log(`[INGESTION] Creating ${allJobs.length} jobs in batch...`);
+      
+      // Batch insert all jobs at once
+      const result = await storage.batchCreateIngestionJobs(allJobs);
+      
+      console.log(`[INGESTION] ✅ Created ${result.created} jobs, ${result.duplicates} duplicates`);
       
       res.json({
         success: true,
         summary: {
-          created: created.length,
-          skipped: skipped.length,
-          total: TOP_50_US_CITIES.length * allCategories.length,
+          created: result.created,
+          skipped: result.duplicates,
+          total: allJobs.length,
         },
-        createdJobs: created,
-        skippedJobs: skipped,
       });
     } catch (error) {
       console.error('[INGESTION] ❌ Error initializing jobs:', error);
