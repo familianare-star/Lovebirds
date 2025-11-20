@@ -2153,15 +2153,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const suggestion = await storage.createSuggestion(data);
       console.log('[SUGGESTION] ✅ Successfully created suggestion:', suggestion.id);
       res.status(201).json(suggestion);
-    } catch (error) {
+    } catch (error: any) {
       console.error("[SUGGESTION] ❌ Error creating suggestion:", error);
-      if (error instanceof Error && error.message.includes('validation')) {
-        return res.status(400).json({ message: "Invalid suggestion data" });
+      
+      // Handle validation errors
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid suggestion data", errors: error.errors });
       }
-      if (error instanceof Error && error.message.includes('foreign key')) {
-        // Anonymous user doesn't exist - create it lazily
+      
+      // Check if this is a foreign key violation for the anonymous user
+      // PostgreSQL error code 23503 = foreign_key_violation
+      if (error?.code === '23503' && error?.constraint?.includes('suggestions_user_id')) {
         console.log('[SUGGESTION] Anonymous user not found, creating automatically...');
         try {
+          // Create anonymous user if it doesn't exist
           await storage.upsertUser({
             id: 'anonymous',
             email: 'anonymous@lovebirds.agency',
@@ -2170,19 +2175,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
             isAdmin: false,
           });
           
-          // Retry suggestion creation
-          const data = insertSuggestionSchema.parse({
+          // Retry suggestion creation by re-parsing the request body
+          const retryData = insertSuggestionSchema.parse({
             ...req.body,
             userId: 'anonymous',
           });
-          const suggestion = await storage.createSuggestion(data);
+          const suggestion = await storage.createSuggestion(retryData);
           console.log('[SUGGESTION] ✅ Created anonymous user and suggestion:', suggestion.id);
           return res.status(201).json(suggestion);
-        } catch (retryError) {
-          console.error('[SUGGESTION] Failed to create anonymous user:', retryError);
+        } catch (retryError: any) {
+          console.error('[SUGGESTION] Failed to retry after creating anonymous user:', retryError);
+          if (retryError instanceof z.ZodError) {
+            return res.status(400).json({ message: "Invalid suggestion data", errors: retryError.errors });
+          }
           return res.status(500).json({ message: "Failed to create suggestion. Please try again." });
         }
       }
+      
+      // Generic error handler for all other errors
       res.status(500).json({ message: "Failed to create suggestion" });
     }
   });
