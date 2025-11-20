@@ -84,15 +84,17 @@ function Router() {
       <Route path="/admin/payouts" component={AdminPayouts} />
       <Route path="/admin/gifts" component={AdminGifts} />
       
-      {/* Show landing page when loading or not authenticated */}
-      {isLoading || !isAuthenticated ? (
-        <Route path="/" component={Landing} />
-      ) : (
+      {/* Public activity browsing - available to everyone */}
+      <Route path="/" component={Home} />
+      <Route path="/activity/:id" component={ActivityDetail} />
+      <Route path="/packages" component={Packages} />
+      <Route path="/package/:id" component={PackageDetail} />
+      <Route path="/gifts" component={Gifts} />
+      
+      {/* Authenticated-only routes */}
+      {isAuthenticated && (
         <>
-          {/* Authenticated routes */}
-          <Route path="/" component={Home} />
           <Route path="/quiz" component={Quiz} />
-          <Route path="/activity/:id" component={ActivityDetail} />
           <Route path="/purchases" component={Purchases} />
           <Route path="/favorites" component={Favorites} />
           <Route path="/wishlist" component={Wishlist} />
@@ -102,9 +104,6 @@ function Router() {
           {/* <Route path="/itineraries" component={Itineraries} /> */}
           {/* <Route path="/mystery-dates" component={MysteryDates} /> */}
           {/* <Route path="/rewards" component={Rewards} /> */}
-          <Route path="/packages" component={Packages} />
-          <Route path="/package/:id" component={PackageDetail} />
-          <Route path="/gifts" component={Gifts} />
           <Route path="/checkout" component={Checkout} />
           <Route path="/profile" component={Profile} />
         </>
