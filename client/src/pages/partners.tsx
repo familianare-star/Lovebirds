@@ -215,7 +215,7 @@ export default function Partners() {
               <Button 
                 size="lg"
                 variant="outline"
-                onClick={() => window.location.href = "mailto:partners@lovebirds.app"}
+                onClick={() => window.location.href = "mailto:connect@lovebirds.agency"}
                 data-testid="button-contact-us"
               >
                 {"Contact Us"}
