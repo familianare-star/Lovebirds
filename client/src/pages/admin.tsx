@@ -979,9 +979,11 @@ export default function Admin() {
     queryKey: ["/api/categories"],
   });
 
-  const { data: activities = [], isLoading: activitiesLoading, error: activitiesError } = useQuery<ActivityWithCategory[]>({
-    queryKey: ["/api/activities"],
+  // Fetch activities with large limit for admin (no pagination needed for admin)
+  const { data: activitiesData, isLoading: activitiesLoading, error: activitiesError } = useQuery<{activities: ActivityWithCategory[], total: number}>({
+    queryKey: ["/api/activities", 0, 5000],
   });
+  const activities = activitiesData?.activities || [];
 
   const { data: suggestions = [], isLoading: suggestionsLoading, error: suggestionsError } = useQuery<SuggestionWithUser[]>({
     queryKey: ["/api/admin/suggestions"],
