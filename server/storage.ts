@@ -2815,21 +2815,40 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getActivityReports(status?: string): Promise<ActivityReportWithActivity[]> {
-    let query = db.select().from(activityReports);
+    let query = db.select().from(activityReports) as any;
     if (status) {
       query = query.where(eq(activityReports.status, status));
     }
-    const reports = await query.orderBy(sql`created_at DESC`);
+    const reports = await query.orderBy(activityReports.createdAt) as ActivityReport[];
     
     // Enrich with activity and user data
-    const enriched = await Promise.all(
+    const enriched: ActivityReportWithActivity[] = await Promise.all(
       reports.map(async (report) => {
         const activity = await this.getActivity(report.activityId);
         const user = await this.getUser(report.userId);
         return {
           ...report,
-          activity: activity || { id: report.activityId, title: 'Unknown', category: { id: '', name: '', icon: '' } as any },
-          user: user ? { id: user.id, firstName: user.firstName, lastName: user.lastName, email: user.email } : { id: report.userId, firstName: '', lastName: '', email: '' },
+          activity: activity || { 
+            id: report.activityId, 
+            title: 'Deleted Activity',
+            description: '',
+            categoryId: '',
+            location: '',
+            createdAt: null,
+            updatedAt: null,
+            category: { id: '', name: '', icon: '', createdAt: null },
+          } as ActivityWithCategory,
+          user: user ? { 
+            id: user.id, 
+            firstName: user.firstName || '', 
+            lastName: user.lastName || '', 
+            email: user.email || '' 
+          } : { 
+            id: report.userId, 
+            firstName: '', 
+            lastName: '', 
+            email: '' 
+          },
         };
       })
     );
