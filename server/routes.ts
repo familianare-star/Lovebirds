@@ -5728,6 +5728,112 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Create ingestion tracking tables for Google Places batch imports (admin only)
+  app.post('/api/admin/database/create-ingestion-tables', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      console.log('[DB MIGRATION] Creating ingestion tracking tables...');
+      
+      // Check if tables already exist
+      const checkJobsTable = await db.execute(sql`
+        SELECT EXISTS (
+          SELECT FROM information_schema.tables 
+          WHERE table_name = 'ingestion_jobs'
+        ) as exists
+      `);
+      
+      const checkResultsTable = await db.execute(sql`
+        SELECT EXISTS (
+          SELECT FROM information_schema.tables 
+          WHERE table_name = 'ingestion_results'
+        ) as exists
+      `);
+      
+      const jobsTableExists = checkJobsTable.rows[0]?.exists;
+      const resultsTableExists = checkResultsTable.rows[0]?.exists;
+      
+      if (jobsTableExists && resultsTableExists) {
+        console.log('[DB MIGRATION] Tables already exist - no migration needed');
+        return res.json({
+          success: true,
+          message: 'Ingestion tracking tables already exist',
+          alreadyExists: true,
+        });
+      }
+      
+      // Create ingestion_jobs table
+      await db.execute(sql`
+        CREATE TABLE IF NOT EXISTS ingestion_jobs (
+          id VARCHAR PRIMARY KEY DEFAULT gen_random_uuid(),
+          city_name VARCHAR(100) NOT NULL,
+          city_state VARCHAR(2) NOT NULL,
+          category_id VARCHAR NOT NULL,
+          status VARCHAR(20) DEFAULT 'pending' NOT NULL,
+          total_results INTEGER DEFAULT 0,
+          success_count INTEGER DEFAULT 0,
+          failure_count INTEGER DEFAULT 0,
+          retry_count INTEGER DEFAULT 0,
+          error_message TEXT,
+          started_at TIMESTAMP,
+          completed_at TIMESTAMP,
+          created_at TIMESTAMP DEFAULT NOW(),
+          updated_at TIMESTAMP DEFAULT NOW(),
+          CONSTRAINT ingestion_jobs_category_id_fkey 
+            FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE CASCADE
+        )
+      `);
+      console.log('[DB MIGRATION] ✅ Created ingestion_jobs table');
+      
+      // Create ingestion_results table
+      await db.execute(sql`
+        CREATE TABLE IF NOT EXISTS ingestion_results (
+          id VARCHAR PRIMARY KEY DEFAULT gen_random_uuid(),
+          job_id VARCHAR NOT NULL,
+          place_id VARCHAR(200) NOT NULL,
+          place_name VARCHAR(300) NOT NULL,
+          formatted_address VARCHAR(500),
+          latitude DOUBLE PRECISION,
+          longitude DOUBLE PRECISION,
+          website_url TEXT,
+          phone_number VARCHAR(50),
+          rating DOUBLE PRECISION,
+          user_rating_count INTEGER,
+          photo_urls TEXT[],
+          place_types TEXT[],
+          editorial_summary TEXT,
+          status VARCHAR(20) DEFAULT 'pending' NOT NULL,
+          activity_id VARCHAR,
+          skip_reason TEXT,
+          created_at TIMESTAMP DEFAULT NOW(),
+          CONSTRAINT ingestion_results_job_id_fkey 
+            FOREIGN KEY (job_id) REFERENCES ingestion_jobs(id) ON DELETE CASCADE,
+          CONSTRAINT ingestion_results_activity_id_fkey
+            FOREIGN KEY (activity_id) REFERENCES activities(id) ON DELETE SET NULL
+        )
+      `);
+      console.log('[DB MIGRATION] ✅ Created ingestion_results table');
+      
+      // Create indexes
+      await db.execute(sql`CREATE INDEX IF NOT EXISTS idx_ingestion_jobs_status ON ingestion_jobs(status)`);
+      await db.execute(sql`CREATE INDEX IF NOT EXISTS idx_ingestion_jobs_category ON ingestion_jobs(category_id)`);
+      await db.execute(sql`CREATE INDEX IF NOT EXISTS idx_ingestion_results_job ON ingestion_results(job_id)`);
+      await db.execute(sql`CREATE INDEX IF NOT EXISTS idx_ingestion_results_place_id ON ingestion_results(place_id)`);
+      await db.execute(sql`CREATE INDEX IF NOT EXISTS idx_ingestion_results_status ON ingestion_results(status)`);
+      console.log('[DB MIGRATION] ✅ Created indexes');
+      
+      res.json({
+        success: true,
+        message: 'Successfully created ingestion tracking tables and indexes',
+        alreadyExists: false,
+      });
+    } catch (error) {
+      console.error('[DB MIGRATION] ❌ Error creating ingestion tables:', error);
+      res.status(500).json({
+        error: 'Failed to create ingestion tracking tables',
+        details: error instanceof Error ? error.message : String(error),
+      });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
