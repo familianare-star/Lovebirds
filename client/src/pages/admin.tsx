@@ -34,7 +34,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Pencil, Trash2, ArrowLeft, MapPin, Lightbulb, User, Building2, Check, X, ArrowUp, ArrowDown, Package, DollarSign, CreditCard, TrendingUp, Copy, Star, Mail, ChevronRight, Gift, CheckCircle2, Clock, Globe } from "lucide-react";
+import { Plus, Pencil, Trash2, ArrowLeft, MapPin, Lightbulb, User, Building2, Check, X, ArrowUp, ArrowDown, Package, DollarSign, CreditCard, TrendingUp, Copy, Star, Mail, ChevronRight, Gift, CheckCircle2, Clock, Globe, Database } from "lucide-react";
 import type { Category, ActivityWithCategory, InsertActivity, InsertCategory, SuggestionWithUser, UserWithStats, PartnerContactWithUser, PartnershipTier, InsertPartnershipTier, BusinessEntity, Package as DatePackage, InsertPackage, PartnerPromoCode, PartnerTransaction, ProspectBusinessWithCategory } from "@shared/schema";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -52,6 +52,7 @@ import { TipSettingsAdmin } from "@/components/tip-settings-admin";
 import { FEATURE_FLAGS } from "@shared/featureFlags";
 import { FetchPlacesPhotoButton } from "@/components/FetchPlacesPhotoButton";
 import { DatabaseDiagnostic } from "@/components/DatabaseDiagnostic";
+import { IngestionManager } from "@/components/IngestionManager";
 
 function PartnerDetailsSection({ partnerId, isExpanded }: { partnerId: string; isExpanded: boolean }) {
   const { toast } = useToast();
@@ -2173,6 +2174,15 @@ export default function Admin() {
               <Button
                 variant="ghost"
                 size="sm"
+                onClick={() => document.getElementById('content-import-section')?.scrollIntoView({ behavior: 'smooth' })}
+                className="bg-yellow-500/10 hover:bg-yellow-500/20"
+              >
+                <Database className="w-4 h-4 mr-2" />
+                Content Import
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={() => document.getElementById('settings-section')?.scrollIntoView({ behavior: 'smooth' })}
               >
                 Settings
@@ -4036,6 +4046,18 @@ export default function Admin() {
             </div>
           )}
           </div>
+        </div>
+
+        {/* Content Import Section */}
+        <div id="content-import-section" className="mt-12">
+          <div className="flex items-center gap-2 mb-6">
+            <Database className="w-6 h-6" />
+            <h2 className="font-serif text-2xl font-semibold">Content Import</h2>
+          </div>
+          <p className="text-sm text-muted-foreground mb-6">
+            Batch import real activities from Google Places API across 50 US cities and 6 categories (~3,000 activities)
+          </p>
+          <IngestionManager />
         </div>
 
         {/* Settings Section */}

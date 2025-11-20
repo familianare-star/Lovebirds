@@ -5728,6 +5728,101 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get ingestion job statistics (admin only)
+  app.get('/api/admin/ingestion/stats', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const stats = await storage.getIngestionJobStats();
+      res.json(stats);
+    } catch (error) {
+      console.error('[INGESTION] Error fetching stats:', error);
+      res.status(500).json({
+        error: 'Failed to fetch ingestion stats',
+        details: error instanceof Error ? error.message : String(error),
+      });
+    }
+  });
+
+  // Start processing ingestion jobs (admin only)
+  app.post('/api/admin/ingestion/start-worker', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { maxJobs } = req.body;
+      const { ingestionWorker } = await import('./services/ingestionWorker');
+
+      if (ingestionWorker.isWorkerRunning()) {
+        return res.status(409).json({
+          error: 'Worker is already running',
+        });
+      }
+
+      console.log(`[INGESTION] Starting worker (maxJobs: ${maxJobs || 'unlimited'})...`);
+
+      // Start worker in background (don't wait for it to complete)
+      ingestionWorker.processPendingJobs(maxJobs).catch(error => {
+        console.error('[INGESTION] Worker error:', error);
+      });
+
+      res.json({
+        success: true,
+        message: 'Ingestion worker started',
+      });
+    } catch (error) {
+      console.error('[INGESTION] Error starting worker:', error);
+      res.status(500).json({
+        error: 'Failed to start ingestion worker',
+        details: error instanceof Error ? error.message : String(error),
+      });
+    }
+  });
+
+  // Get worker status (admin only)
+  app.get('/api/admin/ingestion/worker-status', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { ingestionWorker } = await import('./services/ingestionWorker');
+      
+      res.json({
+        isRunning: ingestionWorker.isWorkerRunning(),
+        stats: ingestionWorker.getStats(),
+      });
+    } catch (error) {
+      console.error('[INGESTION] Error fetching worker status:', error);
+      res.status(500).json({
+        error: 'Failed to fetch worker status',
+        details: error instanceof Error ? error.message : String(error),
+      });
+    }
+  });
+
+  // Retry failed jobs (admin only)
+  app.post('/api/admin/ingestion/retry-failed', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { ingestionWorker } = await import('./services/ingestionWorker');
+
+      if (ingestionWorker.isWorkerRunning()) {
+        return res.status(409).json({
+          error: 'Worker is already running',
+        });
+      }
+
+      console.log('[INGESTION] Retrying failed jobs...');
+
+      // Start retry in background
+      ingestionWorker.retryFailedJobs().catch(error => {
+        console.error('[INGESTION] Retry error:', error);
+      });
+
+      res.json({
+        success: true,
+        message: 'Retrying failed jobs',
+      });
+    } catch (error) {
+      console.error('[INGESTION] Error retrying failed jobs:', error);
+      res.status(500).json({
+        error: 'Failed to retry failed jobs',
+        details: error instanceof Error ? error.message : String(error),
+      });
+    }
+  });
+
   // Initialize batch ingestion jobs (admin only) - creates jobs for all city/category combinations
   app.post('/api/admin/ingestion/initialize-jobs', isAuthenticated, isAdmin, async (req, res) => {
     try {
