@@ -40,6 +40,16 @@ The frontend utilizes React with TypeScript, Vite, and `shadcn/ui` components bu
 - **Social Media Sharing Campaign**: Integrated CTAs in emails and frontend for Instagram sharing using @LovebirdsAgency and #LovebirdsDateNight.
 - **Activity Collections**: Users can create shareable collections of activities. Free activities are immediately accessible, while paid activities can be purchased individually by recipients with automatic revenue sharing or manual payouts.
 - **Feature Flags System**: Centralized configuration for toggling features across frontend and backend.
+- **Google Places Batch Ingestion System** (Nov 20, 2024):
+  - **Purpose**: Automated content generation for 3,000+ real activities (6 categories × 50 US cities × 10 activities) using Google Places API
+  - **Architecture**: Background worker system with job queue, rate limiting, retry logic, and admin monitoring UI
+  - **Database Tables**: `ingestion_jobs` (tracks batch jobs by city/category), `ingestion_results` (stores Google Places data)
+  - **Rate Limiting**: Enforces 2 QPS limit with 500ms delays between API calls, even on failures (uses try/finally blocks)
+  - **Duplicate Handling**: Detects PostgreSQL unique constraint violations (error code 23505) and skips without counting as failures
+  - **Admin UI**: IngestionManager component in admin dashboard for job initialization, worker control, and progress monitoring
+  - **Worker Features**: Sequential job processing, automatic retry for failures (max 3 retries), real-time stats updates
+  - **Configuration**: Defined in `server/config/placesIngestion.ts` with top 50 US cities and category-specific search queries
+  - **Test Results**: Successfully processed 5 jobs with 437 places found and 0 errors in end-to-end validation
 
 ### System Design Choices
 - **Data Access**: Repository pattern via an `IStorage` interface.
@@ -56,6 +66,7 @@ The frontend utilizes React with TypeScript, Vite, and `shadcn/ui` components bu
   - **Dev Login Endpoints**: Added environment guards - `/api/dev-login-admin` and `/api/dev-login-partner` only work in development mode (return 404 in production) for security
   - **Dev Login UI**: Added orange "Dev Admin Login" buttons to landing page (only visible in development via `import.meta.env.DEV`) for easy admin access during development
   - **Schema Fixes**: Created migration 0001_add_user_status_columns.sql for missing user columns (wishlist_share_token, is_active, deactivated_at, suspended_at)
+  - **Cookie Domain Testing Fix** (Nov 20, 2024): Cookie domain now only set in production (NODE_ENV === 'production'), not in development. This allows playwright e2e tests and local dev sessions to work properly without domain mismatch issues.
 - **Admin Drawer Critical Fix** (Nov 19, 2024):
   - **Root Cause**: Activities drawer crashed with blank white screen due to `apiRequest()` returning raw `Response` object without JSON parsing. When sessions expired, browser followed 302 redirect to `/api/login` and returned HTML, which code tried to treat as an array, crashing React.
   - **JSON Parsing Fix**: Updated activities query to call `await response.json()` before using data, ensuring proper JSON parsing
