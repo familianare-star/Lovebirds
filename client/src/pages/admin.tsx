@@ -981,7 +981,7 @@ export default function Admin() {
 
   // Fetch activities with large limit for admin (no pagination needed for admin)
   const { data: activitiesData, isLoading: activitiesLoading, error: activitiesError } = useQuery<{activities: ActivityWithCategory[], total: number}>({
-    queryKey: ["/api/activities", 0, 5000],
+    queryKey: ["/api/activities", { offset: 0, limit: 5000 }],
   });
   const activities = activitiesData?.activities || [];
 

@@ -90,36 +90,26 @@ export default function Home() {
     setActivityOffset(0);
   }, [selectedCategoryId, searchQuery, priceRange, timeOfDay, duration, debouncedLocation, radius]);
 
-  // Fetch activities with location parameters and pagination
-  const queryParams = new URLSearchParams();
-  if (selectedCategoryId && selectedCategoryId !== "packages") queryParams.set("categoryId", selectedCategoryId);
-  if (searchQuery) queryParams.set("search", searchQuery);
-  if (priceRange && priceRange !== "all") queryParams.set("priceRange", priceRange);
-  if (timeOfDay && timeOfDay !== "all") queryParams.set("timeOfDay", timeOfDay);
-  if (duration && duration !== "all") queryParams.set("duration", duration);
-  
-  // Location handling: use debounced location to avoid hitting API on every keystroke
+  // Build query params object for pagination and filtering
+  const queryParamsObj: Record<string, string | number> = {
+    offset: activityOffset,
+    limit: ITEMS_PER_PAGE,
+  };
+  if (selectedCategoryId && selectedCategoryId !== "packages") queryParamsObj.categoryId = selectedCategoryId;
+  if (searchQuery) queryParamsObj.search = searchQuery;
+  if (priceRange && priceRange !== "all") queryParamsObj.priceRange = priceRange;
+  if (timeOfDay && timeOfDay !== "all") queryParamsObj.timeOfDay = timeOfDay;
+  if (duration && duration !== "all") queryParamsObj.duration = duration;
   if (debouncedLocation) {
-    queryParams.set("location", debouncedLocation);
+    queryParamsObj.location = debouncedLocation;
   } else if (latitude !== null && longitude !== null) {
-    queryParams.set("userLat", latitude.toString());
-    queryParams.set("userLon", longitude.toString());
+    queryParamsObj.userLat = latitude;
+    queryParamsObj.userLon = longitude;
   }
-  
-  // Add radius if specified
-  if (radius && radius !== "all") {
-    queryParams.set("radius", radius);
-  }
-
-  // Add pagination parameters
-  queryParams.set("offset", activityOffset.toString());
-  queryParams.set("limit", ITEMS_PER_PAGE.toString());
-  
-  const queryString = queryParams.toString();
-  const apiPath = queryString ? `/api/activities?${queryString}` : '/api/activities';
+  if (radius && radius !== "all") queryParamsObj.radius = radius;
   
   const { data: activitiesResponse, isLoading: activitiesLoading } = useQuery<{activities: ActivityWithDistance[], total: number}>({
-    queryKey: [apiPath],
+    queryKey: ["/api/activities", queryParamsObj],
     enabled: selectedCategoryId !== "packages",
   });
   
