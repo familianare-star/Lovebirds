@@ -39,6 +39,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 
 type ActivityWithDistance = ActivityWithCategory & { distance?: number | null };
 
+const ITEMS_PER_PAGE = 24;
+
 export default function Home() {
   const { user } = useAuth();
   const [, setLocation] = useLocation();
@@ -52,6 +54,7 @@ export default function Home() {
   const [debouncedLocation, setDebouncedLocation] = useState<string>("");
   const [radius, setRadius] = useState<string>("");
   const [selectedActivityIds, setSelectedActivityIds] = useState<string[]>([]);
+  const [activityOffset, setActivityOffset] = useState(0);
 
   // Get user's geolocation
   const { latitude, longitude, error: geoError, loading: geoLoading } = useGeolocation({ enableHighAccuracy: false });
@@ -82,9 +85,14 @@ export default function Home() {
   });
 
 
-  // Fetch activities with location parameters
+  // Reset offset when filters change
+  useEffect(() => {
+    setActivityOffset(0);
+  }, [selectedCategoryId, searchQuery, priceRange, timeOfDay, duration, debouncedLocation, radius]);
+
+  // Fetch activities with location parameters and pagination
   const queryParams = new URLSearchParams();
-  if (selectedCategoryId) queryParams.set("categoryId", selectedCategoryId);
+  if (selectedCategoryId && selectedCategoryId !== "packages") queryParams.set("categoryId", selectedCategoryId);
   if (searchQuery) queryParams.set("search", searchQuery);
   if (priceRange && priceRange !== "all") queryParams.set("priceRange", priceRange);
   if (timeOfDay && timeOfDay !== "all") queryParams.set("timeOfDay", timeOfDay);
@@ -102,32 +110,40 @@ export default function Home() {
   if (radius && radius !== "all") {
     queryParams.set("radius", radius);
   }
+
+  // Add pagination parameters
+  queryParams.set("offset", activityOffset.toString());
+  queryParams.set("limit", ITEMS_PER_PAGE.toString());
   
   const queryString = queryParams.toString();
   const apiPath = queryString ? `/api/activities?${queryString}` : '/api/activities';
   
   const { data: activitiesResponse, isLoading: activitiesLoading } = useQuery<{activities: ActivityWithDistance[], total: number}>({
     queryKey: [apiPath],
+    enabled: selectedCategoryId !== "packages",
   });
   
   const activities = activitiesResponse?.activities || [];
   const totalActivities = activitiesResponse?.total || 0;
 
-  // Fetch user favorites
+  // Fetch user favorites (in parallel with activities, not blocking)
   const { data: favorites = [] } = useQuery<Favorite[]>({
     queryKey: ["/api/favorites"],
+    staleTime: 5 * 60 * 1000, // Cache for 5 minutes
   });
 
   const favoriteActivityIds = new Set(favorites.map(f => f.activityId));
 
-  // Fetch packages
+  // Fetch packages only when viewing packages (lazy load)
   const { data: packages = [], isLoading: packagesLoading } = useQuery<Package[]>({
     queryKey: ['/api/packages'],
+    enabled: selectedCategoryId === "packages",
   });
 
-  // Fetch package favorites
+  // Fetch package favorites only when viewing packages (lazy load)
   const { data: packageFavorites = [] } = useQuery<PackageFavorite[]>({
     queryKey: ["/api/package-favorites"],
+    enabled: selectedCategoryId === "packages",
   });
 
   const favoritePackageIds = new Set(packageFavorites.map(f => f.packageId));
