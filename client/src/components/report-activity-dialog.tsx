@@ -65,7 +65,14 @@ export function ReportActivityDialog({ activity, open, onOpenChange }: ReportAct
           <div className="space-y-2">
             <Label htmlFor="reportType">Report Type *</Label>
             <Select value={reportType} onValueChange={setReportType}>
-              <SelectTrigger id="reportType" data-testid="select-report-type">
+              <SelectTrigger 
+                id="reportType" 
+                data-testid="select-report-type"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  e.preventDefault();
+                }}
+              >
                 <SelectValue placeholder="Select a reason" />
               </SelectTrigger>
               <SelectContent>
@@ -87,6 +94,10 @@ export function ReportActivityDialog({ activity, open, onOpenChange }: ReportAct
               maxLength={1000}
               className="resize-none"
               data-testid="textarea-report-description"
+              onClick={(e) => {
+                e.stopPropagation();
+                e.preventDefault();
+              }}
             />
             <p className="text-xs text-muted-foreground">
               {description.length}/1000
@@ -96,13 +107,21 @@ export function ReportActivityDialog({ activity, open, onOpenChange }: ReportAct
           <div className="flex justify-end gap-2 pt-4">
             <Button
               variant="outline"
-              onClick={() => onOpenChange(false)}
+              onClick={(e) => {
+                e.stopPropagation();
+                e.preventDefault();
+                onOpenChange(false);
+              }}
               data-testid="button-cancel-report"
             >
               Cancel
             </Button>
             <Button
-              onClick={() => reportMutation.mutate()}
+              onClick={(e) => {
+                e.stopPropagation();
+                e.preventDefault();
+                reportMutation.mutate();
+              }}
               disabled={reportMutation.isPending || !reportType}
               data-testid="button-submit-report"
             >
