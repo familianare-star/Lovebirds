@@ -2159,12 +2159,29 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ message: "Invalid suggestion data" });
       }
       if (error instanceof Error && error.message.includes('foreign key')) {
-        // Anonymous user doesn't exist - this should be created manually by admin
-        console.log('[SUGGESTION] ❌ Anonymous user not found in database');
-        console.log('[SUGGESTION] Please create a user with id="anonymous" in the database');
-        return res.status(500).json({ 
-          message: "Anonymous user not found. Please contact administrator." 
-        });
+        // Anonymous user doesn't exist - create it lazily
+        console.log('[SUGGESTION] Anonymous user not found, creating automatically...');
+        try {
+          await storage.upsertUser({
+            id: 'anonymous',
+            email: 'anonymous@lovebirds.agency',
+            firstName: 'Anonymous',
+            lastName: 'User',
+            isAdmin: false,
+          });
+          
+          // Retry suggestion creation
+          const data = insertSuggestionSchema.parse({
+            ...req.body,
+            userId: 'anonymous',
+          });
+          const suggestion = await storage.createSuggestion(data);
+          console.log('[SUGGESTION] ✅ Created anonymous user and suggestion:', suggestion.id);
+          return res.status(201).json(suggestion);
+        } catch (retryError) {
+          console.error('[SUGGESTION] Failed to create anonymous user:', retryError);
+          return res.status(500).json({ message: "Failed to create suggestion. Please try again." });
+        }
       }
       res.status(500).json({ message: "Failed to create suggestion" });
     }
