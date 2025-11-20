@@ -566,7 +566,7 @@ export const suggestions = pgTable("suggestions", {
   location: varchar("location", { length: 200 }),
   category: varchar("category", { length: 100 }),
   website: varchar("website", { length: 500 }),
-  imageUrl: varchar("image_url", { length: 500 }), // Google Places photo or uploaded image
+  imageUrl: text("image_url"), // Google Places photo URLs can be very long (800-1200+ chars)
   status: varchar("status", { length: 50 }).default('pending').notNull(), // 'pending', 'reviewed', 'approved', 'rejected'
   createdAt: timestamp("created_at").defaultNow(),
 });

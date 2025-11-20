@@ -5464,11 +5464,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Database schema diagnostic endpoint (admin only)
+  // Database schema diagnostic endpoint (admin only) - checks multiple tables
   app.get('/api/admin/database/schema-check', isAuthenticated, isAdmin, async (req, res) => {
     try {
-      // Check the actual column type in the database
-      const result = await db.execute(sql`
+      // Check prospect_businesses.image_url
+      const prospectResult = await db.execute(sql`
         SELECT 
           column_name, 
           data_type, 
@@ -5479,11 +5479,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
         AND column_name = 'image_url'
       `);
       
+      // Check suggestions.image_url
+      const suggestionsResult = await db.execute(sql`
+        SELECT 
+          column_name, 
+          data_type, 
+          character_maximum_length,
+          is_nullable
+        FROM information_schema.columns 
+        WHERE table_name = 'suggestions' 
+        AND column_name = 'image_url'
+      `);
+      
       res.json({
         success: true,
-        columnInfo: result.rows[0] || null,
-        expectedType: 'text',
-        needsMigration: result.rows[0]?.data_type !== 'text'
+        prospectBusinesses: {
+          columnInfo: prospectResult.rows[0] || null,
+          expectedType: 'text',
+          needsMigration: prospectResult.rows[0]?.data_type !== 'text'
+        },
+        suggestions: {
+          columnInfo: suggestionsResult.rows[0] || null,
+          expectedType: 'text',
+          needsMigration: suggestionsResult.rows[0]?.data_type !== 'text'
+        }
       });
     } catch (error) {
       console.error("Error checking schema:", error);
@@ -5491,10 +5510,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Fix database schema for image_url column (admin only)
+  // Fix database schema for prospect_businesses.image_url column (admin only)
   app.post('/api/admin/database/fix-image-url-column', isAuthenticated, isAdmin, async (req, res) => {
     try {
-      console.log('[DB FIX] Starting image_url column migration...');
+      console.log('[DB FIX PROSPECTS] Starting prospect_businesses.image_url column migration...');
       
       // First check if the column exists and its type
       const checkResult = await db.execute(sql`
@@ -5505,50 +5524,113 @@ export async function registerRoutes(app: Express): Promise<Server> {
       `);
       
       const currentType = checkResult.rows[0]?.data_type;
-      console.log('[DB FIX] Current data_type:', currentType);
+      console.log('[DB FIX PROSPECTS] Current data_type:', currentType);
       
       if (currentType === 'text') {
         return res.json({ 
           success: true, 
-          message: 'Column is already TEXT type - no migration needed',
+          message: 'Prospect businesses column is already TEXT type - no migration needed',
           alreadyFixed: true
         });
       }
       
       // If column doesn't exist, add it
       if (!currentType) {
-        console.log('[DB FIX] Column does not exist, adding it...');
+        console.log('[DB FIX PROSPECTS] Column does not exist, adding it...');
         await db.execute(sql`
           ALTER TABLE prospect_businesses 
           ADD COLUMN IF NOT EXISTS image_url TEXT
         `);
-        console.log('[DB FIX] ✅ Successfully added image_url column as TEXT');
+        console.log('[DB FIX PROSPECTS] ✅ Successfully added image_url column as TEXT');
         
         return res.json({ 
           success: true, 
-          message: 'Successfully added image_url column as TEXT type',
+          message: 'Successfully added image_url column as TEXT type to prospect_businesses',
           alreadyFixed: false
         });
       }
       
       // If column exists but wrong type, alter it
-      console.log('[DB FIX] Altering column from', currentType, 'to TEXT...');
+      console.log('[DB FIX PROSPECTS] Altering column from', currentType, 'to TEXT...');
       await db.execute(sql`
         ALTER TABLE prospect_businesses 
         ALTER COLUMN image_url TYPE TEXT
       `);
       
-      console.log('[DB FIX] ✅ Successfully altered column to TEXT');
+      console.log('[DB FIX PROSPECTS] ✅ Successfully altered column to TEXT');
       
       res.json({ 
         success: true, 
-        message: 'Successfully updated image_url column to TEXT type',
+        message: 'Successfully updated prospect_businesses.image_url column to TEXT type',
         alreadyFixed: false
       });
     } catch (error) {
-      console.error("[DB FIX] ❌ Error fixing schema:", error);
+      console.error("[DB FIX PROSPECTS] ❌ Error fixing schema:", error);
       res.status(500).json({ 
         error: "Failed to fix database schema",
+        details: error instanceof Error ? error.message : String(error)
+      });
+    }
+  });
+
+  // Fix database schema for suggestions.image_url column (admin only)
+  app.post('/api/admin/database/fix-suggestions-image-url', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      console.log('[DB FIX SUGGESTIONS] Starting suggestions.image_url column migration...');
+      
+      // First check if the column exists and its type
+      const checkResult = await db.execute(sql`
+        SELECT data_type 
+        FROM information_schema.columns 
+        WHERE table_name = 'suggestions' 
+        AND column_name = 'image_url'
+      `);
+      
+      const currentType = checkResult.rows[0]?.data_type;
+      console.log('[DB FIX SUGGESTIONS] Current data_type:', currentType);
+      
+      if (currentType === 'text') {
+        return res.json({ 
+          success: true, 
+          message: 'Suggestions column is already TEXT type - no migration needed',
+          alreadyFixed: true
+        });
+      }
+      
+      // If column doesn't exist, add it
+      if (!currentType) {
+        console.log('[DB FIX SUGGESTIONS] Column does not exist, adding it...');
+        await db.execute(sql`
+          ALTER TABLE suggestions 
+          ADD COLUMN IF NOT EXISTS image_url TEXT
+        `);
+        console.log('[DB FIX SUGGESTIONS] ✅ Successfully added image_url column as TEXT');
+        
+        return res.json({ 
+          success: true, 
+          message: 'Successfully added image_url column as TEXT type to suggestions',
+          alreadyFixed: false
+        });
+      }
+      
+      // If column exists but wrong type, alter it
+      console.log('[DB FIX SUGGESTIONS] Altering column from', currentType, 'to TEXT...');
+      await db.execute(sql`
+        ALTER TABLE suggestions 
+        ALTER COLUMN image_url TYPE TEXT
+      `);
+      
+      console.log('[DB FIX SUGGESTIONS] ✅ Successfully altered column to TEXT');
+      
+      res.json({ 
+        success: true, 
+        message: 'Successfully updated suggestions.image_url column to TEXT type',
+        alreadyFixed: false
+      });
+    } catch (error) {
+      console.error("[DB FIX SUGGESTIONS] ❌ Error fixing schema:", error);
+      res.status(500).json({ 
+        error: "Failed to fix database schema for suggestions",
         details: error instanceof Error ? error.message : String(error)
       });
     }

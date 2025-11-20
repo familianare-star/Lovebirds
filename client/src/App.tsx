@@ -67,6 +67,7 @@ function Router() {
       <Route path="/wishlist/:shareToken" component={SharedWishlist} />
       <Route path="/checklist/:token" component={Checklist} />
       <Route path="/collection/:token" component={Collection} />
+      <Route path="/suggest" component={Suggest} />
       <Route path="/terms" component={TermsOfService} />
       <Route path="/privacy" component={PrivacyPolicy} />
       {/* Hidden features - backend intact */}
@@ -105,7 +106,6 @@ function Router() {
           <Route path="/package/:id" component={PackageDetail} />
           <Route path="/gifts" component={Gifts} />
           <Route path="/checkout" component={Checkout} />
-          <Route path="/suggest" component={Suggest} />
           <Route path="/profile" component={Profile} />
         </>
       )}

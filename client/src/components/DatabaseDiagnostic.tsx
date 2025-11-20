@@ -7,8 +7,7 @@ import { AlertCircle, CheckCircle2, Database, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 
-interface SchemaCheckResult {
-  success: boolean;
+interface TableSchema {
   columnInfo: {
     column_name: string;
     data_type: string;
@@ -17,6 +16,12 @@ interface SchemaCheckResult {
   } | null;
   expectedType: string;
   needsMigration: boolean;
+}
+
+interface SchemaCheckResult {
+  success: boolean;
+  prospectBusinesses: TableSchema;
+  suggestions: TableSchema;
 }
 
 export function DatabaseDiagnostic() {
@@ -28,20 +33,21 @@ export function DatabaseDiagnostic() {
     enabled: showDetails,
   });
 
-  const fixMutation = useMutation({
+  const fixProspectsMutation = useMutation({
     mutationFn: async () => {
-      return await apiRequest("POST", "/api/admin/database/fix-image-url-column", {});
+      const response = await apiRequest("POST", "/api/admin/database/fix-image-url-column", {});
+      return await response.json();
     },
     onSuccess: (data: any) => {
       if (data.alreadyFixed) {
         toast({
           title: "Already Fixed",
-          description: "The database schema is already up to date",
+          description: "Prospect businesses schema is already up to date",
         });
       } else {
         toast({
           title: "Success!",
-          description: "Database schema updated successfully. Google Photos should now work!",
+          description: "Prospect businesses schema updated successfully!",
         });
       }
       refetch();
@@ -49,7 +55,35 @@ export function DatabaseDiagnostic() {
     onError: (error: Error) => {
       toast({
         title: "Error",
-        description: `Failed to fix database: ${error.message}`,
+        description: `Failed to fix prospects database: ${error.message}`,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const fixSuggestionsMutation = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest("POST", "/api/admin/database/fix-suggestions-image-url", {});
+      return await response.json();
+    },
+    onSuccess: (data: any) => {
+      if (data.alreadyFixed) {
+        toast({
+          title: "Already Fixed",
+          description: "Suggestions schema is already up to date",
+        });
+      } else {
+        toast({
+          title: "Success!",
+          description: "Suggestions schema updated! Users can now submit photos from Google Places!",
+        });
+      }
+      refetch();
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: `Failed to fix suggestions database: ${error.message}`,
         variant: "destructive",
       });
     },
@@ -105,60 +139,116 @@ export function DatabaseDiagnostic() {
             <span>Checking database schema...</span>
           </div>
         ) : schemaCheck ? (
-          <div className="space-y-3">
-            <div className="flex items-start gap-2">
-              {schemaCheck.needsMigration ? (
-                <AlertCircle className="w-5 h-5 text-orange-500 mt-0.5 flex-shrink-0" />
-              ) : (
-                <CheckCircle2 className="w-5 h-5 text-green-500 mt-0.5 flex-shrink-0" />
-              )}
-              <div className="flex-1">
-                <p className="text-sm font-medium">
-                  {schemaCheck.needsMigration
-                    ? "Migration Needed"
-                    : "Schema Up to Date"}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  Column: {schemaCheck.columnInfo?.column_name || "unknown"}
-                </p>
-                <div className="flex items-center gap-2 mt-2">
-                  <Badge variant={schemaCheck.needsMigration ? "destructive" : "default"}>
-                    Current: {schemaCheck.columnInfo?.data_type || "unknown"}
-                    {schemaCheck.columnInfo?.character_maximum_length && 
-                      `(${schemaCheck.columnInfo.character_maximum_length})`}
-                  </Badge>
-                  <span className="text-xs text-muted-foreground">→</span>
-                  <Badge variant="outline">Expected: {schemaCheck.expectedType}</Badge>
+          <div className="space-y-4">
+            {/* Suggestions Table */}
+            <div className="border-l-4 border-blue-500 pl-3">
+              <h4 className="text-sm font-medium mb-2">Suggestions Table</h4>
+              <div className="flex items-start gap-2">
+                {schemaCheck.suggestions.needsMigration ? (
+                  <AlertCircle className="w-5 h-5 text-orange-500 mt-0.5 flex-shrink-0" />
+                ) : (
+                  <CheckCircle2 className="w-5 h-5 text-green-500 mt-0.5 flex-shrink-0" />
+                )}
+                <div className="flex-1">
+                  <p className="text-sm font-medium">
+                    {schemaCheck.suggestions.needsMigration
+                      ? "⚠️ Migration Needed"
+                      : "✓ Schema Up to Date"}
+                  </p>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Badge variant={schemaCheck.suggestions.needsMigration ? "destructive" : "default"}>
+                      Current: {schemaCheck.suggestions.columnInfo?.data_type || "unknown"}
+                      {schemaCheck.suggestions.columnInfo?.character_maximum_length && 
+                        `(${schemaCheck.suggestions.columnInfo.character_maximum_length})`}
+                    </Badge>
+                    <span className="text-xs text-muted-foreground">→</span>
+                    <Badge variant="outline">Expected: {schemaCheck.suggestions.expectedType}</Badge>
+                  </div>
                 </div>
               </div>
+
+              {schemaCheck.suggestions.needsMigration && (
+                <div className="mt-3">
+                  <p className="text-xs text-muted-foreground mb-2">
+                    Users can't submit suggestions with Google Places photos. Fix it to allow long photo URLs.
+                  </p>
+                  <Button
+                    onClick={() => fixSuggestionsMutation.mutate()}
+                    disabled={fixSuggestionsMutation.isPending}
+                    data-testid="button-fix-suggestions-schema"
+                    className="w-full"
+                    size="sm"
+                  >
+                    {fixSuggestionsMutation.isPending ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        Fixing Suggestions...
+                      </>
+                    ) : (
+                      <>
+                        <Database className="w-4 h-4 mr-2" />
+                        Fix Suggestions Table
+                      </>
+                    )}
+                  </Button>
+                </div>
+              )}
             </div>
 
-            {schemaCheck.needsMigration && (
-              <div className="pt-3 border-t">
-                <p className="text-xs text-muted-foreground mb-3">
-                  The image_url column needs to be upgraded to TEXT to support long Google Places photo URLs.
-                  Click below to fix it automatically.
-                </p>
-                <Button
-                  onClick={() => fixMutation.mutate()}
-                  disabled={fixMutation.isPending}
-                  data-testid="button-fix-database-schema"
-                  className="w-full"
-                >
-                  {fixMutation.isPending ? (
-                    <>
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      Fixing Database...
-                    </>
-                  ) : (
-                    <>
-                      <Database className="w-4 h-4 mr-2" />
-                      Fix Database Schema
-                    </>
-                  )}
-                </Button>
+            {/* Prospect Businesses Table */}
+            <div className="border-l-4 border-purple-500 pl-3">
+              <h4 className="text-sm font-medium mb-2">Prospect Businesses Table</h4>
+              <div className="flex items-start gap-2">
+                {schemaCheck.prospectBusinesses.needsMigration ? (
+                  <AlertCircle className="w-5 h-5 text-orange-500 mt-0.5 flex-shrink-0" />
+                ) : (
+                  <CheckCircle2 className="w-5 h-5 text-green-500 mt-0.5 flex-shrink-0" />
+                )}
+                <div className="flex-1">
+                  <p className="text-sm font-medium">
+                    {schemaCheck.prospectBusinesses.needsMigration
+                      ? "⚠️ Migration Needed"
+                      : "✓ Schema Up to Date"}
+                  </p>
+                  <div className="flex items-center gap-2 mt-2">
+                    <Badge variant={schemaCheck.prospectBusinesses.needsMigration ? "destructive" : "default"}>
+                      Current: {schemaCheck.prospectBusinesses.columnInfo?.data_type || "unknown"}
+                      {schemaCheck.prospectBusinesses.columnInfo?.character_maximum_length && 
+                        `(${schemaCheck.prospectBusinesses.columnInfo.character_maximum_length})`}
+                    </Badge>
+                    <span className="text-xs text-muted-foreground">→</span>
+                    <Badge variant="outline">Expected: {schemaCheck.prospectBusinesses.expectedType}</Badge>
+                  </div>
+                </div>
               </div>
-            )}
+
+              {schemaCheck.prospectBusinesses.needsMigration && (
+                <div className="mt-3">
+                  <p className="text-xs text-muted-foreground mb-2">
+                    Google Places photos won't work for prospect businesses. Fix it to allow long photo URLs.
+                  </p>
+                  <Button
+                    onClick={() => fixProspectsMutation.mutate()}
+                    disabled={fixProspectsMutation.isPending}
+                    data-testid="button-fix-prospects-schema"
+                    className="w-full"
+                    size="sm"
+                  >
+                    {fixProspectsMutation.isPending ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        Fixing Prospects...
+                      </>
+                    ) : (
+                      <>
+                        <Database className="w-4 h-4 mr-2" />
+                        Fix Prospects Table
+                      </>
+                    )}
+                  </Button>
+                </div>
+              )}
+            </div>
           </div>
         ) : null}
       </div>
