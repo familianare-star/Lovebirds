@@ -15,6 +15,7 @@ import type { Suggestion } from "@shared/schema";
 import { SocialFooter } from "@/components/social-footer";
 import { SEO } from "@/components/SEO";
 import { useRecaptcha } from "@/hooks/useRecaptcha";
+import { FetchPlacesPhotoButton } from "@/components/FetchPlacesPhotoButton";
 
 export default function Suggest() {
   const { toast } = useToast();
@@ -31,6 +32,7 @@ export default function Suggest() {
       location: "",
       website: "",
       category: "",
+      imageUrl: "",
     },
   });
 
@@ -216,6 +218,50 @@ export default function Suggest() {
                     </FormItem>
                   )}
                 />
+
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <label className="text-sm font-medium">Photo (optional)</label>
+                    {form.watch("title") && form.watch("location") && !form.watch("imageUrl") && (
+                      <FetchPlacesPhotoButton
+                        businessName={form.watch("title")}
+                        address={form.watch("location")}
+                        onPhotoSelected={(photoUrl) => {
+                          form.setValue("imageUrl", photoUrl);
+                          toast({
+                            title: "Photo Added!",
+                            description: "Real business photo fetched successfully",
+                          });
+                        }}
+                        size="sm"
+                        variant="outline"
+                        data-testid="button-fetch-google-photo"
+                      />
+                    )}
+                  </div>
+                  {form.watch("imageUrl") && (
+                    <div className="relative">
+                      <img
+                        src={form.watch("imageUrl")}
+                        alt="Activity preview"
+                        className="w-full h-48 object-cover rounded-md"
+                      />
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="sm"
+                        onClick={() => form.setValue("imageUrl", "")}
+                        className="absolute top-2 right-2"
+                        data-testid="button-remove-photo"
+                      >
+                        Remove
+                      </Button>
+                    </div>
+                  )}
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Add a photo of the business or location to help us identify it
+                  </p>
+                </div>
 
                 <Button
                   type="submit"
