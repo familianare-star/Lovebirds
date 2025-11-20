@@ -49,7 +49,7 @@ export function ReportActivityDialog({ activity, open, onOpenChange }: ReportAct
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-[425px]" onClick={(e) => e.stopPropagation()}>
         <DialogHeader>
           <DialogTitle>Report Activity</DialogTitle>
           <DialogDescription>
@@ -57,18 +57,18 @@ export function ReportActivityDialog({ activity, open, onOpenChange }: ReportAct
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
+        <div className="space-y-4" onClick={(e) => e.stopPropagation()}>
           <div className="space-y-2">
             <Label>Activity: {activity.title}</Label>
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-2" onClick={(e) => e.stopPropagation()}>
             <Label htmlFor="reportType">Report Type *</Label>
             <Select value={reportType} onValueChange={setReportType}>
-              <SelectTrigger id="reportType" data-testid="select-report-type">
+              <SelectTrigger id="reportType" data-testid="select-report-type" onClick={(e) => e.stopPropagation()}>
                 <SelectValue placeholder="Select a reason" />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent onClick={(e) => e.stopPropagation()}>
                 <SelectItem value="expired">Activity is no longer available</SelectItem>
                 <SelectItem value="abuse">Inappropriate content or abuse</SelectItem>
                 <SelectItem value="incorrect_info">Incorrect information</SelectItem>
