@@ -1567,3 +1567,65 @@ export const insertNotificationSchema = createInsertSchema(notifications).omit({
 
 export type InsertNotification = z.infer<typeof insertNotificationSchema>;
 export type Notification = typeof notifications.$inferSelect;
+
+// Places Ingestion Jobs - track batch imports from Google Places API
+export const ingestionJobs = pgTable("ingestion_jobs", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  cityName: varchar("city_name", { length: 100 }).notNull(),
+  cityState: varchar("city_state", { length: 2 }).notNull(),
+  categoryId: varchar("category_id").notNull().references(() => categories.id, { onDelete: 'cascade' }),
+  status: varchar("status", { length: 20 }).default('pending').notNull(), // pending, processing, completed, failed
+  totalResults: integer("total_results").default(0),
+  successCount: integer("success_count").default(0),
+  failureCount: integer("failure_count").default(0),
+  retryCount: integer("retry_count").default(0),
+  errorMessage: text("error_message"),
+  startedAt: timestamp("started_at", { mode: 'string' }),
+  completedAt: timestamp("completed_at", { mode: 'string' }),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertIngestionJobSchema = createInsertSchema(ingestionJobs).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export type InsertIngestionJob = z.infer<typeof insertIngestionJobSchema>;
+export type IngestionJob = typeof ingestionJobs.$inferSelect;
+
+// Ingestion Results - individual places fetched during ingestion
+export const ingestionResults = pgTable("ingestion_results", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  jobId: varchar("job_id").notNull().references(() => ingestionJobs.id, { onDelete: 'cascade' }),
+  placeId: varchar("place_id", { length: 200 }).notNull(), // Google Places ID for deduplication
+  placeName: varchar("place_name", { length: 300 }).notNull(),
+  formattedAddress: varchar("formatted_address", { length: 500 }),
+  latitude: doublePrecision("latitude"),
+  longitude: doublePrecision("longitude"),
+  websiteUrl: text("website_url"),
+  phoneNumber: varchar("phone_number", { length: 50 }),
+  rating: doublePrecision("rating"),
+  userRatingCount: integer("user_rating_count"),
+  photoUrls: text("photo_urls").array(),
+  placeTypes: text("place_types").array(),
+  editorialSummary: text("editorial_summary"),
+  status: varchar("status", { length: 20 }).default('pending').notNull(), // pending, imported, skipped, duplicate
+  activityId: varchar("activity_id").references(() => activities.id, { onDelete: 'set null' }), // If converted to activity
+  skipReason: text("skip_reason"), // Why this was skipped (duplicate, missing data, etc.)
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const insertIngestionResultSchema = createInsertSchema(ingestionResults).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertIngestionResult = z.infer<typeof insertIngestionResultSchema>;
+export type IngestionResult = typeof ingestionResults.$inferSelect;
+
+export type IngestionJobWithCategory = IngestionJob & {
+  category: Category;
+  resultsCount?: number;
+};
