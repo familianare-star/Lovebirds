@@ -50,6 +50,10 @@ import {
   type ActivityWithCategory,
   type Favorite,
   type InsertFavorite,
+  activityReports,
+  type ActivityReport,
+  type InsertActivityReport,
+  type ActivityReportWithActivity,
   type PackageFavorite,
   type InsertPackageFavorite,
   type Wishlist,
@@ -181,6 +185,11 @@ export interface IStorage {
   getFavoritesByUserId(userId: string): Promise<Favorite[]>;
   createFavorite(favorite: InsertFavorite): Promise<Favorite>;
   deleteFavorite(id: string): Promise<void>;
+
+  // Activity Report operations
+  createActivityReport(report: InsertActivityReport): Promise<ActivityReport>;
+  getActivityReports(status?: string): Promise<ActivityReportWithActivity[]>;
+  updateActivityReportStatus(id: string, status: string): Promise<ActivityReport | undefined>;
   
   // Package Favorite operations
   getPackageFavoritesByUserId(userId: string): Promise<PackageFavorite[]>;
@@ -2797,6 +2806,43 @@ export class DatabaseStorage implements IStorage {
       .from(ingestionResults)
       .where(eq(ingestionResults.status, status));
     return Number(result.count);
+  }
+
+  // Activity Report operations
+  async createActivityReport(report: InsertActivityReport): Promise<ActivityReport> {
+    const [newReport] = await db.insert(activityReports).values(report).returning();
+    return newReport;
+  }
+
+  async getActivityReports(status?: string): Promise<ActivityReportWithActivity[]> {
+    let query = db.select().from(activityReports);
+    if (status) {
+      query = query.where(eq(activityReports.status, status));
+    }
+    const reports = await query.orderBy(sql`created_at DESC`);
+    
+    // Enrich with activity and user data
+    const enriched = await Promise.all(
+      reports.map(async (report) => {
+        const activity = await this.getActivity(report.activityId);
+        const user = await this.getUser(report.userId);
+        return {
+          ...report,
+          activity: activity || { id: report.activityId, title: 'Unknown', category: { id: '', name: '', icon: '' } as any },
+          user: user ? { id: user.id, firstName: user.firstName, lastName: user.lastName, email: user.email } : { id: report.userId, firstName: '', lastName: '', email: '' },
+        };
+      })
+    );
+    return enriched;
+  }
+
+  async updateActivityReportStatus(id: string, status: string): Promise<ActivityReport | undefined> {
+    const [report] = await db
+      .update(activityReports)
+      .set({ status })
+      .where(eq(activityReports.id, id))
+      .returning();
+    return report;
   }
 }
 

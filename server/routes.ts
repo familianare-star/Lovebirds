@@ -7,7 +7,7 @@ import { db } from "./db";
 import { eq, and, inArray, sql } from "drizzle-orm";
 import { purchases, activities, activityCompletions, activityPurchases, collectionTips } from "@shared/schema";
 import { setupAuth, isAuthenticated, isAdmin, isBusiness } from "./replitAuth";
-import { insertCategorySchema, insertActivitySchema, insertFavoriteSchema, insertPackageFavoriteSchema, insertWishlistSchema, insertActivityCollectionSchema, insertReviewSchema, insertPackageSchema, insertGiftSchema, insertSuggestionSchema, insertPartnerContactSchema, insertPartnershipTierSchema, insertProspectBusinessSchema, updateUserProfileSchema, type Category, type UpsertUser } from "@shared/schema";
+import { insertCategorySchema, insertActivitySchema, insertFavoriteSchema, insertPackageFavoriteSchema, insertWishlistSchema, insertActivityCollectionSchema, insertReviewSchema, insertPackageSchema, insertGiftSchema, insertSuggestionSchema, insertPartnerContactSchema, insertPartnershipTierSchema, insertProspectBusinessSchema, updateUserProfileSchema, insertActivityReportSchema, type Category, type UpsertUser, type ActivityReportWithActivity } from "@shared/schema";
 import Stripe from "stripe";
 import { Resend } from "resend";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
@@ -337,6 +337,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Error deleting favorite:", error);
       res.status(500).json({ message: "Failed to delete favorite" });
+    }
+  });
+
+  // Activity Report routes
+  app.post('/api/activity-reports', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const data = insertActivityReportSchema.parse({
+        ...req.body,
+        userId,
+      });
+      const report = await storage.createActivityReport(data);
+      res.status(201).json(report);
+    } catch (error) {
+      console.error("Error creating report:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid report data", errors: error.errors });
+      }
+      res.status(500).json({ message: "Failed to create report" });
+    }
+  });
+
+  app.get('/api/activity-reports', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { status } = req.query;
+      const reports = await storage.getActivityReports(status as string | undefined);
+      res.json(reports);
+    } catch (error) {
+      console.error("Error fetching reports:", error);
+      res.status(500).json({ message: "Failed to fetch reports" });
+    }
+  });
+
+  app.patch('/api/activity-reports/:id/status', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { status } = req.body;
+      if (!['pending', 'reviewed', 'resolved'].includes(status)) {
+        return res.status(400).json({ message: "Invalid status" });
+      }
+      const report = await storage.updateActivityReportStatus(req.params.id, status);
+      res.json(report);
+    } catch (error) {
+      console.error("Error updating report:", error);
+      res.status(500).json({ message: "Failed to update report" });
     }
   });
 
