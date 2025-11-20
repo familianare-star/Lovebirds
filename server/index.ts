@@ -1,7 +1,6 @@
 import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
-import { runStartupMigrations } from "./migrations/startup";
 
 const app = express();
 
@@ -48,9 +47,6 @@ app.use((req, res, next) => {
 });
 
 (async () => {
-  // Run database migrations before starting server
-  await runStartupMigrations();
-  
   const server = await registerRoutes(app);
 
   app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
