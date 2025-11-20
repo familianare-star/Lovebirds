@@ -5988,6 +5988,71 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Promotion endpoints - convert ingestion results to live activities
+  
+  // Get promotion statistics (admin only)
+  app.get('/api/admin/promotion/stats', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { promotionService } = await import('./services/promotionService');
+      const stats = await promotionService.getPromotionStats();
+      res.json(stats);
+    } catch (error) {
+      console.error('[PROMOTION] Error fetching stats:', error);
+      res.status(500).json({
+        error: 'Failed to fetch promotion stats',
+        details: error instanceof Error ? error.message : String(error),
+      });
+    }
+  });
+
+  // Promote all pending ingestion results to activities (admin only)
+  app.post('/api/admin/promotion/promote-all', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { promotionService } = await import('./services/promotionService');
+      
+      console.log('[PROMOTION] Starting bulk promotion of all pending results...');
+      
+      // Start promotion in background (don't wait for it to complete)
+      promotionService.promoteAllPending().catch(error => {
+        console.error('[PROMOTION] Promotion error:', error);
+      });
+
+      res.json({
+        success: true,
+        message: 'Promotion started in background',
+      });
+    } catch (error) {
+      console.error('[PROMOTION] Error starting promotion:', error);
+      res.status(500).json({
+        error: 'Failed to start promotion',
+        details: error instanceof Error ? error.message : String(error),
+      });
+    }
+  });
+
+  // Promote a batch of pending ingestion results (admin only)
+  app.post('/api/admin/promotion/promote-batch', isAuthenticated, isAdmin, async (req, res) => {
+    try {
+      const { limit } = req.body;
+      const { promotionService } = await import('./services/promotionService');
+      
+      console.log(`[PROMOTION] Starting batch promotion (limit: ${limit || 'unlimited'})...`);
+      
+      const stats = await promotionService.promoteAllPending(limit);
+      
+      res.json({
+        success: true,
+        stats,
+      });
+    } catch (error) {
+      console.error('[PROMOTION] Error promoting batch:', error);
+      res.status(500).json({
+        error: 'Failed to promote batch',
+        details: error instanceof Error ? error.message : String(error),
+      });
+    }
+  });
+
   const httpServer = createServer(app);
   return httpServer;
 }
