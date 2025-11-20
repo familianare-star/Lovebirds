@@ -108,7 +108,7 @@ export function ActivityCard({ activity, isFavorited = false, onFavoriteToggle, 
             target="_blank"
             rel="noopener noreferrer"
             onClick={(e) => e.stopPropagation()}
-            className="inline-flex items-center gap-1 text-sm text-primary hover:underline mt-3"
+            className="inline-flex items-center gap-1 text-sm text-foreground hover:underline mt-3"
             data-testid={`link-website-${activity.id}`}
           >
             <ExternalLink className="w-3 h-3" />
