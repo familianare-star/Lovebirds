@@ -2113,21 +2113,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json({ received: true });
   });
 
-  // Suggestion routes
-  app.post('/api/suggestions', isAuthenticated, async (req: any, res) => {
+  // Suggestion routes (PUBLIC - allows anonymous submissions)
+  app.post('/api/suggestions', async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      // Use authenticated user's ID if logged in, otherwise use a special anonymous ID
+      // Anonymous suggestions will use userId: 'anonymous' which can be filtered/managed separately
+      const userId = req.user?.claims?.sub || 'anonymous';
+      
+      console.log('[SUGGESTION] Creating suggestion for userId:', userId);
+      
       const data = insertSuggestionSchema.parse({
         ...req.body,
         userId,
       });
       
       const suggestion = await storage.createSuggestion(data);
+      console.log('[SUGGESTION] ✅ Successfully created suggestion:', suggestion.id);
       res.status(201).json(suggestion);
     } catch (error) {
-      console.error("Error creating suggestion:", error);
+      console.error("[SUGGESTION] ❌ Error creating suggestion:", error);
       if (error instanceof Error && error.message.includes('validation')) {
         return res.status(400).json({ message: "Invalid suggestion data" });
+      }
+      if (error instanceof Error && error.message.includes('foreign key')) {
+        // If anonymous user doesn't exist in database, create it
+        console.log('[SUGGESTION] Anonymous user not found, creating...');
+        try {
+          await storage.createUser({
+            id: 'anonymous',
+            email: 'anonymous@lovebirds.agency',
+            displayName: 'Anonymous User',
+            isAdmin: false,
+          });
+          // Retry suggestion creation
+          const data = insertSuggestionSchema.parse({
+            ...req.body,
+            userId: 'anonymous',
+          });
+          const suggestion = await storage.createSuggestion(data);
+          console.log('[SUGGESTION] ✅ Created anonymous user and suggestion:', suggestion.id);
+          return res.status(201).json(suggestion);
+        } catch (retryError) {
+          console.error('[SUGGESTION] Failed to create anonymous user:', retryError);
+          return res.status(500).json({ message: "Failed to create suggestion" });
+        }
       }
       res.status(500).json({ message: "Failed to create suggestion" });
     }
@@ -3084,6 +3113,34 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Fetch multiple business photos from Google Places (PUBLIC) - returns up to 3 photos
+  // This is used by the public /suggest form
+  app.post("/api/fetch-business-photo", async (req, res) => {
+    try {
+      if (!process.env.GOOGLE_PLACES_API_KEY) {
+        return res.status(400).json({ error: "GOOGLE_PLACES_API_KEY not configured" });
+      }
+
+      const { businessName, address } = req.body;
+      
+      if (!businessName || !address) {
+        return res.status(400).json({ error: "businessName and address are required" });
+      }
+
+      console.log(`[PUBLIC] Fetching photos for ${businessName} at ${address}...`);
+      const photoUrls = await getBusinessPhotos(businessName, address, 3);
+      
+      if (!photoUrls || photoUrls.length === 0) {
+        return res.status(404).json({ error: "No photos found for this business" });
+      }
+
+      res.json({ success: true, photoUrls });
+    } catch (error) {
+      console.error("Error fetching business photo:", error);
+      res.status(500).json({ error: "Failed to fetch business photo" });
+    }
+  });
+
   // Fetch multiple business photos from Google Places (admin only) - returns up to 3 photos
   app.post("/api/admin/fetch-business-photo", isAuthenticated, isAdmin, async (req, res) => {
     try {
@@ -3097,7 +3154,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "businessName and address are required" });
       }
 
-      console.log(`Fetching photos for ${businessName} at ${address}...`);
+      console.log(`[ADMIN] Fetching photos for ${businessName} at ${address}...`);
       const photoUrls = await getBusinessPhotos(businessName, address, 3);
       
       if (!photoUrls || photoUrls.length === 0) {

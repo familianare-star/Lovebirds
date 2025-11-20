@@ -235,6 +235,7 @@ export default function Suggest() {
                         }}
                         size="sm"
                         variant="outline"
+                        usePublicEndpoint={true}
                         data-testid="button-fetch-google-photo"
                       />
                     )}

@@ -19,6 +19,7 @@ interface FetchPlacesPhotoButtonProps {
   size?: "default" | "sm" | "lg" | "icon";
   variant?: "default" | "outline" | "ghost" | "secondary";
   disabled?: boolean;
+  usePublicEndpoint?: boolean; // Set to true for public pages like /suggest
 }
 
 export function FetchPlacesPhotoButton({
@@ -28,12 +29,13 @@ export function FetchPlacesPhotoButton({
   size = "sm",
   variant = "outline",
   disabled = false,
+  usePublicEndpoint = false,
 }: FetchPlacesPhotoButtonProps) {
   const [showPreview, setShowPreview] = useState(false);
   const [previewUrls, setPreviewUrls] = useState<string[]>([]);
   const [selectedPhotoUrl, setSelectedPhotoUrl] = useState<string | null>(null);
   const { toast } = useToast();
-  const { fetchPhotoAsync, isLoading, reset } = useGooglePlacesPhoto();
+  const { fetchPhotoAsync, isLoading, reset } = useGooglePlacesPhoto({ usePublicEndpoint });
 
   const handleFetchPhoto = async () => {
     if (!businessName || !address) {

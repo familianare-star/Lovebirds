@@ -11,11 +11,21 @@ interface FetchPhotoResponse {
   photoUrls: string[];
 }
 
-export function useGooglePlacesPhoto() {
+interface UseGooglePlacesPhotoOptions {
+  usePublicEndpoint?: boolean;
+}
+
+export function useGooglePlacesPhoto(options: UseGooglePlacesPhotoOptions = {}) {
+  const { usePublicEndpoint = false } = options;
+  
+  const endpoint = usePublicEndpoint 
+    ? "/api/fetch-business-photo"  // Public endpoint for unauthenticated users
+    : "/api/admin/fetch-business-photo";  // Admin endpoint for authenticated admins
+
   const mutation = useMutation({
     mutationFn: async ({ businessName, address }: FetchPhotoParams): Promise<FetchPhotoResponse> => {
       // apiRequest returns a Response object that needs to be parsed
-      const response = await apiRequest("POST", "/api/admin/fetch-business-photo", {
+      const response = await apiRequest("POST", endpoint, {
         businessName,
         address,
       });
