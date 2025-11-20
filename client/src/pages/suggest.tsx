@@ -182,15 +182,14 @@ export default function Suggest() {
                       <FormLabel>Website</FormLabel>
                       <FormControl>
                         <Input
-                          type="url"
-                          placeholder="https://www.example.com"
+                          placeholder="example.com or www.example.com"
                           {...field}
                           value={field.value || ""}
                           data-testid="input-suggestion-website"
                         />
                       </FormControl>
                       <FormDescription>
-                        Business website or social media page (optional)
+                        Website, social media link, or any web address (optional)
                       </FormDescription>
                       <FormMessage />
                     </FormItem>
