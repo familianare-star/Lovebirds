@@ -10,6 +10,7 @@ import {
   varchar,
   boolean,
   doublePrecision,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
@@ -1584,7 +1585,11 @@ export const ingestionJobs = pgTable("ingestion_jobs", {
   completedAt: timestamp("completed_at", { mode: 'string' }),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
-});
+}, (table) => [
+  index("idx_ingestion_jobs_status").on(table.status),
+  index("idx_ingestion_jobs_category").on(table.categoryId),
+  uniqueIndex("idx_ingestion_jobs_city_category_unique").on(table.cityName, table.cityState, table.categoryId),
+]);
 
 export const insertIngestionJobSchema = createInsertSchema(ingestionJobs).omit({
   id: true,
@@ -1615,7 +1620,11 @@ export const ingestionResults = pgTable("ingestion_results", {
   activityId: varchar("activity_id").references(() => activities.id, { onDelete: 'set null' }), // If converted to activity
   skipReason: text("skip_reason"), // Why this was skipped (duplicate, missing data, etc.)
   createdAt: timestamp("created_at").defaultNow(),
-});
+}, (table) => [
+  index("idx_ingestion_results_job").on(table.jobId),
+  index("idx_ingestion_results_place_id").on(table.placeId),
+  index("idx_ingestion_results_status").on(table.status),
+]);
 
 export const insertIngestionResultSchema = createInsertSchema(ingestionResults).omit({
   id: true,

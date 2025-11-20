@@ -5815,6 +5815,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Create indexes
       await db.execute(sql`CREATE INDEX IF NOT EXISTS idx_ingestion_jobs_status ON ingestion_jobs(status)`);
       await db.execute(sql`CREATE INDEX IF NOT EXISTS idx_ingestion_jobs_category ON ingestion_jobs(category_id)`);
+      await db.execute(sql`CREATE UNIQUE INDEX IF NOT EXISTS idx_ingestion_jobs_city_category_unique ON ingestion_jobs(city_name, city_state, category_id)`);
       await db.execute(sql`CREATE INDEX IF NOT EXISTS idx_ingestion_results_job ON ingestion_results(job_id)`);
       await db.execute(sql`CREATE INDEX IF NOT EXISTS idx_ingestion_results_place_id ON ingestion_results(place_id)`);
       await db.execute(sql`CREATE INDEX IF NOT EXISTS idx_ingestion_results_status ON ingestion_results(status)`);

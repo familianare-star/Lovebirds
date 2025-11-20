@@ -44,7 +44,7 @@ interface TextSearchOptions {
 
 // Rate limiting configuration
 const RATE_LIMIT = {
-  requestsPerSecond: 10, // Google Places allows more, but we'll be conservative
+  requestsPerSecond: 2, // Conservative rate limit to avoid 429 errors
   retryAttempts: 3,
   retryDelayMs: 1000,
 };

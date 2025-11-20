@@ -50,6 +50,7 @@ CREATE TABLE IF NOT EXISTS ingestion_results (
 -- Create indexes for better performance
 CREATE INDEX IF NOT EXISTS idx_ingestion_jobs_status ON ingestion_jobs(status);
 CREATE INDEX IF NOT EXISTS idx_ingestion_jobs_category ON ingestion_jobs(category_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_ingestion_jobs_city_category_unique ON ingestion_jobs(city_name, city_state, category_id);
 CREATE INDEX IF NOT EXISTS idx_ingestion_results_job ON ingestion_results(job_id);
 CREATE INDEX IF NOT EXISTS idx_ingestion_results_place_id ON ingestion_results(place_id);
 CREATE INDEX IF NOT EXISTS idx_ingestion_results_status ON ingestion_results(status);
