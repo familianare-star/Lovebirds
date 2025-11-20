@@ -1638,3 +1638,34 @@ export type IngestionJobWithCategory = IngestionJob & {
   category: Category;
   resultsCount?: number;
 };
+
+// Activity Reports - for reporting expired, abuse, or other issues
+export const activityReports = pgTable("activity_reports", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  activityId: varchar("activity_id").notNull().references(() => activities.id, { onDelete: 'cascade' }),
+  reportType: varchar("report_type", { length: 50 }).notNull(), // 'expired', 'abuse', 'incorrect_info', 'other'
+  description: text("description"),
+  status: varchar("status", { length: 20 }).default('pending').notNull(), // pending, reviewed, resolved
+  createdAt: timestamp("created_at").defaultNow(),
+}, (table) => [
+  index("idx_activity_reports_activity").on(table.activityId),
+  index("idx_activity_reports_status").on(table.status),
+]);
+
+export const insertActivityReportSchema = createInsertSchema(activityReports).omit({
+  id: true,
+  status: true,
+  createdAt: true,
+}).extend({
+  reportType: z.enum(['expired', 'abuse', 'incorrect_info', 'other']),
+  description: z.string().max(1000).optional(),
+});
+
+export type InsertActivityReport = z.infer<typeof insertActivityReportSchema>;
+export type ActivityReport = typeof activityReports.$inferSelect;
+
+export type ActivityReportWithActivity = ActivityReport & {
+  activity: ActivityWithCategory;
+  user: Pick<User, 'id' | 'firstName' | 'lastName' | 'email'>;
+};

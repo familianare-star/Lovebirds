@@ -1,10 +1,11 @@
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Heart, MapPin, Star, ExternalLink } from "lucide-react";
+import { Heart, MapPin, Star, ExternalLink, Flag } from "lucide-react";
 import type { ActivityWithCategory } from "@shared/schema";
 import { useState } from "react";
 import { formatDistance } from "@/lib/formatDistance";
+import { ReportActivityDialog } from "@/components/report-activity-dialog";
 
 interface ActivityCardProps {
   activity: ActivityWithCategory & { distance?: number | null };
@@ -15,6 +16,7 @@ interface ActivityCardProps {
 
 export function ActivityCard({ activity, isFavorited = false, onFavoriteToggle, onCardClick }: ActivityCardProps) {
   const [imageError, setImageError] = useState(false);
+  const [reportDialogOpen, setReportDialogOpen] = useState(false);
   
   const handleFavoriteClick = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -117,7 +119,27 @@ export function ActivityCard({ activity, isFavorited = false, onFavoriteToggle, 
             </span>
           </a>
         )}
+        
+        <Button
+          size="sm"
+          variant="ghost"
+          className="text-xs text-muted-foreground hover:text-foreground mt-3"
+          onClick={(e) => {
+            e.stopPropagation();
+            setReportDialogOpen(true);
+          }}
+          data-testid={`button-report-${activity.id}`}
+        >
+          <Flag className="w-3 h-3 mr-1" />
+          Report
+        </Button>
       </div>
+
+      <ReportActivityDialog 
+        activity={activity}
+        open={reportDialogOpen}
+        onOpenChange={setReportDialogOpen}
+      />
     </Card>
   );
 }
