@@ -47,22 +47,9 @@ export function ReportActivityDialog({ activity, open, onOpenChange }: ReportAct
     },
   });
 
-  const handleContentClick = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    e.preventDefault();
-  };
-
-  const handlePointerDown = (e: React.PointerEvent) => {
-    e.stopPropagation();
-  };
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent 
-        className="sm:max-w-[425px]" 
-        onClick={handleContentClick}
-        onPointerDown={handlePointerDown}
-      >
+      <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle>Report Activity</DialogTitle>
           <DialogDescription>
@@ -70,23 +57,18 @@ export function ReportActivityDialog({ activity, open, onOpenChange }: ReportAct
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4" onClick={handleContentClick} onPointerDown={handlePointerDown}>
+        <div className="space-y-4">
           <div className="space-y-2">
             <Label>Activity: {activity.title}</Label>
           </div>
 
-          <div className="space-y-2" onClick={handleContentClick} onPointerDown={handlePointerDown}>
+          <div className="space-y-2">
             <Label htmlFor="reportType">Report Type *</Label>
             <Select value={reportType} onValueChange={setReportType}>
-              <SelectTrigger 
-                id="reportType" 
-                data-testid="select-report-type" 
-                onClick={handleContentClick}
-                onPointerDown={handlePointerDown}
-              >
+              <SelectTrigger id="reportType" data-testid="select-report-type">
                 <SelectValue placeholder="Select a reason" />
               </SelectTrigger>
-              <SelectContent onClick={handleContentClick} onPointerDown={handlePointerDown}>
+              <SelectContent>
                 <SelectItem value="expired">Activity is no longer available</SelectItem>
                 <SelectItem value="abuse">Inappropriate content or abuse</SelectItem>
                 <SelectItem value="incorrect_info">Incorrect information</SelectItem>
