@@ -63,6 +63,15 @@ The frontend utilizes React with TypeScript, Vite, and `shadcn/ui` components bu
   - **Array Guard**: Added `Array.isArray()` validation to prevent crashes when invalid data received, displaying helpful error UI instead
   - **Removed Auto-Redirects**: Removed 26 automatic `window.location.href` redirects from mutation error handlers that were causing navigation to blank screens on 401 errors
   - **Result**: Drawer now properly displays activities or shows clear error messages with recovery options instead of crashing to blank screen
+- **Database Migration & Schema Fix** (Nov 20, 2024):
+  - **Problem Identified**: Startup migrations in `server/migrations/startup.ts` ran in dev but NOT in production deployments, causing Google Places photo URLs to fail with "column 'image_url' is of type character varying but expression is of type text" error
+  - **Root Cause**: Production deployment containers skip startup migration hooks - they only run locally in dev
+  - **Code Cleanup**: Removed non-functional `server/migrations/startup.ts` and `runStartupMigrations()` calls from `server/index.ts` to prevent confusion
+  - **Production Solution**: Created admin-accessible database diagnostic UI and HTTP endpoints for schema fixes:
+    - `GET /api/admin/database/schema-check` - Checks current schema status
+    - `POST /api/admin/database/fix-image-url-column` - Fixes schema via UI button click (handles both missing columns and type mismatches)
+  - **Database Diagnostic Component**: Added `DatabaseDiagnostic.tsx` component to admin dashboard showing schema status and one-click fix button
+  - **Result**: Database schema fixes now work reliably in production via admin UI, without relying on deployment-time migrations
 
 ## External Dependencies
 

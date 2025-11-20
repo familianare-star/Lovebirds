@@ -5479,7 +5479,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       console.log('[DB FIX] Starting image_url column migration...');
       
-      // First check if it needs fixing
+      // First check if the column exists and its type
       const checkResult = await db.execute(sql`
         SELECT data_type 
         FROM information_schema.columns 
@@ -5498,7 +5498,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
       
-      // Execute the migration
+      // If column doesn't exist, add it
+      if (!currentType) {
+        console.log('[DB FIX] Column does not exist, adding it...');
+        await db.execute(sql`
+          ALTER TABLE prospect_businesses 
+          ADD COLUMN IF NOT EXISTS image_url TEXT
+        `);
+        console.log('[DB FIX] ✅ Successfully added image_url column as TEXT');
+        
+        return res.json({ 
+          success: true, 
+          message: 'Successfully added image_url column as TEXT type',
+          alreadyFixed: false
+        });
+      }
+      
+      // If column exists but wrong type, alter it
+      console.log('[DB FIX] Altering column from', currentType, 'to TEXT...');
       await db.execute(sql`
         ALTER TABLE prospect_businesses 
         ALTER COLUMN image_url TYPE TEXT
