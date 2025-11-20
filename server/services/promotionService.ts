@@ -10,6 +10,14 @@ interface PromotionStats {
 
 export class PromotionService {
   /**
+   * Truncate a string to a maximum length, ensuring it doesn't exceed database field limits
+   */
+  private truncate(value: string | null | undefined, maxLength: number): string | undefined {
+    if (!value) return undefined;
+    return value.length > maxLength ? value.substring(0, maxLength) : value;
+  }
+
+  /**
    * Parse city and state from formatted address
    * Example: "123 Main St, San Francisco, CA 94102, USA" → { city: "San Francisco", state: "CA" }
    */
@@ -81,19 +89,29 @@ export class PromotionService {
       // Parse city/state from address
       const { city, state } = this.parseCityState(result.formattedAddress);
 
+      // Prepare truncated fields to fit database schema limits
+      const title = this.truncate(result.placeName, 200); // varchar(200)
+      const location = this.truncate(result.formattedAddress || `${city}, ${state}`, 200); // varchar(200)
+      const website = this.truncate(result.websiteUrl, 500); // varchar(500)
+      const imageUrl = this.truncate(result.photoUrls?.[0], 500); // varchar(500)
+      const truncatedCity = this.truncate(city, 100); // varchar(100)
+      
+      // Truncate photo URLs in array to 500 chars each
+      const imageUrls = result.photoUrls?.map(url => this.truncate(url, 500)).filter((url): url is string => !!url) || [];
+
       // Create activity
       const activity = await storage.createActivity({
-        title: result.placeName,
+        title: title || 'Untitled', // Fallback for truncated empty strings
         description: this.generateDescription(result, category.name),
         categoryId: job.categoryId,
-        location: result.formattedAddress || `${city}, ${state}`,
-        city: city,
+        location: location || 'Location unknown',
+        city: truncatedCity || undefined,
         state: state,
         latitude: result.latitude,
         longitude: result.longitude,
-        website: result.websiteUrl || undefined,
-        imageUrl: result.photoUrls?.[0] || undefined,
-        imageUrls: result.photoUrls || [],
+        website: website,
+        imageUrl: imageUrl,
+        imageUrls: imageUrls,
         featured: false,
         isPaid: false,
         status: 'approved',
