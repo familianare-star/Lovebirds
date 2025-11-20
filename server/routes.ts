@@ -1108,8 +1108,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/admin/activities', isAuthenticated, isAdmin, async (req, res) => {
     try {
+      console.log('[CREATE ACTIVITY] Raw request body:', JSON.stringify(req.body, null, 2));
+      console.log('[CREATE ACTIVITY] imageUrls from body:', req.body.imageUrls);
+      console.log('[CREATE ACTIVITY] imageUrls type:', typeof req.body.imageUrls, 'isArray:', Array.isArray(req.body.imageUrls));
+      
       const data = insertActivitySchema.parse(req.body);
+      console.log('[CREATE ACTIVITY] After parsing:', JSON.stringify(data, null, 2));
+      console.log('[CREATE ACTIVITY] Parsed imageUrls:', data.imageUrls);
+      
       const activity = await storage.createActivity(data);
+      console.log('[CREATE ACTIVITY] Created activity:', JSON.stringify(activity, null, 2));
       res.status(201).json(activity);
     } catch (error) {
       console.error("Error creating activity:", error);
@@ -1122,11 +1130,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.patch('/api/admin/activities/:id', isAuthenticated, isAdmin, async (req, res) => {
     try {
+      console.log('[UPDATE ACTIVITY] Activity ID:', req.params.id);
+      console.log('[UPDATE ACTIVITY] Raw request body:', JSON.stringify(req.body, null, 2));
+      console.log('[UPDATE ACTIVITY] imageUrls from body:', req.body.imageUrls);
+      console.log('[UPDATE ACTIVITY] imageUrls type:', typeof req.body.imageUrls, 'isArray:', Array.isArray(req.body.imageUrls));
+      
       const data = insertActivitySchema.parse(req.body);
+      console.log('[UPDATE ACTIVITY] After parsing:', JSON.stringify(data, null, 2));
+      console.log('[UPDATE ACTIVITY] Parsed imageUrls:', data.imageUrls);
+      
       const activity = await storage.updateActivity(req.params.id, data);
       if (!activity) {
         return res.status(404).json({ message: "Activity not found" });
       }
+      console.log('[UPDATE ACTIVITY] Updated activity:', JSON.stringify(activity, null, 2));
       res.json(activity);
     } catch (error) {
       console.error("Error updating activity:", error);
