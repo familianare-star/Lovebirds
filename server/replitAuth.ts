@@ -30,8 +30,9 @@ export function getSession() {
   });
   
   // Get cookie domain for production custom domain
+  // ONLY set cookie domain in production to avoid playwright/testing issues in dev
   let cookieDomain: string | undefined = undefined;
-  if (process.env.PUBLIC_BASE_URL) {
+  if (process.env.NODE_ENV === 'production' && process.env.PUBLIC_BASE_URL) {
     try {
       const url = new URL(process.env.PUBLIC_BASE_URL);
       cookieDomain = url.hostname; // e.g., "lovebirds.agency"
