@@ -26,6 +26,14 @@ interface WorkerStatus {
   };
 }
 
+interface PromotionStats {
+  totalResults: number;
+  pending: number;
+  imported: number;
+  skipped: number;
+  duplicate: number;
+}
+
 export function IngestionManager() {
   const { toast } = useToast();
   const [maxJobs, setMaxJobs] = useState<number>(5);
@@ -40,6 +48,12 @@ export function IngestionManager() {
   const { data: workerStatus, isLoading: workerLoading } = useQuery<WorkerStatus>({
     queryKey: ['/api/admin/ingestion/worker-status'],
     refetchInterval: 2000, // Refresh every 2 seconds
+  });
+
+  // Fetch promotion stats
+  const { data: promotionStats } = useQuery<PromotionStats>({
+    queryKey: ['/api/admin/promotion/stats'],
+    refetchInterval: 5000, // Refresh every 5 seconds
   });
 
   // Create tables mutation
@@ -146,6 +160,62 @@ export function IngestionManager() {
       queryClient.invalidateQueries({ queryKey: ['/api/admin/ingestion/worker-status'] });
       queryClient.refetchQueries({ queryKey: ['/api/admin/ingestion/stats'] });
       queryClient.refetchQueries({ queryKey: ['/api/admin/ingestion/worker-status'] });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: 'Error',
+        description: error.message,
+        variant: 'destructive',
+      });
+    },
+  });
+
+  // Promote all pending results mutation
+  const promoteAllMutation = useMutation({
+    mutationFn: async () => {
+      const response = await fetch('/api/admin/promotion/promote-all', {
+        method: 'POST',
+        credentials: 'include',
+      });
+      if (!response.ok) throw new Error('Failed to start promotion');
+      return await response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: 'Promotion Started',
+        description: 'Converting ingestion results to live activities in background',
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/promotion/stats'] });
+      queryClient.refetchQueries({ queryKey: ['/api/admin/promotion/stats'] });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: 'Error',
+        description: error.message,
+        variant: 'destructive',
+      });
+    },
+  });
+
+  // Promote batch mutation
+  const promoteBatchMutation = useMutation({
+    mutationFn: async (limit: number) => {
+      const response = await fetch('/api/admin/promotion/promote-batch', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ limit }),
+      });
+      if (!response.ok) throw new Error('Failed to promote batch');
+      return await response.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: 'Batch Promoted',
+        description: `Imported ${data.stats.imported} activities, skipped ${data.stats.skipped}`,
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/admin/promotion/stats'] });
+      queryClient.refetchQueries({ queryKey: ['/api/admin/promotion/stats'] });
     },
     onError: (error: Error) => {
       toast({
@@ -349,6 +419,74 @@ export function IngestionManager() {
           </Alert>
         </CardContent>
       </Card>
+
+      {/* Promotion Section */}
+      {promotionStats && (
+        <Card data-testid="card-promotion">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <CheckCircle2 className="w-5 h-5 text-green-600" />
+              Promotion to Live Activities
+            </CardTitle>
+            <CardDescription>
+              Convert collected Google Places data into live activities on your site
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+              <div className="space-y-1">
+                <div className="text-2xl font-bold" data-testid="promotion-stat-total">{promotionStats.totalResults}</div>
+                <div className="text-xs text-muted-foreground">Total Places</div>
+              </div>
+              <div className="space-y-1">
+                <div className="text-2xl font-bold text-blue-600" data-testid="promotion-stat-pending">{promotionStats.pending}</div>
+                <div className="text-xs text-muted-foreground">Pending</div>
+              </div>
+              <div className="space-y-1">
+                <div className="text-2xl font-bold text-green-600" data-testid="promotion-stat-imported">{promotionStats.imported}</div>
+                <div className="text-xs text-muted-foreground">Imported</div>
+              </div>
+              <div className="space-y-1">
+                <div className="text-2xl font-bold text-yellow-600" data-testid="promotion-stat-skipped">{promotionStats.skipped}</div>
+                <div className="text-xs text-muted-foreground">Skipped</div>
+              </div>
+              <div className="space-y-1">
+                <div className="text-2xl font-bold text-gray-600" data-testid="promotion-stat-duplicate">{promotionStats.duplicate}</div>
+                <div className="text-xs text-muted-foreground">Duplicates</div>
+              </div>
+            </div>
+
+            <div className="flex gap-2">
+              <Button
+                onClick={() => promoteAllMutation.mutate()}
+                disabled={promoteAllMutation.isPending || !promotionStats.pending}
+                variant="default"
+                data-testid="button-promote-all"
+              >
+                <CheckCircle2 className="w-4 h-4 mr-2" />
+                {promoteAllMutation.isPending ? 'Promoting...' : `Promote All (${promotionStats.pending})`}
+              </Button>
+              {promotionStats.pending > 0 && (
+                <Button
+                  onClick={() => promoteBatchMutation.mutate(50)}
+                  disabled={promoteBatchMutation.isPending}
+                  variant="outline"
+                  data-testid="button-promote-batch"
+                >
+                  Promote Batch (50)
+                </Button>
+              )}
+            </div>
+
+            <Alert>
+              <AlertDescription className="text-sm">
+                Promotion converts Google Places data to live activities: {promotionStats.imported} already live, {promotionStats.pending} ready to import.
+                Activities will appear immediately on your public site.
+              </AlertDescription>
+            </Alert>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }
