@@ -7,10 +7,10 @@ import { z } from "zod";
 
 export const activitiesRouter = Router();
 
-// Get all activities with optional filtering
+// Get all activities with optional filtering and pagination
 activitiesRouter.get('/', async (req, res) => {
   try {
-    const { categoryId, search, priceRange, timeOfDay, duration, userLat, userLon, location, radius } = req.query;
+    const { categoryId, search, priceRange, timeOfDay, duration, userLat, userLon, location, radius, limit, offset } = req.query;
     
     const filters = {
       categoryId: categoryId as string | undefined,
@@ -22,10 +22,12 @@ activitiesRouter.get('/', async (req, res) => {
       userLon: userLon ? parseFloat(userLon as string) : undefined,
       location: location as string | undefined,
       radius: radius ? parseFloat(radius as string) : undefined,
+      limit: limit ? parseInt(limit as string) : undefined,
+      offset: offset ? parseInt(offset as string) : undefined,
     };
 
-    const activities = await activityService.getActivities(filters);
-    res.json(activities);
+    const result = await activityService.getActivities(filters);
+    res.json(result);
   } catch (error) {
     console.error("Error fetching activities:", error);
     res.status(500).json({ message: "Failed to fetch activities" });

@@ -106,9 +106,12 @@ export default function Home() {
   const queryString = queryParams.toString();
   const apiPath = queryString ? `/api/activities?${queryString}` : '/api/activities';
   
-  const { data: activities = [], isLoading: activitiesLoading } = useQuery<ActivityWithDistance[]>({
+  const { data: activitiesResponse, isLoading: activitiesLoading } = useQuery<{activities: ActivityWithDistance[], total: number}>({
     queryKey: [apiPath],
   });
+  
+  const activities = activitiesResponse?.activities || [];
+  const totalActivities = activitiesResponse?.total || 0;
 
   // Fetch user favorites
   const { data: favorites = [] } = useQuery<Favorite[]>({

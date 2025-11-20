@@ -13,13 +13,19 @@ export interface ActivityFilters {
   userLon?: number;
   location?: string;
   radius?: number;
+  limit?: number;
+  offset?: number;
 }
 
 export class ActivityService {
   /**
    * Get activities with optional filtering and location-based sorting
+   * Returns both activities and total count for pagination
    */
-  async getActivities(filters: ActivityFilters): Promise<(ActivityWithCategory & { distance?: number | null })[]> {
+  async getActivities(filters: ActivityFilters): Promise<{
+    activities: (ActivityWithCategory & { distance?: number | null })[];
+    total: number;
+  }> {
     let activities = await storage.getActivities();
 
     // Filter by category
@@ -126,7 +132,18 @@ export class ActivityService {
       });
     }
 
-    return activitiesWithDistance;
+    // Get total count before pagination
+    const total = activitiesWithDistance.length;
+
+    // Apply pagination
+    const limit = filters.limit || 24; // Default to 24 activities per page (3x8 grid)
+    const offset = filters.offset || 0;
+    const paginatedActivities = activitiesWithDistance.slice(offset, offset + limit);
+
+    return {
+      activities: paginatedActivities,
+      total,
+    };
   }
 
   /**
