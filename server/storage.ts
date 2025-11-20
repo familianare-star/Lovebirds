@@ -411,11 +411,15 @@ export interface IStorage {
 
   // Ingestion operations
   createIngestionJob(job: InsertIngestionJob): Promise<IngestionJob>;
+  getIngestionJob(id: string): Promise<IngestionJob | undefined>;
   getIngestionJobsByStatus(status: string): Promise<IngestionJob[]>;
   getIngestionJobStats(): Promise<{ total: number; pending: number; processing: number; completed: number; failed: number }>;
   updateIngestionJob(id: string, updates: Partial<InsertIngestionJob>): Promise<IngestionJob | undefined>;
   createIngestionResult(result: InsertIngestionResult): Promise<IngestionResult>;
   getIngestionResultsByJobId(jobId: string): Promise<IngestionResult[]>;
+  getIngestionResultsByStatus(status: string, limit?: number): Promise<IngestionResult[]>;
+  updateIngestionResult(id: string, updates: Partial<InsertIngestionResult>): Promise<IngestionResult | undefined>;
+  countIngestionResultsByStatus(status: string | null): Promise<number>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -2744,6 +2748,55 @@ export class DatabaseStorage implements IStorage {
       .from(ingestionResults)
       .where(eq(ingestionResults.jobId, jobId))
       .orderBy(ingestionResults.createdAt);
+  }
+
+  async getIngestionJob(id: string): Promise<IngestionJob | undefined> {
+    const [job] = await db
+      .select()
+      .from(ingestionJobs)
+      .where(eq(ingestionJobs.id, id))
+      .limit(1);
+    return job;
+  }
+
+  async getIngestionResultsByStatus(status: string, limit?: number): Promise<IngestionResult[]> {
+    const query = db
+      .select()
+      .from(ingestionResults)
+      .where(eq(ingestionResults.status, status))
+      .orderBy(ingestionResults.createdAt);
+    
+    if (limit) {
+      return await query.limit(limit);
+    }
+    
+    return await query;
+  }
+
+  async updateIngestionResult(id: string, updates: Partial<InsertIngestionResult>): Promise<IngestionResult | undefined> {
+    const [result] = await db
+      .update(ingestionResults)
+      .set(updates)
+      .where(eq(ingestionResults.id, id))
+      .returning();
+    return result;
+  }
+
+  async countIngestionResultsByStatus(status: string | null): Promise<number> {
+    if (status === null) {
+      // Count all results
+      const [result] = await db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(ingestionResults);
+      return Number(result.count);
+    }
+    
+    // Count by specific status
+    const [result] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(ingestionResults)
+      .where(eq(ingestionResults.status, status));
+    return Number(result.count);
   }
 }
 

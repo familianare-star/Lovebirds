@@ -1,0 +1,200 @@
+import { storage } from '../storage';
+import type { IngestionResult, IngestionJob } from '@shared/schema';
+
+interface PromotionStats {
+  processed: number;
+  imported: number;
+  skipped: number;
+  errors: number;
+}
+
+export class PromotionService {
+  /**
+   * Parse city and state from formatted address
+   * Example: "123 Main St, San Francisco, CA 94102, USA" → { city: "San Francisco", state: "CA" }
+   */
+  private parseCityState(formattedAddress: string | null): { city: string | null; state: string | null } {
+    if (!formattedAddress) return { city: null, state: null };
+
+    const parts = formattedAddress.split(',').map(p => p.trim());
+    
+    // Typically: [street], [city], [state zip], [country]
+    if (parts.length >= 3) {
+      const city = parts[parts.length - 3];
+      const stateZip = parts[parts.length - 2];
+      const stateMatch = stateZip.match(/^([A-Z]{2})/); // Extract 2-letter state code
+      
+      return {
+        city: city || null,
+        state: stateMatch ? stateMatch[1] : null,
+      };
+    }
+    
+    return { city: null, state: null };
+  }
+
+  /**
+   * Generate a description from place data
+   */
+  private generateDescription(result: IngestionResult, categoryName: string): string {
+    if (result.editorialSummary) {
+      return result.editorialSummary;
+    }
+
+    // Fallback: generate basic description
+    const parts: string[] = [];
+    
+    parts.push(`Discover ${result.placeName}, a ${categoryName.toLowerCase()} experience in ${result.formattedAddress || 'your area'}.`);
+    
+    if (result.rating && result.userRatingCount) {
+      parts.push(`Rated ${result.rating}/5 by ${result.userRatingCount} visitors.`);
+    }
+    
+    return parts.join(' ');
+  }
+
+  /**
+   * Promote a single ingestion result to an activity
+   */
+  async promoteResult(result: IngestionResult, job: IngestionJob): Promise<{ success: boolean; reason?: string }> {
+    try {
+      // Skip if already imported
+      if (result.status === 'imported') {
+        return { success: false, reason: 'already_imported' };
+      }
+
+      // Validate required fields
+      if (!result.placeName || !result.latitude || !result.longitude) {
+        await storage.updateIngestionResult(result.id, {
+          status: 'skipped',
+          skipReason: 'Missing required fields (name, latitude, or longitude)',
+        });
+        return { success: false, reason: 'missing_required_fields' };
+      }
+
+      // Get category for description generation
+      const category = await storage.getCategory(job.categoryId);
+      if (!category) {
+        return { success: false, reason: 'category_not_found' };
+      }
+
+      // Parse city/state from address
+      const { city, state } = this.parseCityState(result.formattedAddress);
+
+      // Create activity
+      const activity = await storage.createActivity({
+        title: result.placeName,
+        description: this.generateDescription(result, category.name),
+        categoryId: job.categoryId,
+        location: result.formattedAddress || `${city}, ${state}`,
+        city: city,
+        state: state,
+        latitude: result.latitude,
+        longitude: result.longitude,
+        website: result.websiteUrl || undefined,
+        imageUrl: result.photoUrls?.[0] || undefined,
+        imageUrls: result.photoUrls || [],
+        featured: false,
+        isPaid: false,
+        status: 'approved',
+        publishedAt: new Date().toISOString(),
+      });
+
+      // Update ingestion result
+      await storage.updateIngestionResult(result.id, {
+        status: 'imported',
+        activityId: activity.id,
+      });
+
+      console.log(`[PROMOTION] ✅ Promoted: ${result.placeName} → Activity ${activity.id}`);
+      return { success: true };
+
+    } catch (error) {
+      console.error(`[PROMOTION] ❌ Error promoting result ${result.id}:`, error);
+      await storage.updateIngestionResult(result.id, {
+        status: 'skipped',
+        skipReason: `Error: ${error instanceof Error ? error.message : String(error)}`,
+      });
+      return { success: false, reason: 'error' };
+    }
+  }
+
+  /**
+   * Promote all pending ingestion results to activities
+   */
+  async promoteAllPending(limit?: number): Promise<PromotionStats> {
+    const stats: PromotionStats = {
+      processed: 0,
+      imported: 0,
+      skipped: 0,
+      errors: 0,
+    };
+
+    try {
+      console.log('[PROMOTION] Starting bulk promotion...');
+      
+      // Get pending results
+      const pendingResults = await storage.getIngestionResultsByStatus('pending', limit);
+      console.log(`[PROMOTION] Found ${pendingResults.length} pending results to process`);
+
+      // Process each result
+      for (const result of pendingResults) {
+        stats.processed++;
+
+        // Get the job to access category info
+        const job = await storage.getIngestionJob(result.jobId);
+        if (!job) {
+          stats.errors++;
+          console.error(`[PROMOTION] Job not found for result ${result.id}`);
+          continue;
+        }
+
+        const outcome = await this.promoteResult(result, job);
+        
+        if (outcome.success) {
+          stats.imported++;
+        } else if (outcome.reason === 'already_imported') {
+          // Don't count as skipped
+        } else {
+          stats.skipped++;
+        }
+      }
+
+      console.log('[PROMOTION] ✅ Promotion complete:', stats);
+      return stats;
+
+    } catch (error) {
+      console.error('[PROMOTION] ❌ Bulk promotion failed:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Get promotion statistics
+   */
+  async getPromotionStats(): Promise<{
+    totalResults: number;
+    pending: number;
+    imported: number;
+    skipped: number;
+    duplicate: number;
+  }> {
+    const [total, pending, imported, skipped, duplicate] = await Promise.all([
+      storage.countIngestionResultsByStatus(null), // All results
+      storage.countIngestionResultsByStatus('pending'),
+      storage.countIngestionResultsByStatus('imported'),
+      storage.countIngestionResultsByStatus('skipped'),
+      storage.countIngestionResultsByStatus('duplicate'),
+    ]);
+
+    return {
+      totalResults: total,
+      pending,
+      imported,
+      skipped,
+      duplicate,
+    };
+  }
+}
+
+export const promotionService = new PromotionService();
