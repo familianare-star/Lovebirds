@@ -4332,14 +4332,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(400).json({ error: "Invalid or expired verification token" });
       }
 
+      if (!prospect.claimedByUserId) {
+        return res.status(400).json({ error: "No user associated with this claim" });
+      }
+
+      // Convert prospect to partner: create business entity, link activities
+      console.log(`[CLAIM] Converting prospect ${prospect.id} to partner for user ${prospect.claimedByUserId}`);
+      const conversion = await storage.convertProspectToPartner(prospect.id, prospect.claimedByUserId);
+      console.log(`[CLAIM] ✅ Created business entity ${conversion.businessEntity.id}, updated ${conversion.updatedActivities} activities`);
+
       // Add audit note
-      const note = `${prospect.notes || ''}\n\n[${new Date().toISOString()}] Business claimed by user ${prospect.claimedByUserId}. Auto-converted to partner.`;
+      const note = `${prospect.notes || ''}\n\n[${new Date().toISOString()}] Business claimed and verified by user ${prospect.claimedByUserId}.\nBusiness Entity ID: ${conversion.businessEntity.id}\nActivities Converted: ${conversion.updatedActivities}`;
       await storage.updateProspectBusiness(prospect.id, { notes: note });
 
       res.json({ 
         success: true, 
         prospectId: prospect.id,
-        message: "Claim verified! Redirecting to partner onboarding..." 
+        businessEntityId: conversion.businessEntity.id,
+        activitiesConverted: conversion.updatedActivities,
+        message: "Claim verified! Redirecting to partner dashboard..." 
       });
     } catch (error) {
       console.error("Error verifying claim:", error);

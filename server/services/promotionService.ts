@@ -62,7 +62,7 @@ export class PromotionService {
   }
 
   /**
-   * Promote a single ingestion result to an activity
+   * Promote a single ingestion result to an activity AND create a prospect business
    */
   async promoteResult(result: IngestionResult, job: IngestionJob | null): Promise<{ success: boolean; reason?: string }> {
     try {
@@ -112,7 +112,36 @@ export class PromotionService {
       // Truncate photo URLs in array to 500 chars each
       const imageUrls = result.photoUrls?.map(url => this.truncate(url, 500)).filter((url): url is string => !!url) || [];
 
-      // Create activity
+      // PROSPECT CREATION: Check if we should create a prospect business
+      let prospectId: string | undefined = undefined;
+      
+      if (website && result.placeId) {
+        // Check if prospect already exists by website (deduplication)
+        const existingProspect = await storage.getProspectByWebsite(website);
+        
+        if (existingProspect) {
+          // Use existing prospect
+          prospectId = existingProspect.id;
+          console.log(`[PROMOTION] 📎 Using existing prospect: ${existingProspect.businessName}`);
+        } else {
+          // Create new prospect business
+          const googleMapsUrl = `https://www.google.com/maps/place/?q=place_id:${result.placeId}`;
+          const prospect = await storage.createProspectFromIngestion({
+            businessName: title || 'Untitled Business',
+            categoryId: job.categoryId,
+            address: location || null,
+            website: website,
+            imageUrl: imageUrl || null,
+            sourceUrl: googleMapsUrl,
+            notes: `Imported from Google Places (ID: ${result.placeId})\nIngestion Result: ${result.id}`,
+          });
+          
+          prospectId = prospect.id;
+          console.log(`[PROMOTION] 🏢 Created prospect: ${prospect.businessName} (${prospect.id})`);
+        }
+      }
+
+      // Create activity with prospect link (if created)
       const activity = await storage.createActivity({
         title: title || 'Untitled', // Fallback for truncated empty strings
         description: this.generateDescription(result, category.name),
@@ -125,6 +154,7 @@ export class PromotionService {
         website: website,
         imageUrl: imageUrl,
         imageUrls: imageUrls,
+        prospectBusinessId: prospectId, // Link to prospect
         featured: false,
         isPaid: false,
         status: 'approved',
@@ -137,7 +167,7 @@ export class PromotionService {
         activityId: activity.id,
       });
 
-      console.log(`[PROMOTION] ✅ Promoted: ${result.placeName} → Activity ${activity.id}`);
+      console.log(`[PROMOTION] ✅ Promoted: ${result.placeName} → Activity ${activity.id}${prospectId ? ` + Prospect ${prospectId}` : ''}`);
       return { success: true };
 
     } catch (error) {

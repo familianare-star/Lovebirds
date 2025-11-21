@@ -15,6 +15,19 @@ Preferred communication style: Simple, everyday language.
 **Reason**: Architect recommends moving to database-driven configuration for admin independence, but user prefers to wait and see if current approach becomes too complex (similar to the activity reporting issue that required refactoring)
 **Future Action**: If managing cities/searches through code updates becomes burdensome, migrate to database-driven configuration with admin UI
 
+### Prospect Outreach Integration (November 21, 2024)
+**Implementation**: Dual-creation system where Google Places promotion creates BOTH live activities AND prospect businesses
+**Workflow**: 
+1. Google Places ingestion collects business data (name, address, website, photos, etc.)
+2. Promotion to live activities creates:
+   - Activity record (public, searchable immediately)
+   - Prospect business record (for outreach tracking) - IF website exists
+3. Activities display "Claim Your Business" button when linked to unclaimed prospect
+4. Business owners can claim, triggering email verification
+5. Verification converts prospect → partner business entity, updates all linked activities to show "Verified Partner" badge
+**Deduplication**: By website URL (primary key). Places without websites skip prospect creation.
+**Future Enhancement**: Add `placeId varchar(200)` column to `prospect_businesses` for deduplication when websites are missing
+
 ## System Architecture
 
 ### UI/UX Decisions

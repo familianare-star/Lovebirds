@@ -1,11 +1,12 @@
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Heart, MapPin, Star, ExternalLink, Flag } from "lucide-react";
+import { Heart, MapPin, Star, ExternalLink, Flag, CheckCircle2, Award } from "lucide-react";
 import type { ActivityWithCategory } from "@shared/schema";
 import { useState } from "react";
 import { formatDistance } from "@/lib/formatDistance";
 import { ReportActivityDialog } from "@/components/report-activity-dialog";
+import { useLocation } from "wouter";
 
 interface ActivityCardProps {
   activity: ActivityWithCategory & { distance?: number | null };
@@ -17,6 +18,7 @@ interface ActivityCardProps {
 export function ActivityCard({ activity, isFavorited = false, onFavoriteToggle, onCardClick }: ActivityCardProps) {
   const [imageError, setImageError] = useState(false);
   const [reportDialogOpen, setReportDialogOpen] = useState(false);
+  const [, setLocation] = useLocation();
   
   const handleFavoriteClick = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -31,6 +33,16 @@ export function ActivityCard({ activity, isFavorited = false, onFavoriteToggle, 
     }
     onCardClick?.(activity.id);
   };
+
+  const handleClaimClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setLocation(`/claim-business?prospectId=${activity.prospectBusinessId}`);
+  };
+
+  // Determine if this is a claimable business (has prospect, not yet partnered)
+  const isClaimable = activity.prospectBusinessId && !activity.businessEntityId;
+  // Determine if this is a verified partner
+  const isVerified = !!activity.businessEntityId;
 
   return (
     <Card
@@ -124,6 +136,32 @@ export function ActivityCard({ activity, isFavorited = false, onFavoriteToggle, 
               {activity.website.replace(/^https?:\/\//, '').replace(/\/$/, '')}
             </span>
           </a>
+        )}
+
+        {/* Claim Your Business Button */}
+        {isClaimable && (
+          <Button
+            size="sm"
+            variant="outline"
+            className="mt-3 border-primary text-primary hover:bg-primary hover:text-primary-foreground"
+            onClick={handleClaimClick}
+            data-testid={`button-claim-business-${activity.id}`}
+          >
+            <Award className="w-3 h-3 mr-2" />
+            Claim Your Business
+          </Button>
+        )}
+
+        {/* Verified Partner Badge */}
+        {isVerified && (
+          <Badge
+            variant="secondary"
+            className="mt-3 bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-100 border-green-200 dark:border-green-800"
+            data-testid={`badge-verified-${activity.id}`}
+          >
+            <CheckCircle2 className="w-3 h-3 mr-1" />
+            Verified Partner
+          </Badge>
         )}
         
         <Button

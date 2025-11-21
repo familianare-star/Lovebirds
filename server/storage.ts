@@ -277,11 +277,22 @@ export interface IStorage {
   // Prospect Business operations
   getProspectBusinesses(filters?: { categoryId?: string; outreachStatus?: string }): Promise<ProspectBusinessWithCategory[]>;
   getProspectBusiness(id: string): Promise<ProspectBusiness | undefined>;
+  getProspectByWebsite(website: string): Promise<ProspectBusiness | undefined>;
+  createProspectFromIngestion(data: {
+    businessName: string;
+    categoryId: string;
+    address: string | null;
+    website: string | null;
+    imageUrl: string | null;
+    sourceUrl: string;
+    notes: string | null;
+  }): Promise<ProspectBusiness>;
   updateProspectBusiness(id: string, data: Partial<InsertProspectBusiness>): Promise<ProspectBusiness | undefined>;
   getProspectActivities(prospectBusinessId: string): Promise<ActivityWithCategory[]>;
   getClaimableProspects(filters?: { categoryId?: string; search?: string }): Promise<ProspectBusinessWithCategory[]>;
   initiateProspectClaim(prospectId: string, userId: string | null, claimToken: string): Promise<ProspectBusiness | undefined>;
   verifyProspectClaim(token: string): Promise<ProspectBusiness | undefined>;
+  convertProspectToPartner(prospectId: string, userId: string): Promise<{ businessEntity: BusinessEntity; updatedActivities: number }>;
   getProspectByClaimToken(token: string): Promise<ProspectBusiness | undefined>;
   
   // Business Entity operations
@@ -1615,6 +1626,40 @@ export class DatabaseStorage implements IStorage {
     return prospect;
   }
 
+  async getProspectByWebsite(website: string): Promise<ProspectBusiness | undefined> {
+    const [prospect] = await db
+      .select()
+      .from(prospectBusinesses)
+      .where(eq(prospectBusinesses.website, website))
+      .limit(1);
+    return prospect;
+  }
+
+  async createProspectFromIngestion(data: {
+    businessName: string;
+    categoryId: string;
+    address: string | null;
+    website: string | null;
+    imageUrl: string | null;
+    sourceUrl: string;
+    notes: string | null;
+  }): Promise<ProspectBusiness> {
+    const [prospect] = await db
+      .insert(prospectBusinesses)
+      .values({
+        businessName: data.businessName,
+        categoryId: data.categoryId,
+        address: data.address,
+        website: data.website,
+        imageUrl: data.imageUrl,
+        outreachStatus: 'not_contacted',
+        sourceUrl: data.sourceUrl,
+        notes: data.notes,
+      })
+      .returning();
+    return prospect;
+  }
+
   async updateProspectBusiness(id: string, data: Partial<InsertProspectBusiness>): Promise<ProspectBusiness | undefined> {
     const [updated] = await db
       .update(prospectBusinesses)
@@ -1761,6 +1806,79 @@ export class DatabaseStorage implements IStorage {
       .returning();
 
     return result[0];
+  }
+
+  async convertProspectToPartner(prospectId: string, userId: string): Promise<{ businessEntity: BusinessEntity; updatedActivities: number }> {
+    // Execute entire conversion in a transaction for atomicity
+    return await db.transaction(async (tx) => {
+      // Get the prospect
+      const [prospect] = await tx
+        .select()
+        .from(prospectBusinesses)
+        .where(eq(prospectBusinesses.id, prospectId))
+        .limit(1);
+
+      if (!prospect) {
+        throw new Error('Prospect business not found');
+      }
+
+      // Check if business entity already exists for this user
+      const [existingEntity] = await tx
+        .select()
+        .from(businessEntities)
+        .where(eq(businessEntities.userId, userId))
+        .limit(1);
+
+      let businessEntity: BusinessEntity;
+      
+      if (existingEntity) {
+        businessEntity = existingEntity;
+        console.log(`[CONVERT] Using existing business entity: ${businessEntity.id}`);
+      } else {
+        // Create new business entity
+        const [newEntity] = await tx
+          .insert(businessEntities)
+          .values({
+            userId,
+            businessName: prospect.businessName,
+            businessType: 'Other', // Default, can be updated later
+            location: prospect.address || 'Not specified',
+            website: prospect.website || undefined,
+            contactEmail: prospect.contactEmail || undefined,
+            contactPhone: prospect.contactPhone || undefined,
+            isActive: true,
+          })
+          .returning();
+        
+        businessEntity = newEntity;
+        console.log(`[CONVERT] Created business entity: ${businessEntity.id} for user ${userId}`);
+      }
+
+      // Update user to be a business user (within transaction)
+      await tx
+        .update(users)
+        .set({ isBusiness: true })
+        .where(eq(users.id, userId));
+
+      // Bulk update all activities linked to this prospect in one atomic query
+      // Use returning to get accurate count of actually updated rows
+      const updatedActivities = await tx
+        .update(activities)
+        .set({
+          businessEntityId: businessEntity.id,
+          prospectBusinessId: null,
+          updatedAt: new Date(),
+        })
+        .where(eq(activities.prospectBusinessId, prospectId))
+        .returning({ id: activities.id });
+
+      console.log(`[CONVERT] ✅ Converted ${updatedActivities.length} activities from prospect ${prospectId} to partner business ${businessEntity.id}`);
+
+      return {
+        businessEntity,
+        updatedActivities: updatedActivities.length,
+      };
+    });
   }
 
   async getProspectByClaimToken(token: string): Promise<ProspectBusiness | undefined> {
