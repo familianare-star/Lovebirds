@@ -2938,7 +2938,9 @@ export class DatabaseStorage implements IStorage {
       const [result] = await db
         .select({ count: sql<number>`count(*)::int` })
         .from(ingestionResults);
-      return Number(result.count);
+      const count = Number(result.count);
+      console.log(`[COUNT] Total ingestion results: ${count} (type: ${typeof result.count}, raw: ${result.count})`);
+      return count;
     }
     
     // Count by specific status
@@ -2946,7 +2948,9 @@ export class DatabaseStorage implements IStorage {
       .select({ count: sql<number>`count(*)::int` })
       .from(ingestionResults)
       .where(eq(ingestionResults.status, status));
-    return Number(result.count);
+    const count = Number(result.count);
+    console.log(`[COUNT] Status '${status}': ${count} (type: ${typeof result.count}, raw: ${result.count})`);
+    return count;
   }
 
   // Activity Report operations

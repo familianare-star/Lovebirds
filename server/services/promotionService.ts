@@ -264,13 +264,23 @@ export class PromotionService {
       storage.countIngestionResultsByStatus('duplicate'),
     ]);
 
-    return {
+    console.log('[PROMOTION] Stats:', { total, pending, imported, skipped, duplicate });
+    console.log('[PROMOTION] Stats types:', {
+      totalType: typeof total,
+      pendingType: typeof pending,
+      importedType: typeof imported,
+    });
+
+    const stats = {
       totalResults: total,
       pending,
       imported,
       skipped,
       duplicate,
     };
+
+    console.log('[PROMOTION] Returning stats:', JSON.stringify(stats));
+    return stats;
   }
 }
 
