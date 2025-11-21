@@ -64,6 +64,62 @@ export async function registerRoutes(app: Express): Promise<Server> {
     res.json(debugInfo);
   });
 
+  // Admin endpoint to create activity_reports table (for production setup)
+  app.get('/api/admin/setup-reports-table', async (req: any, res) => {
+    try {
+      console.log('[Setup Reports Table] Creating activity_reports table...');
+      
+      // Create the table with raw SQL (safe - uses IF NOT EXISTS)
+      await db.execute(sql`
+        CREATE TABLE IF NOT EXISTS activity_reports (
+          id VARCHAR PRIMARY KEY DEFAULT gen_random_uuid(),
+          user_id VARCHAR,
+          activity_id VARCHAR NOT NULL REFERENCES activities(id) ON DELETE CASCADE,
+          report_type VARCHAR(50) NOT NULL,
+          description TEXT,
+          status VARCHAR(20) DEFAULT 'pending' NOT NULL,
+          created_at TIMESTAMP DEFAULT NOW()
+        )
+      `);
+      
+      console.log('[Setup Reports Table] Table created, adding indexes...');
+      
+      // Create indexes
+      await db.execute(sql`
+        CREATE INDEX IF NOT EXISTS idx_activity_reports_activity ON activity_reports(activity_id)
+      `);
+      
+      await db.execute(sql`
+        CREATE INDEX IF NOT EXISTS idx_activity_reports_status ON activity_reports(status)
+      `);
+      
+      console.log('[Setup Reports Table] Setup complete!');
+      
+      res.json({
+        success: true,
+        message: 'activity_reports table created successfully! You can now submit reports.',
+        timestamp: new Date().toISOString()
+      });
+    } catch (error) {
+      console.error('[Setup Reports Table] Error:', error);
+      
+      // Check if table already exists
+      if (error instanceof Error && error.message.includes('already exists')) {
+        return res.json({
+          success: true,
+          message: 'Table already exists - you are all set!',
+          timestamp: new Date().toISOString()
+        });
+      }
+      
+      res.status(500).json({
+        success: false,
+        message: 'Failed to create table',
+        error: error instanceof Error ? error.message : 'Unknown error'
+      });
+    }
+  });
+
   // Stripe initialization (from javascript_stripe blueprint)
   // Note: The app will still work without Stripe keys, but payment features won't be available
   let stripe: Stripe | null = null;
