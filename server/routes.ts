@@ -1311,23 +1311,47 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Create activity report (requires authentication)
-  app.post('/api/activity-reports', isAuthenticated, async (req: any, res) => {
+  // Simple in-memory rate limiting for public reports (IP-based)
+  const publicReportRateLimits = new Map<string, number[]>();
+  const PUBLIC_REPORT_RATE_LIMIT = 10; // Max 10 reports per IP per hour
+  const PUBLIC_REPORT_RATE_WINDOW = 60 * 60 * 1000; // 1 hour
+  
+  // Public activity report endpoint (no auth required, rate-limited by IP)
+  app.post('/api/public/activity-reports', async (req: any, res) => {
     try {
       const { activityId, reportType, description } = req.body;
-      const userId = req.user.claims.sub;
+      
+      // Get user IP for rate limiting
+      const userIp = req.ip || req.connection.remoteAddress || 'unknown';
+      
+      // Check rate limit
+      const now = Date.now();
+      const ipRequests = publicReportRateLimits.get(userIp) || [];
+      const recentRequests = ipRequests.filter(timestamp => now - timestamp < PUBLIC_REPORT_RATE_WINDOW);
+      
+      if (recentRequests.length >= PUBLIC_REPORT_RATE_LIMIT) {
+        console.warn(`[Public Activity Report] Rate limit exceeded for IP: ${userIp}`);
+        return res.status(429).json({ message: "Too many reports. Please try again later." });
+      }
+      
+      // Update rate limit tracking
+      recentRequests.push(now);
+      publicReportRateLimits.set(userIp, recentRequests);
       
       // Sanitize description to prevent abuse
       const sanitizedDescription = description ? description.substring(0, 1000).trim() : '';
       
-      console.log("[Activity Report] Request received:", { activityId, reportType, description: sanitizedDescription, userId });
+      // Use IP address as anonymous user ID
+      const anonymousUserId = `anonymous_${userIp}`;
+      
+      console.log("[Public Activity Report] Request received:", { activityId, reportType, description: sanitizedDescription, ip: userIp });
       
       // Validate request data
       const validation = insertActivityReportSchema.safeParse({
         activityId,
         reportType,
         description: sanitizedDescription,
-        userId,
+        userId: anonymousUserId,
       });
       
       if (!validation.success) {
@@ -1369,7 +1393,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
               <p><strong>Report Type:</strong> ${reportTypeLabels[reportType] || reportType}</p>
               <p><strong>Description:</strong></p>
               <p>${sanitizedDescription || 'No additional details provided'}</p>
-              <p><strong>Reporter:</strong> ${userId.startsWith('anonymous_') ? 'Anonymous' : userId}</p>
+              <p><strong>Reporter:</strong> ${anonymousUserId.startsWith('anonymous_') ? 'Anonymous' : anonymousUserId}</p>
               <p><strong>Submitted:</strong> ${new Date().toLocaleString()}</p>
               <hr>
               <p><small>Report ID: ${report.id}</small></p>

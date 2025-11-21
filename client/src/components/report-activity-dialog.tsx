@@ -23,11 +23,24 @@ export function ReportActivityDialog({ activity, open, onOpenChange }: ReportAct
   const reportMutation = useMutation({
     mutationFn: async () => {
       if (!reportType) throw new Error("Please select a report type");
-      const response = await apiRequest("POST", "/api/activity-reports", {
-        activityId: activity.id,
-        reportType,
-        description: description || undefined,
+      // Use public endpoint that doesn't require authentication
+      const response = await fetch("/api/public/activity-reports", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          activityId: activity.id,
+          reportType,
+          description: description || undefined,
+        }),
       });
+      
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({ message: response.statusText }));
+        throw new Error(errorData.message || "Failed to submit report");
+      }
+      
       return await response.json();
     },
     onSuccess: () => {
