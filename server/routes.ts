@@ -1402,6 +1402,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       console.log("[Public Activity Report] Request received:", { activityId, reportType, description: sanitizedDescription, ip: userIp });
       
+      // AUTO-CREATE TABLE if it doesn't exist (for production deployments)
+      try {
+        await db.execute(sql`
+          CREATE TABLE IF NOT EXISTS activity_reports (
+            id VARCHAR PRIMARY KEY DEFAULT gen_random_uuid(),
+            user_id VARCHAR,
+            activity_id VARCHAR NOT NULL,
+            report_type VARCHAR(50) NOT NULL,
+            description TEXT,
+            status VARCHAR(20) DEFAULT 'pending' NOT NULL,
+            created_at TIMESTAMP DEFAULT NOW()
+          )
+        `);
+        await db.execute(sql`CREATE INDEX IF NOT EXISTS idx_activity_reports_activity ON activity_reports(activity_id)`);
+        await db.execute(sql`CREATE INDEX IF NOT EXISTS idx_activity_reports_status ON activity_reports(status)`);
+        console.log("[Public Activity Report] Table check/create complete");
+      } catch (tableError) {
+        console.log("[Public Activity Report] Table already exists or error:", tableError instanceof Error ? tableError.message : 'unknown');
+      }
+      
       // Validate request data
       const validation = insertActivityReportSchema.safeParse({
         activityId,
