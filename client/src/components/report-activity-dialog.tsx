@@ -23,11 +23,12 @@ export function ReportActivityDialog({ activity, open, onOpenChange }: ReportAct
   const reportMutation = useMutation({
     mutationFn: async () => {
       if (!reportType) throw new Error("Please select a report type");
-      return await apiRequest("POST", "/api/activity-reports", {
+      const response = await apiRequest("POST", "/api/activity-reports", {
         activityId: activity.id,
         reportType,
         description: description || undefined,
       });
+      return await response.json();
     },
     onSuccess: () => {
       toast({
@@ -39,6 +40,7 @@ export function ReportActivityDialog({ activity, open, onOpenChange }: ReportAct
       onOpenChange(false);
     },
     onError: (error: Error) => {
+      console.error("Report submission error:", error);
       toast({
         title: "Error",
         description: error.message || "Failed to submit report",
