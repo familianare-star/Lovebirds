@@ -1280,6 +1280,26 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Create activity report
+  app.post('/api/activity-reports', isAuthenticated, async (req: any, res) => {
+    try {
+      const { activityId, reportType, description } = req.body;
+      
+      const report = await storage.createActivityReport({
+        activityId,
+        reportType,
+        description,
+        userId: req.user.claims.sub,
+        status: 'pending',
+      });
+      
+      res.status(201).json(report);
+    } catch (error) {
+      console.error("Error creating activity report:", error);
+      res.status(500).json({ message: "Failed to create report" });
+    }
+  });
+
   app.delete('/api/admin/activities/:id', isAuthenticated, isAdmin, async (req, res) => {
     try {
       await storage.deleteActivity(req.params.id);
