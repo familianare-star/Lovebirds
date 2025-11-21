@@ -28,6 +28,21 @@ Preferred communication style: Simple, everyday language.
 **Deduplication**: By website URL (primary key). Places without websites skip prospect creation.
 **Future Enhancement**: Add `placeId varchar(200)` column to `prospect_businesses` for deduplication when websites are missing
 
+### Promotion Lock System (November 21, 2024)
+**Problem Solved**: Safari retries and slow UI caused overlapping promotion runs, creating 10x duplicate activities (25,935 processed vs 2,432 actual results)
+**Root Cause**: `/api/admin/promotion/promote-all` started background jobs without checking locks → returned 200 even when locked → Safari retried → multiple concurrent runs promoted same pending results → duplicate activities
+**Implementation**:
+1. **In-Memory Lock**: `PromotionService.isPromoting` boolean flag prevents concurrent executions
+2. **Route-Level Guard**: Endpoint checks `isPromotionRunning()` BEFORE starting background job
+3. **409 Conflict Response**: Returns HTTP 409 immediately if promotion already in progress
+4. **Frontend Handling**: Shows user-friendly "Promotion In Progress" toast (not destructive error)
+5. **Lock Safety**: Set synchronously before any await points, released in finally block
+**Results**: 
+- Cleaned up 159 duplicate activities from previous overlapping runs
+- Prevented future duplicates by blocking concurrent promotions at route level
+- Safari retries now receive proper 409 responses instead of misleading 200s
+**Future Enhancement**: Expose lock status in stats endpoint for UI to disable button proactively
+
 ## System Architecture
 
 ### UI/UX Decisions
