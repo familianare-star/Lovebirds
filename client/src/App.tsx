@@ -7,6 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useAnalytics } from "@/hooks/use-analytics";
 import { initGA } from "@/lib/analytics";
 import { useEffect } from "react";
+import { extractTokenFromHash, setAuthToken } from "@/lib/authToken";
 import NotFound from "@/pages/not-found";
 import Landing from "@/pages/landing";
 import Home from "@/pages/home";
@@ -129,8 +130,19 @@ function AppContent() {
 
 function App() {
   useEffect(() => {
+    // Initialize Google Analytics
     if (import.meta.env.VITE_GA_MEASUREMENT_ID) {
       initGA();
+    }
+    
+    // Extract auth token from URL hash (Safari fallback when cookies blocked)
+    // This runs after OAuth redirect when Safari can't use cookies
+    const token = extractTokenFromHash();
+    if (token) {
+      setAuthToken(token);
+      console.log('[App] Auth token extracted from URL and stored');
+      // Invalidate queries to refetch with new auth token
+      queryClient.invalidateQueries();
     }
   }, []);
 

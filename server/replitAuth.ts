@@ -8,6 +8,7 @@ import type { Express, RequestHandler } from "express";
 import memoize from "memoizee";
 import connectPg from "connect-pg-simple";
 import { storage } from "./storage";
+import { generateAuthToken, verifyAuthToken, extractBearerToken } from "./auth-tokens";
 
 const getOidcConfig = memoize(
   async () => {
@@ -173,8 +174,29 @@ export async function setupAuth(app: Express) {
       });
       console.log('[CALLBACK] Set-Cookie header:', res.getHeader('set-cookie'));
       
-      // COMPREHENSIVE LOGGING FOR DEBUGGING PARTNER REDIRECT
-      console.log('[CALLBACK] User object:', JSON.stringify(req.user, null, 2));
+      // Generate JWT token for Safari fallback (when cookies are blocked by ITP)
+      let authToken: string | null = null;
+      if (req.user) {
+        const userClaims = (req.user as any).claims;
+        if (userClaims?.sub) {
+          authToken = generateAuthToken({
+            sub: userClaims.sub,
+            email: userClaims.email,
+            firstName: userClaims.first_name,
+            lastName: userClaims.last_name,
+          });
+          console.log('[CALLBACK] Generated auth token for Safari fallback');
+        }
+      }
+      
+      // Helper function to add token to redirect URL
+      const redirectWithToken = (path: string) => {
+        if (authToken) {
+          // Add token as hash fragment so it's not sent to server in subsequent requests
+          return res.redirect(`${path}#auth_token=${authToken}`);
+        }
+        return res.redirect(path);
+      };
       
       // Check if user has a returnTo path in session
       const returnTo = (req.session as any).returnTo;
@@ -182,7 +204,7 @@ export async function setupAuth(app: Express) {
       if (returnTo) {
         delete (req.session as any).returnTo;
         console.log('[CALLBACK] Redirecting to returnTo:', returnTo);
-        return res.redirect(returnTo);
+        return redirectWithToken(returnTo);
       }
       
       // Check if user is a business/partner
@@ -198,7 +220,7 @@ export async function setupAuth(app: Express) {
           
           if (dbUser?.isBusiness) {
             console.log('[CALLBACK] ✅ PARTNER DETECTED - Redirecting to /partner-dashboard');
-            return res.redirect('/partner-dashboard');
+            return redirectWithToken('/partner-dashboard');
           } else {
             console.log('[CALLBACK] ❌ NOT A PARTNER - isBusiness is false or missing');
           }
@@ -211,7 +233,7 @@ export async function setupAuth(app: Express) {
       
       // Default redirect for regular users
       console.log('[CALLBACK] Redirecting to default landing page: /');
-      res.redirect('/');
+      redirectWithToken('/');
     });
   });
 
@@ -343,6 +365,7 @@ export async function setupAuth(app: Express) {
 
 export const isAuthenticated: RequestHandler = async (req, res, next) => {
   const user = req.user as any;
+  let userId: string | null = null;
 
   console.log('[Auth Check]', {
     path: req.path,
@@ -351,66 +374,86 @@ export const isAuthenticated: RequestHandler = async (req, res, next) => {
     hasExpiresAt: !!user?.expires_at,
     hasSession: !!req.session,
     sessionID: req.sessionID,
-    hasCookie: !!req.headers.cookie
+    hasCookie: !!req.headers.cookie,
+    hasAuthHeader: !!req.headers.authorization
   });
 
-  if (!req.isAuthenticated() || !user?.expires_at) {
-    console.log('[Auth Check] FAILED - Returning 401');
+  // Try cookie-based authentication first (standard flow)
+  if (req.isAuthenticated() && user?.expires_at) {
+    const now = Math.floor(Date.now() / 1000);
+    const tokenValid = now <= user.expires_at;
+    
+    if (!tokenValid) {
+      const refreshToken = user.refresh_token;
+      if (!refreshToken) {
+        // Fall through to try Bearer token
+      } else {
+        try {
+          const config = await getOidcConfig();
+          const tokenResponse = await client.refreshTokenGrant(config, refreshToken);
+          updateUserSession(user, tokenResponse);
+          userId = user.claims?.sub;
+        } catch (error) {
+          // Fall through to try Bearer token
+        }
+      }
+    } else {
+      userId = user.claims?.sub;
+    }
+  }
+
+  // Fallback: Try Bearer token authentication (Safari fallback when cookies blocked)
+  if (!userId) {
+    const bearerToken = extractBearerToken(req.headers.authorization);
+    if (bearerToken) {
+      console.log('[Auth Check] Trying Bearer token fallback (Safari mode)');
+      const tokenPayload = verifyAuthToken(bearerToken);
+      if (tokenPayload?.sub) {
+        console.log('[Auth Check] Bearer token valid for user:', tokenPayload.sub);
+        userId = tokenPayload.sub;
+        
+        // Store token user info in request for downstream middleware
+        (req as any).tokenUser = tokenPayload;
+      } else {
+        console.log('[Auth Check] Bearer token invalid or expired');
+      }
+    }
+  }
+
+  // If still no valid authentication, reject
+  if (!userId) {
+    console.log('[Auth Check] FAILED - No valid cookie or Bearer token');
     return res.status(401).json({ message: "Unauthorized" });
   }
 
-  const now = Math.floor(Date.now() / 1000);
-  const tokenValid = now <= user.expires_at;
-  
-  if (!tokenValid) {
-    const refreshToken = user.refresh_token;
-    if (!refreshToken) {
-      res.status(401).json({ message: "Unauthorized" });
-      return;
+  // Check user account status
+  const dbUser = await storage.getUser(userId);
+  if (dbUser) {
+    if (!dbUser.isActive) {
+      console.log('[Auth Check] FAILED - User account is deactivated');
+      return res.status(403).json({ message: "Account deactivated. Please contact support." });
     }
-
-    try {
-      const config = await getOidcConfig();
-      const tokenResponse = await client.refreshTokenGrant(config, refreshToken);
-      updateUserSession(user, tokenResponse);
-    } catch (error) {
-      res.status(401).json({ message: "Unauthorized" });
-      return;
+    if (dbUser.suspendedAt) {
+      console.log('[Auth Check] FAILED - User account is suspended');
+      return res.status(403).json({ message: "Account suspended. Please contact support." });
     }
-  }
-
-  if (user.claims?.sub) {
-    const dbUser = await storage.getUser(user.claims.sub);
-    if (dbUser) {
-      if (!dbUser.isActive) {
-        console.log('[Auth Check] FAILED - User account is deactivated');
-        req.logout((err) => {
-          if (err) console.error('Logout error:', err);
-        });
-        return res.status(403).json({ message: "Account deactivated. Please contact support." });
-      }
-      if (dbUser.suspendedAt) {
-        console.log('[Auth Check] FAILED - User account is suspended');
-        req.logout((err) => {
-          if (err) console.error('Logout error:', err);
-        });
-        return res.status(403).json({ message: "Account suspended. Please contact support." });
-      }
-    }
+    
+    // Attach user to request for downstream use
+    (req as any).currentUser = dbUser;
   }
 
   return next();
 };
 
 export const isAdmin: RequestHandler = async (req, res, next) => {
-  const user = req.user as any;
-
-  if (!req.isAuthenticated() || !user.claims?.sub) {
+  // Get user from either cookie session or token (set by isAuthenticated middleware)
+  const dbUser = (req as any).currentUser;
+  
+  if (!dbUser) {
     return res.status(401).json({ message: "Unauthorized" });
   }
 
-  const dbUser = await storage.getUser(user.claims.sub);
-  if (!dbUser || !dbUser.isAdmin) {
+  if (!dbUser.isAdmin) {
     return res.status(403).json({ message: "Forbidden: Admin access required" });
   }
 
@@ -418,14 +461,14 @@ export const isAdmin: RequestHandler = async (req, res, next) => {
 };
 
 export const isBusiness: RequestHandler = async (req, res, next) => {
-  const user = req.user as any;
-
-  if (!req.isAuthenticated() || !user.claims?.sub) {
+  // Get user from either cookie session or token (set by isAuthenticated middleware)
+  const dbUser = (req as any).currentUser;
+  
+  if (!dbUser) {
     return res.status(401).json({ message: "Unauthorized" });
   }
 
-  const dbUser = await storage.getUser(user.claims.sub);
-  if (!dbUser || !dbUser.isBusiness) {
+  if (!dbUser.isBusiness) {
     return res.status(403).json({ message: "Forbidden: Business access required" });
   }
 
