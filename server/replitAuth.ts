@@ -49,8 +49,8 @@ export function getSession() {
     proxy: true, // Required for Replit's TLS proxy to properly handle secure cookies
     cookie: {
       httpOnly: true,
-      secure: process.env.NODE_ENV === 'production', // HTTPS in production, HTTP allowed in development
-      sameSite: 'lax', // Allow cookies during OAuth redirects while maintaining CSRF protection
+      secure: true, // Always use secure cookies for Safari/iOS compatibility
+      sameSite: 'none', // Required for Safari to send cookies across OAuth redirects
       maxAge: sessionTtl,
       domain: cookieDomain, // Set to custom domain in production for OAuth to work
     },
