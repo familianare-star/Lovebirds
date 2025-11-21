@@ -29,8 +29,9 @@ export function getSession() {
     tableName: "sessions",
   });
   
-  // DO NOT set cookie domain - Safari ITP blocks cookies with explicit domain attribute
-  // Using host-only cookies (no domain) allows Safari to properly store and send session cookies
+  // Safari ITP compatibility: Use sameSite: 'lax' instead of 'none'
+  // Safari blocks sameSite: 'none' as third-party tracking, but 'lax' allows top-level OAuth redirects
+  // DO NOT set cookie domain - host-only cookies work best with Safari ITP
   
   return session({
     secret: process.env.SESSION_SECRET!,
@@ -40,10 +41,10 @@ export function getSession() {
     proxy: true, // Required for Replit's TLS proxy to properly handle secure cookies
     cookie: {
       httpOnly: true,
-      secure: true, // Always use secure cookies for Safari/iOS compatibility
-      sameSite: 'none', // Required for Safari to send cookies across OAuth redirects
+      secure: true, // Always use secure cookies (required for production HTTPS)
+      sameSite: 'lax', // Safari ITP compatible - allows OAuth redirect while blocking third-party tracking
       maxAge: sessionTtl,
-      // domain: undefined - DO NOT set domain, Safari ITP blocks explicit domain cookies
+      // domain: undefined - Host-only cookies for Safari ITP compatibility
     },
   });
 }
@@ -170,7 +171,7 @@ export async function setupAuth(app: Express) {
         isAuthenticated: req.isAuthenticated(),
         hasUser: !!req.user,
       });
-      console.log('[CALLBACK] Response headers:', res.getHeaders());
+      console.log('[CALLBACK] Set-Cookie header:', res.getHeader('set-cookie'));
       
       // COMPREHENSIVE LOGGING FOR DEBUGGING PARTNER REDIRECT
       console.log('[CALLBACK] User object:', JSON.stringify(req.user, null, 2));
