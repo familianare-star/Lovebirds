@@ -1280,19 +1280,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Create activity report
+  // Create activity report (requires authentication)
   app.post('/api/activity-reports', isAuthenticated, async (req: any, res) => {
     try {
       const { activityId, reportType, description } = req.body;
+      const userId = req.user.claims.sub;
       
-      console.log("[Activity Report] Request received:", { activityId, reportType, description, userId: req.user.claims.sub });
+      // Sanitize description to prevent abuse
+      const sanitizedDescription = description ? description.substring(0, 1000).trim() : '';
+      
+      console.log("[Activity Report] Request received:", { activityId, reportType, description: sanitizedDescription, userId });
       
       // Validate request data
       const validation = insertActivityReportSchema.safeParse({
         activityId,
         reportType,
-        description,
-        userId: req.user.claims.sub,
+        description: sanitizedDescription,
+        userId,
       });
       
       if (!validation.success) {
@@ -1303,9 +1307,50 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
       
-      const report = await storage.createActivityReport(validation.data);
+      // Get activity details for email
+      const activity = await storage.getActivity(activityId);
+      if (!activity) {
+        return res.status(404).json({ message: "Activity not found" });
+      }
       
+      // Save report to database
+      const report = await storage.createActivityReport(validation.data);
       console.log("[Activity Report] Report created successfully:", report.id);
+      
+      // Send email notification
+      if (resend) {
+        try {
+          const reportTypeLabels: Record<string, string> = {
+            expired: 'Expired/Closed',
+            abuse: 'Inappropriate Content',
+            incorrect_info: 'Incorrect Information',
+            other: 'Other Issue'
+          };
+          
+          await resend.emails.send({
+            from: 'Lovebirds Reports <noreply@lovebirds.agency>',
+            to: 'connect@lovebirds.agency',
+            subject: `Activity Report: ${activity.title}`,
+            html: `
+              <h2>New Activity Report Submitted</h2>
+              <p><strong>Activity:</strong> ${activity.title}</p>
+              <p><strong>Location:</strong> ${activity.location || 'N/A'}</p>
+              <p><strong>Report Type:</strong> ${reportTypeLabels[reportType] || reportType}</p>
+              <p><strong>Description:</strong></p>
+              <p>${sanitizedDescription || 'No additional details provided'}</p>
+              <p><strong>Reporter:</strong> ${userId.startsWith('anonymous_') ? 'Anonymous' : userId}</p>
+              <p><strong>Submitted:</strong> ${new Date().toLocaleString()}</p>
+              <hr>
+              <p><small>Report ID: ${report.id}</small></p>
+            `
+          });
+          console.log("[Activity Report] Email notification sent successfully");
+        } catch (emailError) {
+          console.error("[Activity Report] Failed to send email notification:", emailError);
+          // Don't fail the request if email fails
+        }
+      }
+      
       res.status(201).json(report);
     } catch (error) {
       console.error("[Activity Report] Error creating activity report:", error);
