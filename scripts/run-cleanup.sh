@@ -13,4 +13,4 @@ if [ -z "$DATABASE_URL" ]; then
 fi
 
 # Run the cleanup script
-PRODUCTION_DATABASE_URL="$DATABASE_URL" npm run tsx scripts/clean-production-duplicates.ts
+PRODUCTION_DATABASE_URL="$DATABASE_URL" npx tsx scripts/clean-production-duplicates.ts
