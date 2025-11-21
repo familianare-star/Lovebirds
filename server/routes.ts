@@ -7,7 +7,7 @@ import { db } from "./db";
 import { eq, and, inArray, sql } from "drizzle-orm";
 import { purchases, activities, activityCompletions, activityPurchases, collectionTips } from "@shared/schema";
 import { setupAuth, isAuthenticated, isAdmin, isBusiness } from "./replitAuth";
-import { insertCategorySchema, insertActivitySchema, insertFavoriteSchema, insertPackageFavoriteSchema, insertWishlistSchema, insertActivityCollectionSchema, insertReviewSchema, insertPackageSchema, insertGiftSchema, insertSuggestionSchema, insertPartnerContactSchema, insertPartnershipTierSchema, insertProspectBusinessSchema, updateUserProfileSchema, insertActivityReportSchema, type Category, type UpsertUser, type ActivityReportWithActivity } from "@shared/schema";
+import { insertCategorySchema, insertActivitySchema, insertFavoriteSchema, insertPackageFavoriteSchema, insertWishlistSchema, insertActivityCollectionSchema, insertReviewSchema, insertPackageSchema, insertGiftSchema, insertSuggestionSchema, insertPartnerContactSchema, insertPartnershipTierSchema, insertProspectBusinessSchema, updateUserProfileSchema, insertActivityReportSchema, type Category, type UpsertUser, type ActivityReportWithActivity, type InsertIngestionJob } from "@shared/schema";
 import Stripe from "stripe";
 import { Resend } from "resend";
 import { ObjectStorageService, ObjectNotFoundError } from "./objectStorage";
