@@ -6269,16 +6269,21 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { promotionService } = await import('./services/promotionService');
       
+      // Check if promotion is already running BEFORE starting
+      if (promotionService.isPromotionRunning()) {
+        console.log('[PROMOTION] Rejected - promotion already in progress');
+        res.status(409).json({
+          error: 'Promotion already in progress',
+          details: 'Please wait for the current promotion to complete before starting a new one.',
+        });
+        return;
+      }
+
       console.log('[PROMOTION] Starting bulk promotion of all pending results...');
       
       // Start promotion in background (don't wait for it to complete)
       promotionService.promoteAllPending().catch(error => {
-        // Check if promotion is already running
-        if (error && typeof error === 'object' && 'code' in error && error.code === 'PROMOTION_IN_PROGRESS') {
-          console.log('[PROMOTION] Skipped - promotion already in progress');
-        } else {
-          console.error('[PROMOTION] Promotion error:', error);
-        }
+        console.error('[PROMOTION] Promotion error:', error);
       });
 
       res.json({
@@ -6286,15 +6291,6 @@ export async function registerRoutes(app: Express): Promise<Server> {
         message: 'Promotion started in background',
       });
     } catch (error) {
-      // Check if promotion is already running
-      if (error && typeof error === 'object' && 'code' in error && error.code === 'PROMOTION_IN_PROGRESS') {
-        res.status(409).json({
-          error: 'Promotion already in progress',
-          details: error instanceof Error ? error.message : String(error),
-        });
-        return;
-      }
-
       console.error('[PROMOTION] Error starting promotion:', error);
       res.status(500).json({
         error: 'Failed to start promotion',

@@ -12,6 +12,13 @@ export class PromotionService {
   private isPromoting: boolean = false;
 
   /**
+   * Check if a promotion is currently in progress
+   */
+  isPromotionRunning(): boolean {
+    return this.isPromoting;
+  }
+
+  /**
    * Truncate a string to a maximum length, ensuring it doesn't exceed database field limits
    */
   private truncate(value: string | null | undefined, maxLength: number): string | undefined {
