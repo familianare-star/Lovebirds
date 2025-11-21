@@ -19,6 +19,23 @@ export class PromotionService {
   }
 
   /**
+   * Get fallback image URL based on category when Google doesn't provide photos
+   */
+  private getFallbackImageUrl(categoryName: string): string {
+    // High-quality Unsplash images (public CDN, no API key needed)
+    const fallbackImages: Record<string, string> = {
+      'Adventurous': 'https://images.unsplash.com/photo-1533587851505-d119e13fa0d7?w=800&h=600&fit=crop',
+      'Romantic': 'https://images.unsplash.com/photo-1518199266791-5375a83190b7?w=800&h=600&fit=crop',
+      'Foodie': 'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=800&h=600&fit=crop',
+      'Cultural': 'https://images.unsplash.com/photo-1518998053901-5348d3961a04?w=800&h=600&fit=crop',
+      'Relaxing': 'https://images.unsplash.com/photo-1540555700478-4be289fbecef?w=800&h=600&fit=crop',
+      'Social': 'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=800&h=600&fit=crop',
+    };
+
+    return fallbackImages[categoryName] || 'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=800&h=600&fit=crop';
+  }
+
+  /**
    * Truncate a string to a maximum length, ensuring it doesn't exceed database field limits
    */
   private truncate(value: string | null | undefined, maxLength: number): string | undefined {
@@ -115,11 +132,23 @@ export class PromotionService {
       const title = this.truncate(result.placeName, 200); // varchar(200)
       const location = this.truncate(result.formattedAddress || `${city}, ${state}`, 200); // varchar(200)
       const website = this.truncate(result.websiteUrl, 500); // varchar(500)
-      const imageUrl = this.truncate(result.photoUrls?.[0], 500); // varchar(500)
       const truncatedCity = this.truncate(city, 100); // varchar(100)
       
-      // Truncate photo URLs in array to 500 chars each
-      const imageUrls = result.photoUrls?.map(url => this.truncate(url, 500)).filter((url): url is string => !!url) || [];
+      // Handle images: use Google photos if available, otherwise fallback to category-based image
+      let imageUrl: string | undefined;
+      let imageUrls: string[];
+      
+      if (result.photoUrls && result.photoUrls.length > 0) {
+        // Google provided photos - use them
+        imageUrl = this.truncate(result.photoUrls[0], 500);
+        imageUrls = result.photoUrls.map(url => this.truncate(url, 500)).filter((url): url is string => !!url);
+      } else {
+        // No Google photos - use category fallback
+        const fallbackUrl = this.getFallbackImageUrl(category.name);
+        imageUrl = fallbackUrl;
+        imageUrls = [fallbackUrl];
+        console.log(`[PROMOTION] 🖼️  Using fallback image for ${result.placeName} (category: ${category.name})`);
+      }
 
       // PROSPECT CREATION: Check if we should create a prospect business
       let prospectId: string | undefined = undefined;
