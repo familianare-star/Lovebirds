@@ -180,5 +180,3 @@ async function importActivities() {
 }
 
 importActivities();
-
-"postgresql://neondb_owner:npg_jcQUNP6rkY7X@ep-flat-cell-adu1pknk-pooler.c-2.us-east-1.aws.neon.tech/neondb?sslmode=require" npm run tsx scripts/clean-production-duplicates.ts
