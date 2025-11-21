@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
-import { Search, Heart as HeartIcon, Package as PackageIcon, Lightbulb, User, Sparkles, Trophy, Menu, LogOut, Shield, ShoppingCart, Star, MapPin, Bookmark, Building2, Crown, Gift, Route } from "lucide-react";
+import { Search, Heart as HeartIcon, Package as PackageIcon, Lightbulb, User, Sparkles, Trophy, Menu, LogOut, Shield, ShoppingCart, Star, MapPin, Bookmark, Building2, Crown, Gift, Route, Loader2 } from "lucide-react";
 import logoUrl from "@assets/generated_images/Lovebirds_heart_logo_transparent_3f490442.png";
 import { CategoryPills } from "@/components/category-pills";
 import { ActivityCard } from "@/components/activity-card";
@@ -55,6 +55,7 @@ export default function Home() {
   const [radius, setRadius] = useState<string>("");
   const [selectedActivityIds, setSelectedActivityIds] = useState<string[]>([]);
   const [activityOffset, setActivityOffset] = useState(0);
+  const [accumulatedActivities, setAccumulatedActivities] = useState<ActivityWithDistance[]>([]);
 
   // Get user's geolocation
   const { latitude, longitude, error: geoError, loading: geoLoading } = useGeolocation({ enableHighAccuracy: false });
@@ -85,9 +86,10 @@ export default function Home() {
   });
 
 
-  // Reset offset when filters change
+  // Reset offset and accumulated activities when filters change
   useEffect(() => {
     setActivityOffset(0);
+    setAccumulatedActivities([]);
   }, [selectedCategoryId, searchQuery, priceRange, timeOfDay, duration, debouncedLocation, radius]);
 
   // Build query params object for pagination and filtering
@@ -108,13 +110,31 @@ export default function Home() {
   }
   if (radius && radius !== "all") queryParamsObj.radius = radius;
   
-  const { data: activitiesResponse, isLoading: activitiesLoading } = useQuery<{activities: ActivityWithDistance[], total: number}>({
+  const { data: activitiesResponse, isLoading: activitiesLoading, isFetching: activitiesFetching } = useQuery<{activities: ActivityWithDistance[], total: number}>({
     queryKey: ["/api/activities", queryParamsObj],
     enabled: selectedCategoryId !== "packages",
   });
   
-  const activities = activitiesResponse?.activities || [];
   const totalActivities = activitiesResponse?.total || 0;
+  
+  // Accumulate activities when new data arrives (with deduplication)
+  useEffect(() => {
+    if (activitiesResponse?.activities) {
+      if (activityOffset === 0) {
+        // First page - replace accumulated activities
+        setAccumulatedActivities(activitiesResponse.activities);
+      } else {
+        // Subsequent pages - append new activities, avoiding duplicates
+        setAccumulatedActivities(prev => {
+          const existingIds = new Set(prev.map(a => a.id));
+          const newActivities = activitiesResponse.activities.filter(a => !existingIds.has(a.id));
+          return [...prev, ...newActivities];
+        });
+      }
+    }
+  }, [activitiesResponse, activityOffset]);
+  
+  const activities = accumulatedActivities;
 
   // Fetch user favorites (in parallel with activities, not blocking)
   const { data: favorites = [] } = useQuery<Favorite[]>({
@@ -824,6 +844,34 @@ export default function Home() {
                 ))}
               </div>
             </div>
+
+            {/* Load More Button */}
+            {activities.length < totalActivities && (
+              <div className="flex justify-center mt-8">
+                <Button
+                  onClick={() => setActivityOffset(prev => prev + ITEMS_PER_PAGE)}
+                  variant="outline"
+                  size="lg"
+                  disabled={activitiesFetching}
+                  data-testid="button-load-more"
+                  className="min-w-[200px]"
+                >
+                  {activitiesFetching ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Loading...
+                    </>
+                  ) : (
+                    <>
+                      Show More Activities
+                      <span className="ml-2 text-muted-foreground">
+                        ({activities.length} of {totalActivities})
+                      </span>
+                    </>
+                  )}
+                </Button>
+              </div>
+            )}
 
             {/* Become a Partner CTA */}
             <Card className="mt-8 bg-gradient-to-br from-primary/5 via-primary/10 to-primary/5 border-primary/20">
