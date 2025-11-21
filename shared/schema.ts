@@ -1642,7 +1642,7 @@ export type IngestionJobWithCategory = IngestionJob & {
 // Activity Reports - for reporting expired, abuse, or other issues
 export const activityReports = pgTable("activity_reports", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: 'cascade' }),
+  userId: varchar("user_id"), // Nullable to support anonymous reports
   activityId: varchar("activity_id").notNull().references(() => activities.id, { onDelete: 'cascade' }),
   reportType: varchar("report_type", { length: 50 }).notNull(), // 'expired', 'abuse', 'incorrect_info', 'other'
   description: text("description"),
