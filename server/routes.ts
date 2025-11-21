@@ -6273,7 +6273,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Start promotion in background (don't wait for it to complete)
       promotionService.promoteAllPending().catch(error => {
-        console.error('[PROMOTION] Promotion error:', error);
+        // Check if promotion is already running
+        if (error && typeof error === 'object' && 'code' in error && error.code === 'PROMOTION_IN_PROGRESS') {
+          console.log('[PROMOTION] Skipped - promotion already in progress');
+        } else {
+          console.error('[PROMOTION] Promotion error:', error);
+        }
       });
 
       res.json({
@@ -6281,6 +6286,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         message: 'Promotion started in background',
       });
     } catch (error) {
+      // Check if promotion is already running
+      if (error && typeof error === 'object' && 'code' in error && error.code === 'PROMOTION_IN_PROGRESS') {
+        res.status(409).json({
+          error: 'Promotion already in progress',
+          details: error instanceof Error ? error.message : String(error),
+        });
+        return;
+      }
+
       console.error('[PROMOTION] Error starting promotion:', error);
       res.status(500).json({
         error: 'Failed to start promotion',
@@ -6304,6 +6318,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
         stats,
       });
     } catch (error) {
+      // Check if promotion is already running
+      if (error && typeof error === 'object' && 'code' in error && error.code === 'PROMOTION_IN_PROGRESS') {
+        res.status(409).json({
+          error: 'Promotion already in progress',
+          details: error instanceof Error ? error.message : String(error),
+        });
+        return;
+      }
+
       console.error('[PROMOTION] Error promoting batch:', error);
       res.status(500).json({
         error: 'Failed to promote batch',

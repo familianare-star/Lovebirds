@@ -177,6 +177,10 @@ export function IngestionManager() {
         method: 'POST',
         credentials: 'include',
       });
+      if (response.status === 409) {
+        const data = await response.json();
+        throw new Error(data.details || 'Promotion already in progress');
+      }
       if (!response.ok) throw new Error('Failed to start promotion');
       return await response.json();
     },
@@ -190,9 +194,9 @@ export function IngestionManager() {
     },
     onError: (error: Error) => {
       toast({
-        title: 'Error',
+        title: 'Promotion In Progress',
         description: error.message,
-        variant: 'destructive',
+        variant: 'default',
       });
     },
   });
@@ -206,6 +210,10 @@ export function IngestionManager() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ limit }),
       });
+      if (response.status === 409) {
+        const data = await response.json();
+        throw new Error(data.details || 'Promotion already in progress');
+      }
       if (!response.ok) throw new Error('Failed to promote batch');
       return await response.json();
     },
@@ -219,9 +227,9 @@ export function IngestionManager() {
     },
     onError: (error: Error) => {
       toast({
-        title: 'Error',
+        title: 'Promotion In Progress',
         description: error.message,
-        variant: 'destructive',
+        variant: 'default',
       });
     },
   });

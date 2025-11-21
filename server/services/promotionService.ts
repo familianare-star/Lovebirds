@@ -9,6 +9,8 @@ interface PromotionStats {
 }
 
 export class PromotionService {
+  private isPromoting: boolean = false;
+
   /**
    * Truncate a string to a maximum length, ensuring it doesn't exceed database field limits
    */
@@ -200,6 +202,17 @@ export class PromotionService {
    * Promote all pending ingestion results to activities
    */
   async promoteAllPending(limit?: number): Promise<PromotionStats> {
+    // Check if promotion is already running
+    if (this.isPromoting) {
+      const error = new Error('Promotion is already in progress. Please wait for the current promotion to complete.');
+      (error as any).code = 'PROMOTION_IN_PROGRESS';
+      throw error;
+    }
+
+    // Acquire lock
+    this.isPromoting = true;
+    console.log('[PROMOTION] 🔒 Lock acquired - starting bulk promotion...');
+
     const stats: PromotionStats = {
       processed: 0,
       imported: 0,
@@ -208,8 +221,6 @@ export class PromotionService {
     };
 
     try {
-      console.log('[PROMOTION] Starting bulk promotion...');
-      
       // Get pending results
       const pendingResults = await storage.getIngestionResultsByStatus('pending', limit);
       console.log(`[PROMOTION] Found ${pendingResults.length} pending results to process`);
@@ -243,6 +254,10 @@ export class PromotionService {
     } catch (error) {
       console.error('[PROMOTION] ❌ Bulk promotion failed:', error);
       throw error;
+    } finally {
+      // Always release lock
+      this.isPromoting = false;
+      console.log('[PROMOTION] 🔓 Lock released');
     }
   }
 
@@ -264,23 +279,13 @@ export class PromotionService {
       storage.countIngestionResultsByStatus('duplicate'),
     ]);
 
-    console.log('[PROMOTION] Stats:', { total, pending, imported, skipped, duplicate });
-    console.log('[PROMOTION] Stats types:', {
-      totalType: typeof total,
-      pendingType: typeof pending,
-      importedType: typeof imported,
-    });
-
-    const stats = {
+    return {
       totalResults: total,
       pending,
       imported,
       skipped,
       duplicate,
     };
-
-    console.log('[PROMOTION] Returning stats:', JSON.stringify(stats));
-    return stats;
   }
 }
 
