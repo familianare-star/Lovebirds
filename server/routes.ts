@@ -1285,17 +1285,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const { activityId, reportType, description } = req.body;
       
-      const report = await storage.createActivityReport({
+      console.log("[Activity Report] Request received:", { activityId, reportType, description, userId: req.user.claims.sub });
+      
+      // Validate request data
+      const validation = insertActivityReportSchema.safeParse({
         activityId,
         reportType,
         description,
         userId: req.user.claims.sub,
-        status: 'pending',
       });
       
+      if (!validation.success) {
+        console.error("[Activity Report] Validation failed:", validation.error.errors);
+        return res.status(400).json({ 
+          message: "Invalid report data",
+          errors: validation.error.errors.map(e => ({ path: e.path.join('.'), message: e.message }))
+        });
+      }
+      
+      const report = await storage.createActivityReport(validation.data);
+      
+      console.log("[Activity Report] Report created successfully:", report.id);
       res.status(201).json(report);
     } catch (error) {
-      console.error("Error creating activity report:", error);
+      console.error("[Activity Report] Error creating activity report:", error);
+      if (error instanceof Error) {
+        return res.status(500).json({ message: `Failed to create report: ${error.message}` });
+      }
       res.status(500).json({ message: "Failed to create report" });
     }
   });
