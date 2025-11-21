@@ -23,7 +23,12 @@ export function ActivityCard({ activity, isFavorited = false, onFavoriteToggle, 
     onFavoriteToggle?.(activity.id);
   };
 
-  const handleCardClick = () => {
+  const handleCardClick = (e: React.MouseEvent) => {
+    // Don't navigate if report dialog is open or if click came from Report button
+    if (reportDialogOpen) {
+      e.stopPropagation();
+      return;
+    }
     onCardClick?.(activity.id);
   };
 
@@ -32,6 +37,7 @@ export function ActivityCard({ activity, isFavorited = false, onFavoriteToggle, 
       className="group overflow-hidden hover-elevate active-elevate-2 cursor-pointer transition-transform duration-200"
       onClick={handleCardClick}
       data-testid={`card-activity-${activity.id}`}
+      style={{ pointerEvents: reportDialogOpen ? 'none' : 'auto' }}
     >
       {/* Image Container */}
       <div className="relative aspect-[4/3] overflow-hidden bg-muted">
