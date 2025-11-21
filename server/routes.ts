@@ -33,6 +33,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
   await setupAuth(app);
 
+  // Debug endpoint to diagnose auth issues (Safari debugging)
+  app.get('/api/debug/auth', async (req: any, res) => {
+    const authHeader = req.headers.authorization;
+    const cookies = req.headers.cookie;
+    const hasSession = !!req.session;
+    const hasUser = !!req.user;
+    
+    const debugInfo = {
+      timestamp: new Date().toISOString(),
+      authentication: {
+        hasAuthHeader: !!authHeader,
+        authHeaderType: authHeader ? authHeader.split(' ')[0] : null,
+        authHeaderLength: authHeader ? authHeader.length : 0,
+        hasCookies: !!cookies,
+        cookieCount: cookies ? cookies.split(';').length : 0,
+        hasSession: hasSession,
+        sessionID: req.sessionID || null,
+        hasUser: hasUser,
+        userId: req.user?.claims?.sub || null,
+      },
+      request: {
+        userAgent: req.headers['user-agent'],
+        origin: req.headers.origin,
+        referer: req.headers.referer,
+      }
+    };
+    
+    console.log('[Debug Auth] Endpoint called:', JSON.stringify(debugInfo, null, 2));
+    res.json(debugInfo);
+  });
+
   // Stripe initialization (from javascript_stripe blueprint)
   // Note: The app will still work without Stripe keys, but payment features won't be available
   let stripe: Stripe | null = null;

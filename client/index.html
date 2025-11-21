@@ -27,6 +27,64 @@
   </head>
   <body>
     <div id="root"></div>
+    
+    <!-- CRITICAL: Pre-load auth token BEFORE React mounts (Safari fix) -->
+    <script>
+      (function() {
+        const AUTH_TOKEN_KEY = 'lovebirds_auth_token';
+        
+        console.log('[Pre-loader - Safari Debug] 🚀 Script executing BEFORE React');
+        console.log('[Pre-loader - Safari Debug] User Agent:', navigator.userAgent);
+        console.log('[Pre-loader - Safari Debug] Current URL:', window.location.href);
+        console.log('[Pre-loader - Safari Debug] Current hash:', window.location.hash || '(empty)');
+        
+        // Check if we have a hash
+        const hash = window.location.hash;
+        if (!hash) {
+          console.log('[Pre-loader - Safari Debug] No hash found - checking existing token');
+          try {
+            const existingToken = localStorage.getItem(AUTH_TOKEN_KEY);
+            console.log('[Pre-loader - Safari Debug] Existing token:', existingToken ? '✅ Found' : '❌ Not found');
+          } catch (e) {
+            console.error('[Pre-loader - Safari Debug] ❌ localStorage error:', e);
+          }
+          return;
+        }
+        
+        // Extract token from hash
+        const match = hash.match(/[#&]auth_token=([^&]+)/);
+        if (match && match[1]) {
+          const token = match[1];
+          console.log('[Pre-loader - Safari Debug] ✅ Token found in hash! Length:', token.length);
+          console.log('[Pre-loader - Safari Debug] Token preview:', token.substring(0, 30) + '...');
+          
+          try {
+            // Store token IMMEDIATELY
+            localStorage.setItem(AUTH_TOKEN_KEY, token);
+            console.log('[Pre-loader - Safari Debug] ✅ Token stored in localStorage');
+            
+            // Verify storage worked
+            const stored = localStorage.getItem(AUTH_TOKEN_KEY);
+            if (stored === token) {
+              console.log('[Pre-loader - Safari Debug] ✅✅✅ VERIFICATION PASSED - Token stored and retrieved successfully!');
+            } else {
+              console.error('[Pre-loader - Safari Debug] ❌ VERIFICATION FAILED - Retrieved different value:', stored);
+            }
+            
+            // Clean hash from URL
+            const cleanUrl = window.location.pathname + window.location.search;
+            window.history.replaceState(null, '', cleanUrl);
+            console.log('[Pre-loader - Safari Debug] ✅ Hash cleared from URL');
+            console.log('[Pre-loader - Safari Debug] New URL:', window.location.href);
+          } catch (error) {
+            console.error('[Pre-loader - Safari Debug] ❌ CRITICAL ERROR storing token:', error);
+          }
+        } else {
+          console.log('[Pre-loader - Safari Debug] ⚠️ Hash exists but no auth_token found. Hash:', hash);
+        }
+      })();
+    </script>
+    
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

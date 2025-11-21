@@ -27,9 +27,23 @@ export async function apiRequest(
   
   // Add Bearer token for Safari fallback authentication
   const authToken = getAuthToken();
+  console.log('[QueryClient - Safari Debug] apiRequest called:', { method, url, hasToken: !!authToken });
+  
   if (authToken) {
     headers["Authorization"] = `Bearer ${authToken}`;
+    console.log('[QueryClient - Safari Debug] ✅ Authorization header added, token length:', authToken.length);
+  } else {
+    console.log('[QueryClient - Safari Debug] ⚠️ No auth token found in localStorage');
+    // Check if token exists in localStorage
+    try {
+      const stored = localStorage.getItem('lovebirds_auth_token');
+      console.log('[QueryClient - Safari Debug] Direct localStorage check:', stored ? 'Token exists' : 'No token');
+    } catch (e) {
+      console.error('[QueryClient - Safari Debug] ❌ localStorage access error:', e);
+    }
   }
+  
+  console.log('[QueryClient - Safari Debug] Request headers:', { ...headers, Authorization: headers.Authorization ? 'Bearer ***' : '(none)' });
   
   const res = await fetch(url, {
     method,
@@ -38,6 +52,7 @@ export async function apiRequest(
     credentials: "include",
   });
 
+  console.log('[QueryClient - Safari Debug] Response status:', res.status, res.statusText);
   await throwIfResNotOk(res);
   return res;
 }
@@ -92,14 +107,21 @@ export const getQueryFn: <T>(options: {
     // Build headers with Authorization for Safari fallback
     const headers: Record<string, string> = {};
     const authToken = getAuthToken();
+    console.log('[QueryClient - Safari Debug] Query fetch:', { url, hasToken: !!authToken });
+    
     if (authToken) {
       headers["Authorization"] = `Bearer ${authToken}`;
+      console.log('[QueryClient - Safari Debug] ✅ Query: Authorization header added');
+    } else {
+      console.log('[QueryClient - Safari Debug] ⚠️ Query: No auth token for request to', url);
     }
     
     const res = await fetch(url, {
       headers,
       credentials: "include",
     });
+    
+    console.log('[QueryClient - Safari Debug] Query response:', res.status, url);
 
     if (unauthorizedBehavior === "returnNull" && res.status === 401) {
       return null;
