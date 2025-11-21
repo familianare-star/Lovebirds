@@ -7,7 +7,7 @@
  */
 
 import { Pool } from '@neondatabase/serverless';
-import * as as from 'path';
+import ws from 'ws';
 
 const PRODUCTION_DATABASE_URL = process.env.PRODUCTION_DATABASE_URL || process.env.DATABASE_URL;
 
@@ -19,7 +19,11 @@ async function cleanDuplicates() {
   }
 
   console.log('🔗 Connecting to production database...');
-  const pool = new Pool({ connectionString: PRODUCTION_DATABASE_URL });
+  const pool = new Pool({ 
+    connectionString: PRODUCTION_DATABASE_URL,
+    // @ts-ignore - ws is a valid WebSocket implementation
+    webSocketConstructor: ws
+  });
 
   try {
     // First, count total activities
