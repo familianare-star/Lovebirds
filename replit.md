@@ -6,6 +6,15 @@ Lovebirds is a web application for discovering and managing date night ideas. It
 ## User Preferences
 Preferred communication style: Simple, everyday language.
 
+## Architectural Decisions & Future Reviews
+
+### Google Places Ingestion System (November 21, 2024)
+**Current Status**: Using code-based configuration (cities and search queries hardcoded in `server/config/placesIngestion.ts`)
+**Decision**: Keep current approach for now since it's working
+**Review Date**: ~December 21, 2024 (1 month)
+**Reason**: Architect recommends moving to database-driven configuration for admin independence, but user prefers to wait and see if current approach becomes too complex (similar to the activity reporting issue that required refactoring)
+**Future Action**: If managing cities/searches through code updates becomes burdensome, migrate to database-driven configuration with admin UI
+
 ## System Architecture
 
 ### UI/UX Decisions
