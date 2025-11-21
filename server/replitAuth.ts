@@ -29,17 +29,8 @@ export function getSession() {
     tableName: "sessions",
   });
   
-  // Get cookie domain for production custom domain
-  // ONLY set cookie domain in production to avoid playwright/testing issues in dev
-  let cookieDomain: string | undefined = undefined;
-  if (process.env.NODE_ENV === 'production' && process.env.PUBLIC_BASE_URL) {
-    try {
-      const url = new URL(process.env.PUBLIC_BASE_URL);
-      cookieDomain = url.hostname; // e.g., "lovebirds.agency"
-    } catch (e) {
-      console.error('Invalid PUBLIC_BASE_URL:', e);
-    }
-  }
+  // DO NOT set cookie domain - Safari ITP blocks cookies with explicit domain attribute
+  // Using host-only cookies (no domain) allows Safari to properly store and send session cookies
   
   return session({
     secret: process.env.SESSION_SECRET!,
@@ -52,7 +43,7 @@ export function getSession() {
       secure: true, // Always use secure cookies for Safari/iOS compatibility
       sameSite: 'none', // Required for Safari to send cookies across OAuth redirects
       maxAge: sessionTtl,
-      domain: cookieDomain, // Set to custom domain in production for OAuth to work
+      // domain: undefined - DO NOT set domain, Safari ITP blocks explicit domain cookies
     },
   });
 }
