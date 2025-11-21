@@ -47,9 +47,18 @@ export function ReportActivityDialog({ activity, open, onOpenChange }: ReportAct
     },
   });
 
+  const handleDialogEvent = (e: React.SyntheticEvent) => {
+    e.stopPropagation();
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent 
+        className="sm:max-w-[425px]"
+        onMouseDown={handleDialogEvent}
+        onTouchStart={handleDialogEvent}
+        onPointerDown={handleDialogEvent}
+      >
         <DialogHeader>
           <DialogTitle>Report Activity</DialogTitle>
           <DialogDescription>
@@ -57,7 +66,12 @@ export function ReportActivityDialog({ activity, open, onOpenChange }: ReportAct
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4">
+        <div 
+          className="space-y-4"
+          onMouseDown={handleDialogEvent}
+          onTouchStart={handleDialogEvent}
+          onPointerDown={handleDialogEvent}
+        >
           <div className="space-y-2">
             <Label>Activity: {activity.title}</Label>
           </div>
@@ -68,10 +82,9 @@ export function ReportActivityDialog({ activity, open, onOpenChange }: ReportAct
               <SelectTrigger 
                 id="reportType" 
                 data-testid="select-report-type"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  e.preventDefault();
-                }}
+                onMouseDown={handleDialogEvent}
+                onTouchStart={handleDialogEvent}
+                onPointerDown={handleDialogEvent}
               >
                 <SelectValue placeholder="Select a reason" />
               </SelectTrigger>
@@ -94,10 +107,9 @@ export function ReportActivityDialog({ activity, open, onOpenChange }: ReportAct
               maxLength={1000}
               className="resize-none"
               data-testid="textarea-report-description"
-              onClick={(e) => {
-                e.stopPropagation();
-                e.preventDefault();
-              }}
+              onMouseDown={handleDialogEvent}
+              onTouchStart={handleDialogEvent}
+              onPointerDown={handleDialogEvent}
             />
             <p className="text-xs text-muted-foreground">
               {description.length}/1000
@@ -109,9 +121,11 @@ export function ReportActivityDialog({ activity, open, onOpenChange }: ReportAct
               variant="outline"
               onClick={(e) => {
                 e.stopPropagation();
-                e.preventDefault();
                 onOpenChange(false);
               }}
+              onMouseDown={handleDialogEvent}
+              onTouchStart={handleDialogEvent}
+              onPointerDown={handleDialogEvent}
               data-testid="button-cancel-report"
             >
               Cancel
@@ -119,9 +133,11 @@ export function ReportActivityDialog({ activity, open, onOpenChange }: ReportAct
             <Button
               onClick={(e) => {
                 e.stopPropagation();
-                e.preventDefault();
                 reportMutation.mutate();
               }}
+              onMouseDown={handleDialogEvent}
+              onTouchStart={handleDialogEvent}
+              onPointerDown={handleDialogEvent}
               disabled={reportMutation.isPending || !reportType}
               data-testid="button-submit-report"
             >
