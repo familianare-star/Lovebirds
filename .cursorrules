@@ -1,0 +1,150 @@
+# Lovebirds App - Cursor AI Rules
+
+## Project Overview
+Lovebirds is a full-stack date night discovery platform built with:
+- **Frontend**: React + TypeScript + Vite + Tailwind CSS + shadcn/ui
+- **Backend**: Express.js + TypeScript + Drizzle ORM
+- **Database**: PostgreSQL (Neon)
+- **Auth**: OpenID Connect (Replit Auth - needs migration)
+- **Payments**: Stripe Connect
+- **Storage**: Google Cloud Storage
+- **AI**: OpenAI GPT-4o-mini
+
+## Architecture Guidelines
+
+### Frontend
+- Use `wouter` for routing, not react-router
+- Forms: `react-hook-form` + `zodResolver` with Drizzle schemas
+- Data fetching: `@tanstack/react-query` (v5 object syntax)
+- State: TanStack Query for server state, React hooks for local state
+- Styling: Tailwind CSS + shadcn/ui components
+- Always add `data-testid` to interactive elements
+
+### Backend
+- Keep routes thin - business logic goes in services
+- Validate request bodies with Zod schemas from `drizzle-zod`
+- Use the storage interface for all database operations
+- Follow repository pattern via `IStorage` interface
+
+### Database
+- ORM: Drizzle ORM (NOT Prisma)
+- Schema: `shared/schema.ts` for type sharing
+- Migrations: Use `npm run db:push` for development
+- All timestamps use `{ mode: 'string' }` for ISO serialization
+- **NEVER change existing ID column types** (serial vs varchar)
+
+### Code Conventions
+- NO explicit React imports (JSX transformer handles it)
+- Environment vars: `process.env.X` on backend, `import.meta.env.VITE_X` on frontend
+- Always use existing shadcn components instead of creating new ones
+- Import paths use `@/` prefix for client, `@shared/` for shared types
+- Assets use `@assets/` import syntax
+
+## Important Files
+- `shared/schema.ts` - Database schema + Zod schemas (source of truth)
+- `server/storage.ts` - IStorage interface for database operations
+- `server/routes.ts` - API routes (keep thin)
+- `server/services/` - Business logic
+- `client/src/App.tsx` - Frontend router
+- `client/src/components/ui/` - shadcn components (don't modify)
+
+## Common Patterns
+
+### Adding a new feature
+1. Update schema in `shared/schema.ts`
+2. Add storage methods to `IStorage` interface
+3. Implement in `DbStorage` class
+4. Create service in `server/services/`
+5. Add API routes in `server/routes.ts`
+6. Build frontend components
+
+### Forms
+```typescript
+const form = useForm({
+  resolver: zodResolver(insertActivitySchema.extend({...})),
+  defaultValues: {...}
+})
+```
+
+### Queries
+```typescript
+const { data, isLoading } = useQuery({
+  queryKey: ['/api/activities'],
+})
+
+const mutation = useMutation({
+  mutationFn: (data) => apiRequest('/api/activities', {
+    method: 'POST',
+    body: JSON.stringify(data)
+  }),
+  onSuccess: () => {
+    queryClient.invalidateQueries({ queryKey: ['/api/activities'] })
+  }
+})
+```
+
+## Authentication Migration Needed
+Currently uses Replit Auth (OpenID Connect). To run locally, you'll need to:
+1. Replace with Clerk/Auth0/Passport Google OAuth
+2. Update `server/auth.ts`
+3. Update session configuration
+
+## Environment Variables Required
+See `.env.example` for complete list. Critical ones:
+- `DATABASE_URL` - PostgreSQL connection string
+- `SESSION_SECRET` - Random string for sessions
+- `STRIPE_SECRET_KEY` - Stripe API key
+- `OPENAI_API_KEY` - For AI features
+- `GCS_*` - Google Cloud Storage credentials
+
+## Development Commands
+```bash
+npm install              # Install dependencies
+npm run dev             # Start dev server (backend + frontend)
+npm run db:push         # Sync database schema
+npm run build           # Build for production
+npm run start           # Start production server
+```
+
+## Styling Rules
+- Use existing shadcn components from `@/components/ui/`
+- Never modify shadcn component files
+- Use Tailwind utility classes
+- Follow dark mode pattern: explicit `dark:` variants
+- Buttons/Badges have built-in hover states - don't override
+
+## Testing
+- Add `data-testid` to all interactive elements
+- Format: `{action}-{target}` (e.g., `button-submit`, `input-email`)
+- For lists: `{type}-{description}-{id}` (e.g., `card-activity-${id}`)
+
+## Critical Don'ts
+- ❌ Don't modify `vite.config.ts` or `server/vite.ts`
+- ❌ Don't use `array(text())` - use `text().array()` in Drizzle
+- ❌ Don't change ID column types (serial ↔ varchar)
+- ❌ Don't import React explicitly
+- ❌ Don't create custom components when shadcn has them
+- ❌ Don't use mock/placeholder data in production paths
+
+## Key Business Logic
+
+### Google Places Ingestion
+- Batch ingestion across 50 US cities, 6 categories
+- Deduplication by website URL
+- Creates BOTH activities AND prospect businesses
+- Promotion lock system prevents concurrent runs
+
+### Partner Program
+- 3 tiers: Basic (free), Premium ($99/mo), Enterprise ($299/mo)
+- Stripe Connect for payment splitting
+- Business claim workflow: prospect → email verification → partner
+
+### Activity Cards
+- Show "Claim Your Business" for unclaimed prospects
+- Show "Verified Partner" badge for verified businesses
+- Display fallback images by category if no photo
+
+## Performance
+- 6 database indexes optimize activity queries (23x speedup)
+- OpenStreetMap geocoding with memoization caching
+- All activities have lat/lng for location-based sorting
